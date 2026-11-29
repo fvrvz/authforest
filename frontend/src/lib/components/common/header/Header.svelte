@@ -43,14 +43,20 @@
 <header
 	class="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-2 dark:border-gray-700 dark:bg-gray-800 {className}"
 >
-	<div class="flex items-center gap-3">
+	<div class="flex items-center gap-3 min-w-0">
 		<button
 			type="button"
-			class="cursor-pointer rounded-lg p-1.5 text-gray-600 transition-colors hover:bg-gray-100 sm:hidden dark:text-gray-300 dark:hover:bg-gray-700"
+			aria-label="Toggle navigation menu"
+			class="min-h-11 min-w-11 flex items-center justify-center cursor-pointer rounded-lg p-1.5 text-gray-600 transition-colors hover:bg-gray-100 sm:hidden dark:text-gray-300 dark:hover:bg-gray-700 shrink-0"
 			onclick={onToggleSidebar}
 		>
 			<Menu class="size-5" />
 		</button>
+		{#if breadcrumbs.length > 0}
+			<span class="sm:hidden font-medium text-sm text-gray-900 dark:text-white truncate">
+				{breadcrumbs[breadcrumbs.length - 1].label}
+			</span>
+		{/if}
 		<nav class="hidden items-center gap-1 text-sm sm:flex">
 			{#each breadcrumbs as crumb (crumb.href)}
 				{#if crumb.isLast}
