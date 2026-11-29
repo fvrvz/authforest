@@ -21,15 +21,18 @@
 		KeyRound,
 		Layers,
 		Lock,
+		Menu,
 		Server,
 		Shield,
 		Terminal,
-		TreePine
+		TreePine,
+		X
 	} from 'lucide-svelte';
 	import { onDestroy, onMount } from 'svelte';
 
 	let loggingIn = $state(false);
 	let isLoggedIn = $state(false);
+	let mobileMenuOpen = $state(false);
 	let copiedSnippet = $state<string | null>(null);
 
 	// Interactive Token Studio State
@@ -382,15 +385,15 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 
 	<!-- Floating Glass Navbar -->
 	<div class="fixed top-4 inset-x-0 z-50 flex justify-center px-4 sm:px-6">
-		<header class="flex w-full max-w-5xl items-center justify-between rounded-full border border-white/10 bg-gray-950/80 px-4 py-2.5 shadow-2xl backdrop-blur-xl sm:px-6">
+		<header class="flex w-full max-w-5xl items-center justify-between gap-2 rounded-full border border-white/10 bg-gray-950/80 px-3 py-2 shadow-2xl backdrop-blur-xl sm:px-6 sm:py-2.5">
 			<!-- Brand -->
-			<a href={resolve('/')} class="group flex items-center gap-2.5">
-				<div class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition-transform group-hover:scale-105">
+			<a href={resolve('/')} class="group flex items-center gap-2 sm:gap-2.5 min-w-0">
+				<div class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition-transform group-hover:scale-105 shrink-0">
 					<TreePine class="size-4.5" strokeWidth={2.2} />
 				</div>
-				<div class="flex items-center gap-2">
-					<span class="text-sm font-bold tracking-tight text-white font-mono">AuthForest</span>
-					<span class="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-2xs font-mono font-medium text-emerald-400">
+				<div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+					<span class="text-sm font-bold tracking-tight text-white font-mono truncate">AuthForest</span>
+					<span class="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-2xs font-mono font-medium text-emerald-400 whitespace-nowrap shrink-0">
 						OIDC 1.0
 					</span>
 				</div>
@@ -406,24 +409,24 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 			</nav>
 
 			<!-- Right Actions -->
-			<div class="flex items-center gap-2.5">
+			<div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
 				<a
 					href="https://github.com/fvrvz/authforest"
 					target="_blank"
 					rel="noreferrer"
-					class="flex size-8 items-center justify-center rounded-full border border-white/10 text-gray-300 transition-colors hover:border-emerald-500/40 hover:text-white"
+					class="hidden sm:flex size-9 items-center justify-center rounded-full border border-white/10 text-gray-300 transition-colors hover:border-emerald-500/40 hover:text-white"
 					aria-label="GitHub Repository"
 				>
 					<Github class="size-4" />
 				</a>
 
-				<DarkMode class="rounded-full p-1.5 text-gray-400 hover:text-white" />
+				<DarkMode class="rounded-full p-2 text-gray-400 hover:text-white" />
 
 				{#if isLoggedIn}
 					<Button
 						href={resolve('/dashboard')}
 						size="xs"
-						class="rounded-full bg-emerald-500 font-mono text-xs text-black font-semibold hover:bg-emerald-400 shadow-md shadow-emerald-500/20"
+						class="rounded-full bg-emerald-500 font-mono text-xs text-black font-semibold hover:bg-emerald-400 shadow-md shadow-emerald-500/20 min-h-9"
 					>
 						Console
 						<ArrowRight class="ml-1 size-3" />
@@ -432,29 +435,52 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 					<Button
 						onclick={handleLogin}
 						size="xs"
-						class="rounded-full bg-white font-mono text-xs text-black font-semibold hover:bg-gray-200 shadow-md"
+						class="rounded-full bg-white font-mono text-xs text-black font-semibold hover:bg-gray-200 shadow-md min-h-9"
 						loading={loggingIn}
 					>
 						Sign In
 						<ArrowRight class="ml-1 size-3" />
 					</Button>
 				{/if}
+
+				<button
+					type="button"
+					onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+					aria-label="Toggle mobile menu"
+					class="md:hidden flex size-10 items-center justify-center rounded-full border border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
+				>
+					{#if mobileMenuOpen}
+						<X class="size-4" />
+					{:else}
+						<Menu class="size-4" />
+					{/if}
+				</button>
 			</div>
 		</header>
+		{#if mobileMenuOpen}
+			<div class="md:hidden mt-2 w-full max-w-5xl rounded-2xl border border-white/10 bg-gray-950/95 p-4 backdrop-blur-xl shadow-2xl flex flex-col gap-2 text-sm font-mono text-gray-300">
+				<a href="#token-studio" onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">Token Lab</a>
+				<a href="#flow-architecture" onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">Protocol Flow</a>
+				<a href="#code-matrix" onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">SDKs</a>
+				<a href={resolve('/docs')} onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">Documentation</a>
+				<a href={resolve('/docs/api-reference')} onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">API</a>
+				<a href="https://github.com/fvrvz/authforest" target="_blank" rel="noreferrer" class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">GitHub</a>
+			</div>
+		{/if}
 	</div>
 
 	<!-- Hero Section -->
-	<main class="relative z-10 pt-32 pb-24 lg:pt-40 lg:pb-32">
+	<main class="relative z-10 pt-28 pb-20 lg:pt-40 lg:pb-32">
 		<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
 			<div class="flex flex-col items-center text-center">
 				<!-- Technical Badge -->
-				<div class="gsap-hero-badge inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3.5 py-1 text-2xs font-mono text-emerald-300 backdrop-blur-md shadow-inner">
-					<span class="size-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+				<div class="gsap-hero-badge inline-flex items-center gap-2 rounded-2xl sm:rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3.5 py-1.5 sm:py-1 text-xs font-mono text-emerald-300 backdrop-blur-md shadow-inner text-center">
+					<span class="size-1.5 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
 					<span>RFC 6749 • RFC 7636 PKCE • ZERO-ROUNDTRIP RS256 VERIFICATION</span>
 				</div>
 
 				<!-- Main Headline -->
-				<h1 class="gsap-hero-title mt-6 max-w-4xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-7xl font-sans leading-[1.08]">
+				<h1 class="gsap-hero-title mt-6 max-w-4xl text-[clamp(2rem,5vw+0.75rem,4.5rem)] font-extrabold tracking-tight text-white font-sans leading-[1.08]">
 					The Open Source Identity Engine <br class="hidden sm:inline" />
 					<span class="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
 						Built for Developers
@@ -562,7 +588,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				<!-- Studio Body -->
 				<div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
 					<!-- Left Control Panel -->
-					<div class="p-5 lg:col-span-5 space-y-5 bg-gray-950/40 font-mono">
+					<div class="p-4 sm:p-5 lg:col-span-5 space-y-5 bg-gray-950/40 font-mono min-w-0">
 						<div>
 							<label for="token-role-select" class="text-2xs uppercase tracking-wider text-gray-400">Active User Role</label>
 							<div id="token-role-select" class="mt-2 grid grid-cols-2 gap-2">
@@ -584,7 +610,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 								id="identity-input"
 								type="text"
 								bind:value={tokenUsername}
-								class="mt-1.5 w-full rounded-lg border border-white/10 bg-gray-900 px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:border-emerald-500 focus:outline-none"
+								class="mt-1.5 w-full rounded-lg border border-white/10 bg-gray-900 px-3 py-2 sm:py-1.5 text-base sm:text-xs text-white placeholder-gray-500 focus:border-emerald-500 focus:outline-none"
 							/>
 						</div>
 
@@ -615,8 +641,8 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 					</div>
 
 					<!-- Right Live Token Inspector -->
-					<div class="p-5 lg:col-span-7 bg-gray-900/30 font-mono text-xs space-y-4">
-						<div class="flex items-center justify-between text-2xs text-gray-400 border-b border-white/10 pb-2">
+					<div class="p-4 sm:p-5 lg:col-span-7 bg-gray-900/30 font-mono text-xs space-y-4 min-w-0">
+						<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400 border-b border-white/10 pb-2">
 							<div class="flex items-center gap-3">
 								<span class="text-red-400 font-bold">HEADER</span>
 								<span class="text-purple-400 font-bold">PAYLOAD</span>
@@ -651,12 +677,12 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 							</div>
 
 							<!-- Verified Badge -->
-							<div class="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-3 py-2 text-2xs text-emerald-400">
-								<div class="flex items-center gap-2">
-									<Check class="size-3.5 text-emerald-400" />
+							<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-400">
+								<div class="flex items-center gap-2 min-w-0">
+									<Check class="size-3.5 text-emerald-400 shrink-0" />
 									<span class="font-bold">Cryptographically Validated via AuthForest JWKS</span>
 								</div>
-								<span class="font-mono text-gray-400">kid: authforest-2026-rsa-key-1</span>
+								<span class="font-mono text-gray-400 break-all">kid: authforest-2026-rsa-key-1</span>
 							</div>
 						</div>
 					</div>
@@ -857,36 +883,36 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				</div>
 
 				<!-- Terminal Card -->
-				<div class="lg:col-span-7 rounded-2xl border border-white/10 bg-gray-950 shadow-2xl overflow-hidden font-mono">
-					<div class="flex items-center justify-between border-b border-white/10 bg-gray-900/50 px-4 py-3">
-						<div class="flex gap-2 text-xs">
+				<div class="lg:col-span-7 min-w-0 rounded-2xl border border-white/10 bg-gray-950 shadow-2xl overflow-hidden font-mono">
+					<div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-gray-900/50 px-3 sm:px-4 py-3">
+						<div class="flex gap-2 text-xs overflow-x-auto max-w-full pb-1 sm:pb-0">
 							<button
 								type="button"
 								onclick={() => (activeTerminal = 'discovery')}
-								class="cursor-pointer px-2 py-0.5 rounded {activeTerminal === 'discovery' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-gray-400'}"
+								class="cursor-pointer px-2 py-1 rounded whitespace-nowrap {activeTerminal === 'discovery' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-gray-400'}"
 							>
 								/.well-known/openid-configuration
 							</button>
 							<button
 								type="button"
 								onclick={() => (activeTerminal = 'jwks')}
-								class="cursor-pointer px-2 py-0.5 rounded {activeTerminal === 'jwks' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-gray-400'}"
+								class="cursor-pointer px-2 py-1 rounded whitespace-nowrap {activeTerminal === 'jwks' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-gray-400'}"
 							>
 								/.well-known/jwks.json
 							</button>
 							<button
 								type="button"
 								onclick={() => (activeTerminal = 'health')}
-								class="cursor-pointer px-2 py-0.5 rounded {activeTerminal === 'health' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-gray-400'}"
+								class="cursor-pointer px-2 py-1 rounded whitespace-nowrap {activeTerminal === 'health' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-gray-400'}"
 							>
 								/health
 							</button>
 						</div>
 
-						<span class="text-3xs text-gray-500">HTTP/2 200 OK</span>
+						<span class="text-xs text-gray-500 shrink-0">HTTP/2 200 OK</span>
 					</div>
 
-					<div class="p-4 bg-black/80 text-xs text-gray-300 max-h-80 overflow-y-auto">
+					<div class="p-4 bg-black/80 text-xs text-gray-300 max-h-80 overflow-y-auto overflow-x-auto">
 						{#if activeTerminal === 'discovery'}
 							<pre><code>{discoveryJson}</code></pre>
 						{:else if activeTerminal === 'jwks'}

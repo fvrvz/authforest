@@ -6,6 +6,11 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+html,
+body {
+  overflow-x: clip;
+}
+
 /* Shiki syntax highlighting: dark mode uses CSS variables, light uses inline styles */
 html.dark .shiki,
 html.dark .shiki span {
