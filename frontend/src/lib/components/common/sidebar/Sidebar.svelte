@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import {
 	  AppWindow,
@@ -57,12 +57,19 @@
 				? ''
 				: 'max-sm:hidden'}"
 		>
-			<TreePine
-				class="size-6 shrink-0 text-primary-400"
-				strokeWidth={1.8}
-			/>
 			{#if open}
-				<span class="text-xl font-bold tracking-tight">AuthForest</span>
+				<img
+					src={asset('/brands/authforest-dark.svg')}
+					alt="AuthForest"
+					width="210"
+					height="48"
+					class="block h-auto w-full max-w-[210px]"
+				/>
+			{:else}
+				<TreePine
+					class="size-6 shrink-0 text-primary-400"
+					strokeWidth={1.8}
+				/>
 			{/if}
 		</div>
 		{#each navItems as item (item.href)}
