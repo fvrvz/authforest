@@ -25,7 +25,6 @@
 		Server,
 		Shield,
 		Terminal,
-		TreePine,
 		X
 	} from 'lucide-svelte';
 	import { onDestroy, onMount } from 'svelte';
@@ -378,76 +377,92 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 	/>
 </svelte:head>
 
-<div class="relative min-h-dvh overflow-x-hidden bg-[#090b0e] text-gray-100 selection:bg-emerald-500/25 selection:text-emerald-300">
+<div class="relative min-h-dvh overflow-x-hidden bg-white text-gray-900 selection:bg-emerald-500/25 selection:text-emerald-800 dark:bg-[#090b0e] dark:text-gray-100 dark:selection:text-emerald-300">
 	<!-- Background Technical Grid & Ambient Lighting -->
 	<div class="pointer-events-none fixed inset-0 bg-grid-pattern opacity-60"></div>
 	<div class="pointer-events-none fixed -top-40 left-1/2 -z-10 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-gradient-to-b from-emerald-500/10 via-cyan-500/5 to-transparent blur-3xl"></div>
 
 	<!-- Floating Glass Navbar -->
-	<div class="fixed top-4 inset-x-0 z-50 flex justify-center px-4 sm:px-6">
-		<header class="flex w-full max-w-5xl items-center justify-between gap-2 rounded-full border border-white/10 bg-gray-950/80 px-3 py-2 shadow-2xl backdrop-blur-xl sm:px-6 sm:py-2.5">
+	<div class="fixed top-4 inset-x-0 z-50 flex justify-center px-3 sm:px-6">
+		<header class="relative flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-gray-200/80 bg-white/90 px-2.5 py-2 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-gray-950/80 sm:flex-nowrap sm:rounded-full sm:px-6 sm:py-2.5">
 			<!-- Brand -->
-			<a href={resolve('/')} class="group flex items-center gap-2 sm:gap-2.5 min-w-0">
-				<div class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition-transform group-hover:scale-105 shrink-0">
-					<TreePine class="size-4.5" strokeWidth={2.2} />
-				</div>
-				<div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-					<span class="text-sm font-bold tracking-tight text-white font-mono truncate">AuthForest</span>
-					<span class="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-2xs font-mono font-medium text-emerald-400 whitespace-nowrap shrink-0">
-						OIDC 1.0
-					</span>
-				</div>
+			<a href={resolve('/')} class="group flex shrink-0 items-center gap-2 sm:gap-2.5">
+				<img
+					src={asset('/brands/authforest.svg')}
+					alt="AuthForest"
+					width="175"
+					height="40"
+					class="h-auto w-[clamp(6rem,32vw,175px)] max-w-full dark:hidden"
+				/>
+				<img
+					src={asset('/brands/authforest-dark.svg')}
+					alt=""
+					aria-hidden="true"
+					width="175"
+					height="40"
+					class="hidden h-auto w-[clamp(6rem,32vw,175px)] max-w-full dark:block"
+				/>
+				<span class="hidden rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-2xs font-mono font-medium text-emerald-800 whitespace-nowrap dark:text-emerald-400 sm:inline-flex">
+					OIDC 1.0
+				</span>
 			</a>
 
-			<!-- Center Nav Links -->
-			<nav class="hidden items-center gap-6 text-xs font-mono text-gray-300 md:flex">
-				<a href="#token-studio" class="transition-colors hover:text-emerald-400">Token Lab</a>
-				<a href="#flow-architecture" class="transition-colors hover:text-emerald-400">Protocol Flow</a>
-				<a href="#code-matrix" class="transition-colors hover:text-emerald-400">SDKs</a>
-				<a href={resolve('/docs')} class="transition-colors hover:text-emerald-400">Documentation</a>
-				<a href={resolve('/docs/api-reference')} class="transition-colors hover:text-emerald-400">API</a>
+			<nav aria-label="Primary" class="contents lg:flex-1">
+				<div
+					id="authforest-primary-nav"
+					class="{mobileMenuOpen ? 'flex' : 'hidden'} absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 flex-col gap-1 rounded-2xl border border-gray-200 bg-white/95 p-3 text-sm font-mono text-gray-700 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-gray-950/95 dark:text-gray-300 lg:static lg:flex lg:flex-row lg:items-center lg:justify-center lg:gap-6 lg:border-0 lg:bg-transparent lg:p-0 lg:text-xs lg:shadow-none lg:backdrop-blur-none"
+				>
+					<a href="#token-studio" onclick={() => (mobileMenuOpen = false)} class="rounded-lg px-3 py-2 transition-colors hover:bg-gray-100 hover:text-emerald-800 dark:hover:bg-white/5 dark:hover:text-emerald-400 lg:px-0 lg:py-0 lg:hover:bg-transparent">Token Lab</a>
+					<a href="#flow-architecture" onclick={() => (mobileMenuOpen = false)} class="rounded-lg px-3 py-2 transition-colors hover:bg-gray-100 hover:text-emerald-800 dark:hover:bg-white/5 dark:hover:text-emerald-400 lg:px-0 lg:py-0 lg:hover:bg-transparent">Protocol Flow</a>
+					<a href="#code-matrix" onclick={() => (mobileMenuOpen = false)} class="rounded-lg px-3 py-2 transition-colors hover:bg-gray-100 hover:text-emerald-800 dark:hover:bg-white/5 dark:hover:text-emerald-400 lg:px-0 lg:py-0 lg:hover:bg-transparent">SDKs</a>
+					<a href={resolve('/docs')} onclick={() => (mobileMenuOpen = false)} class="rounded-lg px-3 py-2 transition-colors hover:bg-gray-100 hover:text-emerald-800 dark:hover:bg-white/5 dark:hover:text-emerald-400 lg:px-0 lg:py-0 lg:hover:bg-transparent">Documentation</a>
+					<a href={resolve('/docs/api-reference')} onclick={() => (mobileMenuOpen = false)} class="rounded-lg px-3 py-2 transition-colors hover:bg-gray-100 hover:text-emerald-800 dark:hover:bg-white/5 dark:hover:text-emerald-400 lg:px-0 lg:py-0 lg:hover:bg-transparent">API</a>
+					<a href="https://github.com/fvrvz/authforest" target="_blank" rel="noreferrer" class="rounded-lg px-3 py-2 transition-colors hover:bg-gray-100 hover:text-emerald-800 dark:hover:bg-white/5 dark:hover:text-emerald-400 lg:hidden">GitHub</a>
+				</div>
 			</nav>
 
 			<!-- Right Actions -->
-			<div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+			<div class="flex shrink-0 items-center gap-1 sm:gap-2.5">
 				<a
 					href="https://github.com/fvrvz/authforest"
 					target="_blank"
 					rel="noreferrer"
-					class="hidden sm:flex size-9 items-center justify-center rounded-full border border-white/10 text-gray-300 transition-colors hover:border-emerald-500/40 hover:text-white"
+					class="hidden size-9 items-center justify-center rounded-full border border-gray-200 text-gray-600 transition-colors hover:border-emerald-500/40 hover:text-gray-950 dark:border-white/10 dark:text-gray-300 dark:hover:text-white sm:flex"
 					aria-label="GitHub Repository"
 				>
 					<Github class="size-4" />
 				</a>
 
-				<DarkMode class="rounded-full p-2 text-gray-400 hover:text-white" />
+				<DarkMode class="rounded-full p-1.5 text-gray-600 hover:text-gray-950 dark:text-gray-400 dark:hover:text-white sm:p-2" />
 
 				{#if isLoggedIn}
 					<Button
 						href={resolve('/dashboard')}
 						size="xs"
-						class="rounded-full bg-emerald-500 font-mono text-xs text-black font-semibold hover:bg-emerald-400 shadow-md shadow-emerald-500/20 min-h-9"
+						class="min-h-9 rounded-full bg-emerald-600 font-mono text-xs font-semibold text-white shadow-md shadow-emerald-500/20 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-black dark:hover:bg-emerald-400"
 					>
 						Console
-						<ArrowRight class="ml-1 size-3" />
+						<ArrowRight class="ml-1 hidden size-3 sm:inline" />
 					</Button>
 				{:else}
 					<Button
 						onclick={handleLogin}
 						size="xs"
-						class="rounded-full bg-white font-mono text-xs text-black font-semibold hover:bg-gray-200 shadow-md min-h-9"
+						class="min-h-9 rounded-full bg-emerald-600 font-mono text-xs font-semibold text-white shadow-md shadow-emerald-500/20 hover:bg-emerald-700 dark:bg-white dark:text-black dark:shadow-none dark:hover:bg-gray-200"
 						loading={loggingIn}
 					>
 						Sign In
-						<ArrowRight class="ml-1 size-3" />
+						<ArrowRight class="ml-1 hidden size-3 sm:inline" />
 					</Button>
 				{/if}
 
 				<button
 					type="button"
 					onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
-					aria-label="Toggle mobile menu"
-					class="md:hidden flex size-10 items-center justify-center rounded-full border border-white/10 text-gray-300 hover:text-white hover:bg-white/10"
+					aria-controls="authforest-primary-nav"
+					aria-expanded={mobileMenuOpen}
+					aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+					class="flex size-10 items-center justify-center rounded-full border border-gray-200 text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-950 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white lg:hidden"
 				>
 					{#if mobileMenuOpen}
 						<X class="size-4" />
@@ -457,16 +472,6 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				</button>
 			</div>
 		</header>
-		{#if mobileMenuOpen}
-			<div class="md:hidden mt-2 w-full max-w-5xl rounded-2xl border border-white/10 bg-gray-950/95 p-4 backdrop-blur-xl shadow-2xl flex flex-col gap-2 text-sm font-mono text-gray-300">
-				<a href="#token-studio" onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">Token Lab</a>
-				<a href="#flow-architecture" onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">Protocol Flow</a>
-				<a href="#code-matrix" onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">SDKs</a>
-				<a href={resolve('/docs')} onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">Documentation</a>
-				<a href={resolve('/docs/api-reference')} onclick={() => (mobileMenuOpen = false)} class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">API</a>
-				<a href="https://github.com/fvrvz/authforest" target="_blank" rel="noreferrer" class="py-2 px-3 rounded-lg hover:bg-white/5 hover:text-emerald-400">GitHub</a>
-			</div>
-		{/if}
 	</div>
 
 	<!-- Hero Section -->
@@ -474,21 +479,21 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 		<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
 			<div class="flex flex-col items-center text-center">
 				<!-- Technical Badge -->
-				<div class="gsap-hero-badge inline-flex items-center gap-2 rounded-2xl sm:rounded-full border border-emerald-500/30 bg-emerald-950/40 px-3.5 py-1.5 sm:py-1 text-xs font-mono text-emerald-300 backdrop-blur-md shadow-inner text-center">
+				<div class="gsap-hero-badge inline-flex items-center gap-2 rounded-2xl border border-emerald-600/30 bg-emerald-50 px-3.5 py-1.5 text-center text-xs font-mono text-emerald-800 shadow-inner backdrop-blur-md dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300 sm:rounded-full sm:py-1">
 					<span class="size-1.5 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
 					<span>RFC 6749 • RFC 7636 PKCE • ZERO-ROUNDTRIP RS256 VERIFICATION</span>
 				</div>
 
 				<!-- Main Headline -->
-				<h1 class="gsap-hero-title mt-6 max-w-4xl text-[clamp(2rem,5vw+0.75rem,4.5rem)] font-extrabold tracking-tight text-white font-sans leading-[1.08]">
+				<h1 class="gsap-hero-title mt-6 max-w-4xl text-[clamp(2rem,5vw+0.75rem,4.5rem)] font-extrabold tracking-tight text-gray-950 font-sans leading-[1.08] dark:text-white">
 					The Open Source Identity Engine <br class="hidden sm:inline" />
-					<span class="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+					<span class="bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-700 bg-clip-text text-transparent dark:from-emerald-400 dark:via-teal-300 dark:to-cyan-400">
 						Built for Developers
 					</span>
 				</h1>
 
 				<!-- Subhead -->
-				<p class="gsap-hero-desc mt-6 max-w-2xl text-base text-gray-400 sm:text-lg sm:leading-relaxed font-sans">
+				<p class="gsap-hero-desc mt-6 max-w-2xl text-base text-gray-600 sm:text-lg sm:leading-relaxed font-sans dark:text-gray-400">
 					AuthForest is a lightweight, self-hostable OpenID Connect & OAuth 2.1 Identity Provider written in Go.
 					Issue signed RS256 tokens, enforce fine-grained RBAC claims, and protect your cloud stack with zero external dependencies.
 				</p>
@@ -497,7 +502,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				<div class="gsap-hero-cta mt-8 flex flex-wrap items-center justify-center gap-3.5">
 					<Button
 						href={resolve('/docs/getting-started')}
-						class="rounded-xl bg-emerald-500 px-6 py-3 font-mono text-xs font-semibold text-black transition-all hover:bg-emerald-400 shadow-lg shadow-emerald-500/20"
+						class="rounded-xl bg-emerald-600 px-6 py-3 font-mono text-xs font-semibold text-white shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-700 dark:bg-emerald-500 dark:text-black dark:hover:bg-emerald-400"
 						size="lg"
 					>
 						<BookOpen class="mr-2 size-4" />
@@ -508,21 +513,21 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 						<Button
 							href={resolve('/dashboard')}
 							outline
-							class="rounded-xl border-white/20 bg-white/5 px-6 py-3 font-mono text-xs font-semibold text-white hover:bg-white/10"
+							class="rounded-xl border-gray-300 bg-gray-50 px-6 py-3 font-mono text-xs font-semibold text-gray-800 hover:bg-gray-100 dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
 							size="lg"
 						>
-							<Lock class="mr-2 size-4 text-emerald-400" />
+							<Lock class="mr-2 size-4 text-emerald-700 dark:text-emerald-400" />
 							Admin Console
 						</Button>
 					{:else}
 						<Button
 							onclick={handleLogin}
 							outline
-							class="rounded-xl border-white/20 bg-white/5 px-6 py-3 font-mono text-xs font-semibold text-white hover:bg-white/10"
+							class="rounded-xl border-gray-300 bg-gray-50 px-6 py-3 font-mono text-xs font-semibold text-gray-800 hover:bg-gray-100 dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
 							size="lg"
 							loading={loggingIn}
 						>
-							<Lock class="mr-2 size-4 text-emerald-400" />
+							<Lock class="mr-2 size-4 text-emerald-700 dark:text-emerald-400" />
 							Console Sign In
 						</Button>
 					{/if}
@@ -546,21 +551,21 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				</div>
 
 				<!-- Architecture Benchmarks Metric Bar -->
-				<div class="mt-12 grid w-full max-w-4xl grid-cols-2 gap-3 border-y border-white/10 py-4 font-mono text-xs text-gray-400 sm:grid-cols-4">
+				<div class="mt-12 grid w-full max-w-4xl grid-cols-2 gap-3 border-y border-gray-200 py-4 font-mono text-xs text-gray-600 dark:border-white/10 dark:text-gray-400 sm:grid-cols-4">
 					<div class="flex flex-col items-center">
-						<span class="text-sm font-bold text-white">&lt;0.8ms</span>
+						<span class="text-sm font-bold text-gray-950 dark:text-white">&lt;0.8ms</span>
 						<span class="text-2xs text-gray-500">Token Issuance Latency</span>
 					</div>
 					<div class="flex flex-col items-center">
-						<span class="text-sm font-bold text-emerald-400">RS256</span>
+						<span class="text-sm font-bold text-emerald-700 dark:text-emerald-400">RS256</span>
 						<span class="text-2xs text-gray-500">2048-bit Asymmetric Keys</span>
 					</div>
 					<div class="flex flex-col items-center">
-						<span class="text-sm font-bold text-white">RFC 7636</span>
+						<span class="text-sm font-bold text-gray-950 dark:text-white">RFC 7636</span>
 						<span class="text-2xs text-gray-500">PKCE S256 Mandated</span>
 					</div>
 					<div class="flex flex-col items-center">
-						<span class="text-sm font-bold text-cyan-400">0 ms DB</span>
+						<span class="text-sm font-bold text-cyan-700 dark:text-cyan-400">0 ms DB</span>
 						<span class="text-2xs text-gray-500">Offline API Verification</span>
 					</div>
 				</div>
@@ -692,22 +697,22 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 	</main>
 
 	<!-- Interactive PKCE Protocol Flow Simulator -->
-	<section id="flow-architecture" class="gsap-reveal border-t border-white/10 bg-[#07090c] py-20 lg:py-28">
+	<section id="flow-architecture" class="gsap-reveal border-t border-gray-200 bg-gray-50 py-20 dark:border-white/10 dark:bg-[#07090c] lg:py-28">
 		<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
 			<div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
 				<div>
-					<span class="font-mono text-xs uppercase tracking-widest text-emerald-400">[RFC 7636 PROTOCOL FLOW]</span>
-					<h2 class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl font-sans">
+					<span class="font-mono text-xs uppercase tracking-widest text-emerald-700 dark:text-emerald-400">[RFC 7636 PROTOCOL FLOW]</span>
+					<h2 class="mt-2 text-3xl font-extrabold tracking-tight text-gray-950 sm:text-4xl font-sans dark:text-white">
 						Interactive PKCE Authorization Pipeline
 					</h2>
-					<p class="mt-2 text-sm text-gray-400 max-w-xl">
+					<p class="mt-2 max-w-xl text-sm text-gray-600 dark:text-gray-400">
 						Observe how proof-key-for-code-exchange prevents authorization interception attacks without exposing confidential secrets to client applications.
 					</p>
 				</div>
 
 				<Button
 					onclick={runFlowSimulation}
-					class="rounded-xl bg-emerald-500/15 border border-emerald-500/40 font-mono text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+					class="rounded-xl border border-emerald-600/30 bg-emerald-50 font-mono text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
 					size="sm"
 				>
 					{#if isSimulating}
@@ -723,7 +728,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 			<!-- Pipeline Cards -->
 			<div class="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 font-mono">
 				<!-- Step 1 -->
-				<div class="relative rounded-2xl border p-5 transition-all {simulationStep === 1 ? 'border-emerald-500 bg-emerald-950/20 shadow-lg shadow-emerald-500/10' : 'border-white/10 bg-gray-950/60'}">
+				<div class="relative rounded-2xl border p-5 transition-all {simulationStep === 1 ? 'border-emerald-500 bg-emerald-50 shadow-lg shadow-emerald-500/10 dark:bg-emerald-950/20' : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-950/60'}">
 					<div class="flex items-center justify-between">
 						<span class="flex size-7 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-white">01</span>
 						<span class="text-2xs text-gray-500">Client / Browser</span>
@@ -738,7 +743,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				</div>
 
 				<!-- Step 2 -->
-				<div class="relative rounded-2xl border p-5 transition-all {simulationStep === 2 ? 'border-emerald-500 bg-emerald-950/20 shadow-lg shadow-emerald-500/10' : 'border-white/10 bg-gray-950/60'}">
+				<div class="relative rounded-2xl border p-5 transition-all {simulationStep === 2 ? 'border-emerald-500 bg-emerald-50 shadow-lg shadow-emerald-500/10 dark:bg-emerald-950/20' : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-950/60'}">
 					<div class="flex items-center justify-between">
 						<span class="flex size-7 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-white">02</span>
 						<span class="text-2xs text-gray-500">AuthForest IdP</span>
@@ -753,7 +758,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				</div>
 
 				<!-- Step 3 -->
-				<div class="relative rounded-2xl border p-5 transition-all {simulationStep === 3 ? 'border-emerald-500 bg-emerald-950/20 shadow-lg shadow-emerald-500/10' : 'border-white/10 bg-gray-950/60'}">
+				<div class="relative rounded-2xl border p-5 transition-all {simulationStep === 3 ? 'border-emerald-500 bg-emerald-50 shadow-lg shadow-emerald-500/10 dark:bg-emerald-950/20' : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-950/60'}">
 					<div class="flex items-center justify-between">
 						<span class="flex size-7 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-white">03</span>
 						<span class="text-2xs text-gray-500">Backchannel Token</span>
@@ -768,7 +773,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				</div>
 
 				<!-- Step 4 -->
-				<div class="relative rounded-2xl border p-5 transition-all {simulationStep === 4 ? 'border-emerald-500 bg-emerald-950/20 shadow-lg shadow-emerald-500/10' : 'border-white/10 bg-gray-950/60'}">
+				<div class="relative rounded-2xl border p-5 transition-all {simulationStep === 4 ? 'border-emerald-500 bg-emerald-50 shadow-lg shadow-emerald-500/10 dark:bg-emerald-950/20' : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-950/60'}">
 					<div class="flex items-center justify-between">
 						<span class="flex size-7 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-white">04</span>
 						<span class="text-2xs text-gray-500">Resource API</span>
@@ -786,14 +791,14 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 	</section>
 
 	<!-- Developer Integration Matrix -->
-	<section id="code-matrix" class="gsap-reveal border-t border-white/10 py-20 lg:py-28">
+	<section id="code-matrix" class="gsap-reveal border-t border-gray-200 py-20 dark:border-white/10 lg:py-28">
 		<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
 			<div class="text-center">
-				<span class="font-mono text-xs uppercase tracking-widest text-emerald-400">[ZERO-CONFIG COMPATIBILITY]</span>
-				<h2 class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl font-sans">
+				<span class="font-mono text-xs uppercase tracking-widest text-emerald-700 dark:text-emerald-400">[ZERO-CONFIG COMPATIBILITY]</span>
+				<h2 class="mt-2 text-3xl font-extrabold tracking-tight text-gray-950 sm:text-4xl font-sans dark:text-white">
 					Integrate Any Language in 60 Seconds
 				</h2>
-				<p class="mx-auto mt-3 max-w-2xl text-sm text-gray-400">
+				<p class="mx-auto mt-3 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
 					Because AuthForest strictly adheres to OpenID Connect Core 1.0, you don&apos;t need proprietary SDKs. Use standard libraries.
 				</p>
 			</div>
@@ -843,28 +848,28 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 	</section>
 
 	<!-- Live Technical Terminal: Discovery & Health -->
-	<section class="gsap-reveal border-t border-white/10 bg-[#07090c] py-20 lg:py-28">
+	<section class="gsap-reveal border-t border-gray-200 bg-gray-50 py-20 dark:border-white/10 dark:bg-[#07090c] lg:py-28">
 		<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
 			<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
 				<div class="lg:col-span-5 space-y-4">
-					<span class="font-mono text-xs uppercase tracking-widest text-emerald-400">[AUTOMATIC DISCOVERY]</span>
-					<h2 class="text-3xl font-extrabold tracking-tight text-white font-sans">
+					<span class="font-mono text-xs uppercase tracking-widest text-emerald-700 dark:text-emerald-400">[AUTOMATIC DISCOVERY]</span>
+					<h2 class="text-3xl font-extrabold tracking-tight text-gray-950 font-sans dark:text-white">
 						Standards-Compliant OIDC Discovery
 					</h2>
-					<p class="text-sm text-gray-400 leading-relaxed font-sans">
+					<p class="text-sm leading-relaxed text-gray-600 font-sans dark:text-gray-400">
 						No manual endpoint configuration required. Client SDKs query AuthForest&apos;s well-known discovery document to automatically configure token endpoints, userinfo routes, and public JWKS verification keys.
 					</p>
 
 					<div class="space-y-2 pt-2 font-mono text-xs">
-						<div class="flex items-center gap-2 text-gray-300">
+						<div class="flex items-center gap-2 text-gray-700 dark:text-gray-300">
 							<Check class="size-4 text-emerald-400" />
 							<span>RFC 8414 OAuth 2.0 Authorization Server Metadata</span>
 						</div>
-						<div class="flex items-center gap-2 text-gray-300">
+						<div class="flex items-center gap-2 text-gray-700 dark:text-gray-300">
 							<Check class="size-4 text-emerald-400" />
 							<span>OpenID Connect Discovery 1.0</span>
 						</div>
-						<div class="flex items-center gap-2 text-gray-300">
+						<div class="flex items-center gap-2 text-gray-700 dark:text-gray-300">
 							<Check class="size-4 text-emerald-400" />
 							<span>High-availability health check endpoint</span>
 						</div>
@@ -873,7 +878,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 					<div class="pt-4">
 						<Button
 							href={resolve('/docs/api-reference')}
-							class="rounded-xl border border-white/20 bg-white/5 font-mono text-xs text-white hover:bg-white/10"
+							class="rounded-xl border border-gray-300 bg-white font-mono text-xs text-gray-800 hover:bg-gray-100 dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
 							size="sm"
 						>
 							<Database class="mr-2 size-3.5 text-emerald-400" />
@@ -927,22 +932,22 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 	</section>
 
 	<!-- Documentation Hub -->
-	<section class="gsap-reveal border-t border-white/10 py-20 lg:py-28">
+	<section class="gsap-reveal border-t border-gray-200 py-20 dark:border-white/10 lg:py-28">
 		<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
 			<div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
 				<div>
-					<span class="font-mono text-xs uppercase tracking-widest text-emerald-400">[ENGINEERING DOCUMENTATION]</span>
-					<h2 class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl font-sans">
+					<span class="font-mono text-xs uppercase tracking-widest text-emerald-700 dark:text-emerald-400">[ENGINEERING DOCUMENTATION]</span>
+					<h2 class="mt-2 text-3xl font-extrabold tracking-tight text-gray-950 sm:text-4xl font-sans dark:text-white">
 						Comprehensive Integration Manuals
 					</h2>
-					<p class="mt-2 text-sm text-gray-400 max-w-xl font-sans">
+					<p class="mt-2 max-w-xl text-sm text-gray-600 font-sans dark:text-gray-400">
 						Step-by-step production guides, API specifications, and Docker deployment blueprints.
 					</p>
 				</div>
 
 				<Button
 					href={resolve('/docs')}
-					class="rounded-xl bg-emerald-500/15 border border-emerald-500/30 font-mono text-xs text-emerald-300 hover:bg-emerald-500/25"
+					class="rounded-xl border border-emerald-600/30 bg-emerald-50 font-mono text-xs text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
 					size="sm"
 				>
 					Browse All Docs
@@ -985,25 +990,36 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 	</section>
 
 	<!-- Footer -->
-	<footer class="border-t border-white/10 bg-[#060709] py-16 text-xs text-gray-500 font-mono">
+	<footer class="border-t border-gray-200 bg-gray-100 py-16 text-xs text-gray-600 font-mono dark:border-white/10 dark:bg-[#060709] dark:text-gray-500">
 		<div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
 			<div class="grid grid-cols-2 gap-8 md:grid-cols-4">
 				<div class="col-span-2 md:col-span-1 space-y-3 font-sans">
-					<div class="flex items-center gap-2">
-						<TreePine class="size-5 text-emerald-400" />
-						<span class="text-base font-bold text-white font-mono">AuthForest</span>
-					</div>
-					<p class="text-xs text-gray-400 leading-normal">
+					<img
+						src={asset('/brands/authforest.svg')}
+						alt="AuthForest"
+						width="175"
+						height="40"
+						class="h-auto w-[clamp(8rem,20vw,11rem)] max-w-full dark:hidden"
+					/>
+					<img
+						src={asset('/brands/authforest-dark.svg')}
+						alt=""
+						aria-hidden="true"
+						width="175"
+						height="40"
+						class="hidden h-auto w-[clamp(8rem,20vw,11rem)] max-w-full dark:block"
+					/>
+					<p class="text-xs leading-normal text-gray-600 dark:text-gray-400">
 						Self-hosted, high-performance OAuth 2.0 & OpenID Connect Identity Provider written in Go.
 					</p>
-					<div class="flex items-center gap-1.5 text-gray-400 text-xs">
+					<div class="flex items-center gap-1.5 text-gray-600 text-xs dark:text-gray-400">
 						<span>Engineered by</span>
-						<img src={asset('/fayso-logo.svg')} alt="FaySo" class="h-4 invert" />
+						<img src={asset('/fayso-logo.svg')} alt="FaySo" class="h-4 dark:invert" />
 					</div>
 				</div>
 
 				<div>
-					<h4 class="font-mono text-2xs uppercase tracking-wider text-white">Protocol Core</h4>
+					<h4 class="font-mono text-2xs uppercase tracking-wider text-gray-950 dark:text-white">Protocol Core</h4>
 					<ul class="mt-3 space-y-2">
 						<li><a href="#token-studio" class="hover:text-emerald-400">Claims Studio</a></li>
 						<li><a href="#flow-architecture" class="hover:text-emerald-400">PKCE Architecture</a></li>
@@ -1013,7 +1029,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				</div>
 
 				<div>
-					<h4 class="font-mono text-2xs uppercase tracking-wider text-white">Documentation</h4>
+					<h4 class="font-mono text-2xs uppercase tracking-wider text-gray-950 dark:text-white">Documentation</h4>
 					<ul class="mt-3 space-y-2">
 						<li><a href={resolve('/docs/getting-started')} class="hover:text-emerald-400">Quick Start</a></li>
 						<li><a href={resolve('/docs/docker-setup')} class="hover:text-emerald-400">Docker Setup</a></li>
@@ -1023,7 +1039,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				</div>
 
 				<div>
-					<h4 class="font-mono text-2xs uppercase tracking-wider text-white">Source & Community</h4>
+					<h4 class="font-mono text-2xs uppercase tracking-wider text-gray-950 dark:text-white">Source & Community</h4>
 					<ul class="mt-3 space-y-2">
 						<li>
 							<a
@@ -1062,7 +1078,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 				</div>
 			</div>
 
-			<div class="mt-12 border-t border-white/5 pt-6 text-center text-3xs text-gray-600">
+			<div class="mt-12 border-t border-gray-200 pt-6 text-center text-3xs text-gray-600 dark:border-white/5 dark:text-gray-600">
 				&copy; {new Date().getFullYear()} AuthForest. Open-source under MIT License.
 			</div>
 		</div>
