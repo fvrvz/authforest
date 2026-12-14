@@ -1015,8 +1015,10 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 					</p>
 					<div class="flex items-center gap-1.5 text-gray-600 text-xs dark:text-gray-400">
 						<span>Engineered by</span>
-						<img src={asset('/fayso-logo.svg')} alt="FaySo" width="54" height="16" class="h-4 w-auto dark:hidden" />
-						<img src={asset('/fayso-logo-dark.svg')} alt="" aria-hidden="true" width="54" height="16" class="hidden h-4 w-auto dark:block" />
+						<a href="https://fayso.org" target="_blank" rel="noreferrer" class="inline-flex items-center">
+							<img src={asset('/fayso-logo.svg')} alt="FaySo" width="54" height="16" class="h-4 w-auto dark:hidden" />
+							<img src={asset('/fayso-logo-dark.svg')} alt="" aria-hidden="true" width="54" height="16" class="hidden h-4 w-auto dark:block" />
+						</a>
 					</div>
 				</div>
 
