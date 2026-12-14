@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import {
 	  AppWindow,
 	  LayoutDashboard,
@@ -47,7 +48,7 @@
 
 <!-- Sidebar -->
 <aside
-	class="fixed top-0 left-0 z-40 h-dvh w-64 bg-gray-900 text-gray-50 transition-transform sm:sticky sm:z-1 sm:translate-x-0 dark:bg-gray-950 dark:text-gray-200 {open
+	class="fixed top-0 left-0 z-40 flex h-dvh w-64 flex-col justify-between bg-gray-900 text-gray-50 transition-transform sm:sticky sm:z-1 sm:translate-x-0 dark:bg-gray-950 dark:text-gray-200 {open
 		? 'translate-x-0 sm:w-64'
 		: '-translate-x-full sm:translate-x-0 sm:w-14'}"
 >
@@ -57,12 +58,19 @@
 				? ''
 				: 'max-sm:hidden'}"
 		>
-			<TreePine
-				class="size-6 shrink-0 text-primary-400"
-				strokeWidth={1.8}
-			/>
 			{#if open}
-				<span class="text-xl font-bold tracking-tight">AuthForest</span>
+				<img
+					src={asset('/brands/authforest-dark.svg')}
+					alt="AuthForest"
+					width="210"
+					height="48"
+					class="block h-auto w-full max-w-[210px]"
+				/>
+			{:else}
+				<TreePine
+					class="size-6 shrink-0 text-primary-400"
+					strokeWidth={1.8}
+				/>
 			{/if}
 		</div>
 		{#each navItems as item (item.href)}
@@ -85,4 +93,11 @@
 			</a>
 		{/each}
 	</nav>
+	<div class="border-t border-gray-800 p-3 {open ? 'flex items-center justify-between' : 'max-sm:hidden flex justify-center sm:px-0'}">
+		<ThemeToggle
+			mode="cycle"
+			showLabel={open}
+			class="text-gray-300 hover:bg-gray-800 hover:text-white {open ? 'w-full justify-start rounded-lg px-3 py-2' : ''}"
+		/>
+	</div>
 </aside>

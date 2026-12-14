@@ -2,9 +2,13 @@
 	import { navigating } from '$app/state';
 	import ConfirmDialog from '$lib/components/common/dialog/ConfirmDialog.svelte';
 	import ToastProvider from '$lib/components/common/toast/ToastProvider.svelte';
+	import { themeService } from '$lib/stores/theme.svelte';
+	import { onMount } from 'svelte';
 	import '../app.css';
 
 	let { children } = $props();
+
+	onMount(() => themeService.init());
 </script>
 
 <svelte:head>

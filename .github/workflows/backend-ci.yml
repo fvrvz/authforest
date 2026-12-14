@@ -11,6 +11,10 @@ on:
     paths:
       - "backend/**"
 
+concurrency:
+  group: backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 env:
   GO_VERSION: "1.24"
 

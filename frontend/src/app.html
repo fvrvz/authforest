@@ -7,7 +7,33 @@
       type="image/svg+xml"
       href="%sveltekit.assets%/favicon.svg"
     />
+    <link rel="manifest" href="%sveltekit.assets%/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("authforest-theme");
+          const systemDark = window.matchMedia(
+            "(prefers-color-scheme: dark)",
+          ).matches;
+          const isDark = saved === "dark" || (saved !== "light" && systemDark);
+          document.documentElement.classList.toggle("dark", isDark);
+          const meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) {
+            meta.setAttribute(
+              "content",
+              saved === "light" || saved === "dark" ? saved : "light dark",
+            );
+          }
+        } catch {
+          const systemDark = window.matchMedia(
+            "(prefers-color-scheme: dark)",
+          ).matches;
+          document.documentElement.classList.toggle("dark", systemDark);
+        }
+      })();
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

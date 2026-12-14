@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="frontend/static/favicon.svg" width="64" height="64" alt="AuthForest" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/static/brands/authforest-dark.svg" />
+    <img src="frontend/static/brands/authforest.svg" width="240" alt="AuthForest" />
+  </picture>
 </p>
 
 <h1 align="center">AuthForest</h1>
@@ -14,6 +17,16 @@
   <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL" />
   <img src="https://img.shields.io/badge/License-MIT-green" alt="License" />
 </p>
+
+---
+
+## Brand Assets
+
+The transparent AuthForest wordmarks are in [`frontend/static/brands/`](frontend/static/brands/). Use `authforest.svg` on light surfaces and `authforest-dark.svg` on dark surfaces; the app selects the appropriate variant with its active theme.
+
+## CI/CD
+
+GitHub Actions runs frontend checks, tests, and builds alongside backend tests and linting. The frontend test job uses the Playwright image matching the locked Playwright version, avoiding a browser and OS-dependency installation on every run. pnpm and Go dependencies use their lockfile-based caches, and Docker builds use the GitHub Actions BuildKit cache.
 
 ---
 
@@ -310,5 +323,8 @@ This project is licensed under the MIT License — see [LICENSE](LICENSE) for de
 ---
 
 <p align="center">
-  <img src="frontend/static/fayso-logo.svg" height="20" alt="FaySo" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/static/fayso-logo-dark.svg" />
+    <img src="frontend/static/fayso-logo.svg" height="20" alt="FaySo" />
+  </picture>
 </p>

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { DarkMode } from 'flowbite-svelte';
+	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import {
 	  ArrowLeft,
 	  BookOpen,
@@ -12,7 +12,6 @@
 	  Menu,
 	  Server,
 	  Shield,
-	  TreePine,
 	  Users,
 	  X,
 	} from 'lucide-svelte';
@@ -145,14 +144,27 @@
 				</a>
 				<span class="text-gray-300 dark:text-gray-600">|</span>
 				<a href={resolve('/docs')} class="flex items-center gap-2">
-					<TreePine
-						class="size-5 text-primary-600 dark:text-primary-400"
-						strokeWidth={1.8}
+					<img
+						src={asset('/brands/authforest.svg')}
+						alt="AuthForest"
+						width="126"
+						height="29"
+						class="h-7 w-auto dark:hidden"
 					/>
-					<span class="font-semibold dark:text-white">Docs</span>
+					<img
+						src={asset('/brands/authforest-dark.svg')}
+						alt=""
+						aria-hidden="true"
+						width="126"
+						height="29"
+						class="hidden h-7 w-auto dark:block"
+					/>
+					<span class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+						Docs
+					</span>
 				</a>
 			</div>
-			<DarkMode class="rounded-full" />
+			<ThemeToggle />
 		</div>
 	</header>
 
