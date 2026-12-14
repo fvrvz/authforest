@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { asset, resolve } from '$app/paths';
+	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import { oidcService } from '$lib/services/oidc.service';
 	import { toastService } from '$lib/services/toast.service.svelte';
 	import { authStore } from '$lib/state/auth.svelte';
-	import { Button, DarkMode } from 'flowbite-svelte';
+	import { Button } from 'flowbite-svelte';
 	import gsap from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import Lenis from 'lenis';
@@ -433,7 +434,7 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 					<Github class="size-4" />
 				</a>
 
-				<DarkMode class="rounded-full p-1.5 text-gray-600 hover:text-gray-950 dark:text-gray-400 dark:hover:text-white sm:p-2" />
+				<ThemeToggle class="p-1.5 sm:p-2" />
 
 				{#if isLoggedIn}
 					<Button
@@ -1014,7 +1015,10 @@ curl -X POST https://authforest.byfaraaz.com/oauth/token \\
 					</p>
 					<div class="flex items-center gap-1.5 text-gray-600 text-xs dark:text-gray-400">
 						<span>Engineered by</span>
-						<img src={asset('/fayso-logo.svg')} alt="FaySo" class="h-4 dark:invert" />
+						<a href="https://fayso.org" target="_blank" rel="noreferrer" class="inline-flex items-center">
+							<img src={asset('/fayso-logo.svg')} alt="FaySo" width="54" height="16" class="h-4 w-auto dark:hidden" />
+							<img src={asset('/fayso-logo-dark.svg')} alt="" aria-hidden="true" width="54" height="16" class="hidden h-4 w-auto dark:block" />
+						</a>
 					</div>
 				</div>
 

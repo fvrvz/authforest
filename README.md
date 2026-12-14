@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="frontend/static/brands/authforest.svg" width="240" alt="AuthForest" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/static/brands/authforest-dark.svg" />
+    <img src="frontend/static/brands/authforest.svg" width="240" alt="AuthForest" />
+  </picture>
 </p>
 
 <h1 align="center">AuthForest</h1>
@@ -320,5 +323,8 @@ This project is licensed under the MIT License — see [LICENSE](LICENSE) for de
 ---
 
 <p align="center">
-  <img src="frontend/static/fayso-logo.svg" height="20" alt="FaySo" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/static/fayso-logo-dark.svg" />
+    <img src="frontend/static/fayso-logo.svg" height="20" alt="FaySo" />
+  </picture>
 </p>

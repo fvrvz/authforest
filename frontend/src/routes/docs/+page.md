@@ -101,6 +101,6 @@ A self-hosted **OpenID Connect Identity Provider** built with Go. Manage OAuth 2
 				Buy me a coffee
 			</a>
 		</div>
-		<p class="mt-6 flex items-center justify-center gap-1.5 text-sm text-gray-400 dark:text-gray-500">Powered by <img src={asset('/fayso-logo.svg')} alt="FaySo" class="h-5 dark:invert" /></p>
+		<p class="mt-6 flex items-center justify-center gap-1.5 text-sm text-gray-400 dark:text-gray-500">Powered by <a href="https://fayso.org" target="_blank" rel="noreferrer" class="inline-flex items-center"><img src={asset('/fayso-logo.svg')} alt="FaySo" width="68" height="20" class="h-5 w-auto dark:hidden" /><img src={asset('/fayso-logo-dark.svg')} alt="" aria-hidden="true" width="68" height="20" class="hidden h-5 w-auto dark:block" /></a></p>
 	</div>
 </section>
