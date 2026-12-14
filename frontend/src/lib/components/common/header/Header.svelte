@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import { authStore } from '$lib/state/auth.svelte';
-	import { DarkMode } from 'flowbite-svelte';
 	import { ChevronRight, Menu } from 'lucide-svelte';
 	import type { ClassValue } from 'svelte/elements';
 	import UserControls from '../user-controls/UserControls.svelte';
@@ -76,7 +76,7 @@
 		</nav>
 	</div>
 	<section class="flex items-center gap-3">
-		<DarkMode class="rounded-full" />
+		<ThemeToggle />
 		{#if authStore.accessToken}
 			<UserControls />
 		{/if}

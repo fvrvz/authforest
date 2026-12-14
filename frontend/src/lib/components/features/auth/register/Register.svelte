@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { Users } from '$lib/resources/users';
 	import { userSchema } from '$lib/schemas/user.schema';
 	import { toastService } from '$lib/services/toast.service.svelte';
 	import dayjs from 'dayjs';
 	import { A, Button, Datepicker, Input, Label } from 'flowbite-svelte';
-	import { TreePine } from 'lucide-svelte';
 	import { defaults, superForm } from 'sveltekit-superforms';
 	import { zod4, zod4Client } from 'sveltekit-superforms/adapters';
 
@@ -37,9 +36,20 @@
 	id={$formId}
 >
 	<div class="flex flex-col items-center gap-2">
-		<TreePine
-			class="size-10 text-primary-600 dark:text-primary-400"
-			strokeWidth={1.8}
+		<img
+			src={asset('/brands/authforest.svg')}
+			alt="AuthForest"
+			width="210"
+			height="48"
+			class="mb-2 h-auto w-[clamp(8rem,60vw,210px)] max-w-full dark:hidden"
+		/>
+		<img
+			src={asset('/brands/authforest-dark.svg')}
+			alt=""
+			aria-hidden="true"
+			width="210"
+			height="48"
+			class="mb-2 hidden h-auto w-[clamp(8rem,60vw,210px)] max-w-full dark:block"
 		/>
 		<h1 class="text-2xl font-bold dark:text-white">Create an account</h1>
 		<p class="text-sm text-gray-500 dark:text-gray-400">

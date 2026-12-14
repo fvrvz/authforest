@@ -1,0 +1,16 @@
+{
+  "name": "AuthForest",
+  "short_name": "AuthForest",
+  "description": "Open Source OAuth 2.0 & OpenID Connect Identity Engine",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

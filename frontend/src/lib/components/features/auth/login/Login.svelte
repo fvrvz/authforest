@@ -44,7 +44,8 @@
 		/>
 		<img
 			src={asset('/brands/authforest-dark.svg')}
-			alt="AuthForest"
+			alt=""
+			aria-hidden="true"
 			width="210"
 			height="48"
 			class="mb-2 hidden h-auto w-[clamp(8rem,60vw,210px)] max-w-full dark:block"

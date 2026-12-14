@@ -8,14 +8,14 @@
 
 :root {
   color-scheme: light dark;
-}
 
-:root:not(.dark) {
-  color-scheme: light;
-}
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
 
-:root.dark {
-  color-scheme: dark;
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
 }
 
 html,
