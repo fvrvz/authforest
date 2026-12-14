@@ -13,20 +13,24 @@
     <script>
       (() => {
         try {
-          const saved = localStorage.getItem('authforest-theme');
-          const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const isDark = saved === 'dark' || (saved !== 'light' && systemDark);
-          document.documentElement.classList.toggle('dark', isDark);
+          const saved = localStorage.getItem("authforest-theme");
+          const systemDark = window.matchMedia(
+            "(prefers-color-scheme: dark)",
+          ).matches;
+          const isDark = saved === "dark" || (saved !== "light" && systemDark);
+          document.documentElement.classList.toggle("dark", isDark);
           const meta = document.querySelector('meta[name="color-scheme"]');
           if (meta) {
             meta.setAttribute(
-              'content',
-              saved === 'light' || saved === 'dark' ? saved : 'light dark'
+              "content",
+              saved === "light" || saved === "dark" ? saved : "light dark",
             );
           }
         } catch {
-          const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          document.documentElement.classList.toggle('dark', systemDark);
+          const systemDark = window.matchMedia(
+            "(prefers-color-scheme: dark)",
+          ).matches;
+          document.documentElement.classList.toggle("dark", systemDark);
         }
       })();
     </script>
