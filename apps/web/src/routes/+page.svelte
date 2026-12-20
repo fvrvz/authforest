@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { ArrowRight, Compass, ShieldCheck, UsersRound } from 'lucide-svelte';
+	import {
+		ArrowRight,
+		Compass,
+		KeyRound,
+		Monitor,
+		ShieldCheck,
+		UsersRound,
+	} from 'lucide-svelte';
 	import SiteFooter from '#components/SiteFooter';
 	import SiteHeader from '#components/SiteHeader';
 	import './home.css';
@@ -20,10 +27,12 @@
 		<section class="hero" aria-labelledby="hero-title">
 			<div class="hero-copy">
 				<p class="eyebrow">Identity for software teams</p>
-				<h1 id="hero-title">A simpler way to bring people into your product.</h1>
+				<h1 id="hero-title">
+					A simpler way to bring <span class="hero-highlight">people</span> into your product.
+				</h1>
 				<p class="hero-description">
-					Give people a sign-in they can trust. Keep your identity data — and your choices for the
-					future — in your hands.
+					Give people a sign-in they can trust. Keep your identity data and future choices in your
+					hands.
 				</p>
 				<div class="hero-actions">
 					<a class="button button-primary" href="#principles">
@@ -38,23 +47,37 @@
 				</p>
 			</div>
 
-			<aside class="hero-aside" aria-label="AuthForest principles">
-				<p class="aside-heading">A thoughtful approach to identity</p>
-				<ul>
-					<li>
-						<span>01</span>
-						<p>Clear and respectful sign-in for the people who use your product.</p>
-					</li>
-					<li>
-						<span>02</span>
-						<p>Practical security that supports the way your team works.</p>
-					</li>
-					<li>
-						<span>03</span>
-						<p>Room to adapt without being locked into one path.</p>
-					</li>
-				</ul>
-			</aside>
+			<figure class="identity-visual" aria-labelledby="identity-visual-caption">
+				<div class="visual-stage" aria-hidden="true">
+					<div class="visual-orbit visual-orbit-outer"></div>
+					<div class="visual-orbit visual-orbit-inner"></div>
+					<div class="visual-core">
+						<span class="visual-core-mark">
+							<ShieldCheck size={27} strokeWidth={1.7} />
+						</span>
+						<span class="visual-core-name">AuthForest</span>
+						<span class="visual-core-caption">Trusted identity</span>
+					</div>
+					<div class="visual-node visual-node-people">
+						<span class="visual-node-icon">
+							<UsersRound size={17} strokeWidth={1.8} />
+						</span>
+						<span>Your people</span>
+					</div>
+					<div class="visual-node visual-node-product">
+						<span class="visual-node-icon">
+							<Monitor size={17} strokeWidth={1.8} />
+						</span>
+						<span>Your product</span>
+					</div>
+					<span class="visual-spark visual-spark-one"></span>
+					<span class="visual-spark visual-spark-two"></span>
+				</div>
+				<figcaption id="identity-visual-caption">
+					<KeyRound size={15} strokeWidth={1.8} aria-hidden="true" />
+					One clear sign-in, connected to your product.
+				</figcaption>
+			</figure>
 		</section>
 
 		<section class="principles" id="principles" aria-labelledby="principles-title">
