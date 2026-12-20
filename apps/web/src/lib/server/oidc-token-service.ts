@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
 import { json } from "@sveltejs/kit";
 import { db } from "void/db";
-import { oauthClients, users } from "@schema";
+import { users } from "@schema";
+import type { oauthClients } from "@schema";
 import { consumeAuthorizationCode, findAuthorizationCode } from "#server/auth-state";
 import { resolveIssuer } from "#server/auth-helpers";
-import { generateOpaqueToken, signRs256Jwt, verifyPassword, verifyPkceS256 } from "#server/crypto";
+import { generateOpaqueToken, signRs256Jwt, verifyPkceS256 } from "#server/crypto";
 import {
   consumeCodeWithRefreshToken,
   findRefreshToken,
@@ -12,14 +13,9 @@ import {
   rotateRefreshToken,
   type NewRefreshToken,
 } from "#server/refresh-token-state";
-import { ensureSeeded } from "#server/seed";
+import { authenticateOAuthClient } from "#server/oidc-client-auth";
 import { isSafeRedirectUri } from "#server/oidc-authorize";
-import {
-  parseClientAuthentication,
-  readTokenRequestForm,
-  type ClientAuthentication,
-  type TokenRequestFields,
-} from "#server/oidc-token";
+import { readTokenRequestForm, type TokenRequestFields } from "#server/oidc-token";
 import { RedirectUrisSchema } from "#schemas/oauth.schema";
 import * as v from "valibot";
 
@@ -68,16 +64,6 @@ function getRefreshLifetimeMs(hours: number): number | null {
     return null;
   }
   return hours * 60 * 60 * 1000;
-}
-
-function hasAuthenticatedClient(
-  client: typeof oauthClients.$inferSelect,
-  authentication: ClientAuthentication,
-): authentication is Extract<
-  ClientAuthentication,
-  { method: "client_secret_basic" | "client_secret_post" }
-> {
-  return client.clientType === "confidential" && authentication.method !== "none";
 }
 
 function parseAllowedScopes(scope: string, clientScopes: ReadonlySet<string>): string[] | null {
@@ -391,50 +377,11 @@ export async function handleOidcTokenRequest(request: Request): Promise<Response
     return tokenError("unsupported_grant_type", 400, "The requested grant type is not supported.");
   }
 
-  const authenticationResult = parseClientAuthentication(
-    request.headers.get("authorization"),
-    fields,
-  );
-  if (!authenticationResult.ok) {
-    return tokenError(
-      "invalid_client",
-      401,
-      "Client authentication failed.",
-      request.headers.has("authorization"),
-    );
+  const authentication = await authenticateOAuthClient(request, fields);
+  if (!authentication.ok) {
+    return authentication.response;
   }
-  const authentication = authenticationResult.value;
-
-  await ensureSeeded();
-  const client = await db
-    .select()
-    .from(oauthClients)
-    .where(eq(oauthClients.clientId, authentication.clientId))
-    .get();
-  if (!client) {
-    return tokenError(
-      "invalid_client",
-      401,
-      "Client authentication failed.",
-      authentication.method === "client_secret_basic",
-    );
-  }
-
-  if (client.clientType === "public") {
-    if (authentication.method !== "none") {
-      return tokenError("invalid_client", 401, "Client authentication failed.");
-    }
-  } else if (
-    !hasAuthenticatedClient(client, authentication) ||
-    !(await verifyPassword(authentication.clientSecret, client.clientSecretHash))
-  ) {
-    return tokenError(
-      "invalid_client",
-      401,
-      "Client authentication failed.",
-      authentication.method === "client_secret_basic",
-    );
-  }
+  const { client } = authentication;
 
   if (!client.grantTypes.split(/\s+/).includes(fields.grantType)) {
     return tokenError("unauthorized_client", 400, "This client is not allowed to use this grant.");

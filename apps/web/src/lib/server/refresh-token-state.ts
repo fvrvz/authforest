@@ -142,3 +142,32 @@ export async function revokeRefreshTokenFamily(
     )
     .run();
 }
+
+export async function revokeRefreshToken(
+  token: string,
+  clientId: string,
+  nowMs = Date.now(),
+): Promise<boolean> {
+  const stored = await findRefreshToken(token);
+  if (!stored || stored.clientId !== clientId) {
+    return false;
+  }
+
+  if (stored.familyId) {
+    await revokeRefreshTokenFamily(stored.familyId, nowMs);
+    return true;
+  }
+
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt: new Date(nowMs).toISOString() })
+    .where(
+      and(
+        eq(refreshTokens.jti, stored.jti),
+        eq(refreshTokens.clientId, clientId),
+        isNull(refreshTokens.revokedAt),
+      ),
+    )
+    .run();
+  return true;
+}

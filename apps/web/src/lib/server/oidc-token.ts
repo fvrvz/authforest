@@ -8,6 +8,8 @@ const TOKEN_REQUEST_FIELDS = [
   "client_id",
   "client_secret",
   "scope",
+  "token",
+  "token_type_hint",
 ] as const;
 
 export interface TokenRequestFields {
@@ -19,6 +21,8 @@ export interface TokenRequestFields {
   readonly clientId?: string;
   readonly clientSecret?: string;
   readonly scope?: string;
+  readonly token?: string;
+  readonly tokenTypeHint?: string;
 }
 
 export type ParseResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
@@ -111,6 +115,8 @@ export async function readTokenRequestForm(
       clientId: fields.client_id,
       clientSecret: fields.client_secret,
       scope: fields.scope,
+      token: fields.token,
+      tokenTypeHint: fields.token_type_hint,
     },
   };
 }
@@ -207,5 +213,9 @@ function maxFieldLength(field: (typeof TOKEN_REQUEST_FIELDS)[number]): number {
       return 4096;
     case "scope":
       return 1024;
+    case "token":
+      return 8192;
+    case "token_type_hint":
+      return 32;
   }
 }

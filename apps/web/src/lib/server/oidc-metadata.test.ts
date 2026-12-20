@@ -10,6 +10,7 @@ describe("OpenID Provider metadata", () => {
       authorization_endpoint: "https://identity.example.test/oauth2/authorize",
       token_endpoint: "https://identity.example.test/oauth2/token",
       userinfo_endpoint: "https://identity.example.test/oauth2/userinfo",
+      revocation_endpoint: "https://identity.example.test/oauth2/revoke",
       jwks_uri: "https://identity.example.test/.well-known/jwks.json",
       response_types_supported: ["code"],
       grant_types_supported: ["authorization_code", "refresh_token"],

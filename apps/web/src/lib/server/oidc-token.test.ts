@@ -20,6 +20,8 @@ describe("OIDC token request parsing", () => {
         clientId: undefined,
         clientSecret: undefined,
         scope: undefined,
+        token: undefined,
+        tokenTypeHint: undefined,
       },
     });
   });
@@ -42,6 +44,25 @@ describe("OIDC token request parsing", () => {
         clientId: undefined,
         clientSecret: undefined,
         scope: "openid profile",
+        token: undefined,
+        tokenTypeHint: undefined,
+      },
+    });
+  });
+
+  it("parses RFC 7009 revocation request fields", async () => {
+    const request = new Request("https://identity.example.test/oauth2/revoke", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "token=opaque-token&token_type_hint=refresh_token&client_id=client-1",
+    });
+
+    await expect(readTokenRequestForm(request)).resolves.toMatchObject({
+      ok: true,
+      value: {
+        token: "opaque-token",
+        tokenTypeHint: "refresh_token",
+        clientId: "client-1",
       },
     });
   });
