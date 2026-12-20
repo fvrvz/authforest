@@ -30,4 +30,4 @@ Do not deploy or point existing consumers at this migration branch until the com
 
 ## Local environment
 
-Void reads local values from a root `.env` file. Set `JWT_SECRET` to a unique random value before running the app; never put a production secret in source control. The default-admin seed is disabled. To explicitly create a local bootstrap admin, set `SEED_DEFAULT_ADMIN=true` and provide `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD`. No default credentials are provisioned.
+When running the web app, Void reads local values from `apps/web/.env` (ignored by Git). Generate a unique local `JWT_SECRET` with `openssl rand -hex 32`; set `OIDC_ISSUER=http://localhost:5173` for the default Vite+ dev port. Never put a production secret in source control. The default-admin seed is disabled. To explicitly create a local bootstrap admin, set `SEED_DEFAULT_ADMIN=true` and provide `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD`. No default credentials are provisioned.
