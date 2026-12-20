@@ -1,6 +1,6 @@
 import { hash as hashBcrypt } from "bcryptjs";
 import { SignJWT } from "jose";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("void/env", () => ({
   env: { JWT_SECRET: "local-validation-only-secret" },
@@ -109,9 +109,9 @@ describe("bearer token validation", () => {
       .setExpirationTime("5m")
       .sign(jwtSecret);
 
-    await expect(
-      verifyHs256Jwt(token, "https://identity.example.test"),
-    ).rejects.toThrow("JWT must be an access token");
+    await expect(verifyHs256Jwt(token, "https://identity.example.test")).rejects.toThrow(
+      "JWT must be an access token",
+    );
   });
 
   it("rejects tokens issued for a different audience", async () => {
@@ -124,8 +124,6 @@ describe("bearer token validation", () => {
       .setExpirationTime("5m")
       .sign(jwtSecret);
 
-    await expect(
-      verifyHs256Jwt(token, "https://identity.example.test"),
-    ).rejects.toThrow();
+    await expect(verifyHs256Jwt(token, "https://identity.example.test")).rejects.toThrow();
   });
 });
