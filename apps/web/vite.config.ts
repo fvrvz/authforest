@@ -1,6 +1,7 @@
 import adapter from "@sveltejs/adapter-cloudflare";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite-plus";
+import { configDefaults } from "vite-plus/test/config";
 import { voidPlugin } from "void";
 
 export default defineConfig({
@@ -17,6 +18,9 @@ export default defineConfig({
     optimizeDeps: {
       exclude: ["@sveltejs/kit"],
     },
+  },
+  test: {
+    exclude: [...configDefaults.exclude, "**/*.worker.test.ts"],
   },
   plugins: [
     voidPlugin(),

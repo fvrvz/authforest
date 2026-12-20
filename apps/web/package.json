@@ -20,6 +20,7 @@
     "check": "void prepare && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "test": "vp test",
+    "test:worker": "vp build && vp test --config vite.worker-test.config.ts",
     "lint": "vp lint",
     "format": "vp fmt"
   }

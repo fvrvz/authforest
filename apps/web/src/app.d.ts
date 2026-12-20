@@ -8,6 +8,14 @@ declare global {
 		// interface PageState {}
 		// interface Platform {}
 	}
+
+	namespace Cloudflare {
+		interface GlobalProps {
+			mainModule: {
+				default: ExportedHandler<Cloudflare.Env>;
+			};
+		}
+	}
 }
 
 export {};

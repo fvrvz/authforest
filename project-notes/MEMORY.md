@@ -41,5 +41,7 @@
 ## Verification
 
 - Root validation: `vp run -r check` and `vp run -r build`.
+- Worker integration tests run with `vp -C apps/web run test:worker`: the script builds the app, applies migrations to local D1, and verifies discovery, schema, unknown-token revocation, and logout confirmation in local workerd. Keep `*.worker.test.ts` excluded from the normal unit suite; these checks are not a full OIDC contract or production deployment verification.
+- SvelteKit Worker tests wrap requests in `withFrameworkRequest(env, ...)` from `void/_env` to provide Void's framework-request context. Recheck this internal helper when upgrading Void.
 - Add focused tests for each changed behavior and executable OIDC/API contract tests before cutover.
 - Keep this file and `AUTHFOREST_V2_PLAN.md` updated when architecture decisions or migration status change.

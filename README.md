@@ -14,12 +14,14 @@ The product direction is to help SaaS teams understand why an authentication flo
 
 ## Current status
 
-The app is still a scaffold. OIDC/API routes, the admin UI, data migration, contract tests, and production deployment are not complete. See [the migration plan](./project-notes/AUTHFOREST_V2_PLAN.md), [compatibility contracts](./project-notes/COMPATIBILITY_CONTRACTS.md), and [project memory](./project-notes/MEMORY.md).
+The migration now includes OIDC discovery/JWKS, authorization and token flows, refresh rotation, UserInfo, revocation, and RP-initiated logout. Four local Worker-runtime integration tests cover discovery, D1 migrations, unknown-token revocation, and logout confirmation. Full OIDC contract and consumer validation, v1 API coverage, password reset, the admin UI, data import/cutover, and production operations remain incomplete. See [the migration plan](./project-notes/AUTHFOREST_V2_PLAN.md), [compatibility contracts](./project-notes/COMPATIBILITY_CONTRACTS.md), and [project memory](./project-notes/MEMORY.md).
 
 Use the globally available `vp` CLI for project tasks:
 
 ```sh
 vp run -r check
+vp run -r test
+vp run -r test:worker
 vp run -r build
 vp run -r lint
 ```
