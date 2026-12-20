@@ -48,7 +48,7 @@ All paths below are under `/api/v1`. Except login, registration, and password-re
 | `/users/reset-password` | POST | Public JSON `{ "token": string, "password": string }`; consume the one-time token and update the password hash. |
 | `/users` | GET | Authenticated user list; returns `{ "message": string, "data": User[] }`. |
 | `/users/create` | POST | Authenticated admin creation using the legacy user request fields (`username`, `email`, `password`, `firstName`, `lastName`, `DOB`, optional `roleIds`); returns the success wrapper with a User. |
-| `/users/:userId` | GET, PATCH, DELETE | `userId` is the username in v1, not the UUID. PATCH preserves the existing optional user-update fields. Users may update themselves; v2 must enforce ownership/admin rules. |
+| `/users/:userId` | GET, PATCH, DELETE | `userId` is the username in v1, not the UUID. PATCH accepts optional `email`, `firstName`, `lastName`, and uppercase `DOB` (`YYYY-MM-DD`). Users may update themselves; v2 must enforce ownership/admin rules. |
 | `/users/:userId/admin` | PATCH | Admin user update; preserve the route and admin-update payload. |
 | `/roles` | GET, POST | Role list/create. Create JSON `{ "name": string, "description": string }`; v2 must require admin. |
 | `/roles/:id` | GET, PATCH, DELETE | Role detail/update/delete. PATCH accepts optional `name` and `description`; v2 must require admin. |

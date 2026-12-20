@@ -37,6 +37,23 @@ export const UpdateMeSchema = v.object({
   ),
 });
 
+export const UpdateUserProfileSchema = v.object({
+  email: v.optional(v.pipe(v.string(), v.trim(), v.email(), v.maxLength(160))),
+  firstName: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(120))),
+  lastName: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(120))),
+  DOB: v.optional(
+    v.pipe(
+      v.string(),
+      v.regex(/^\d{4}-\d{2}-\d{2}$/, "DOB must use YYYY-MM-DD format"),
+      v.check((value) => {
+        const parsed = new Date(`${value}T00:00:00.000Z`);
+        return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
+      }, "DOB must be a valid date"),
+    ),
+  ),
+});
+
 export type AdminCreateUserInput = v.InferOutput<typeof AdminCreateUserSchema>;
 export type UpdateUserInput = v.InferOutput<typeof UpdateUserSchema>;
 export type UpdateMeInput = v.InferOutput<typeof UpdateMeSchema>;
+export type UpdateUserProfileInput = v.InferOutput<typeof UpdateUserProfileSchema>;

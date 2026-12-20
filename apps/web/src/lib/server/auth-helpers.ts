@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import { db } from "void/db";
 import { env } from "void/env";
 import { roles, userRoles, users } from "@schema";
-import { verifyHs256Jwt, verifyRs256Jwt } from "#server/crypto";
+import {
+  InvalidOidcAccessTokenError,
+  verifyHs256Jwt,
+  verifyOidcAccessToken,
+  verifyRs256Jwt,
+} from "#server/crypto";
 import { getUiSession, isAccessTokenRevoked } from "#server/auth-state";
 
 export interface AuthenticatedPrincipal {
@@ -145,6 +150,63 @@ export async function authenticateBearer(request: Request): Promise<Authenticate
     avatarUrl: found.user.avatarUrl,
     roles: found.roles,
     jti,
+  };
+}
+
+export interface OidcAuthenticatedPrincipal {
+  readonly principal: AuthenticatedPrincipal;
+  readonly scopes: ReadonlySet<string>;
+}
+
+export async function authenticateOidcBearer(
+  request: Request,
+): Promise<OidcAuthenticatedPrincipal | null> {
+  const authHeader = request.headers.get("authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    return null;
+  }
+
+  let payload;
+  try {
+    payload = await verifyOidcAccessToken(token, resolveIssuer(request.url));
+  } catch (error) {
+    if (error instanceof InvalidOidcAccessTokenError) {
+      return null;
+    }
+    throw error;
+  }
+
+  if (
+    typeof payload.jti !== "string" ||
+    typeof payload.sub !== "string" ||
+    typeof payload.scope !== "string" ||
+    (await isAccessTokenRevoked(payload.jti))
+  ) {
+    return null;
+  }
+
+  const found = await getUserWithRolesById(payload.sub);
+  if (!found) {
+    return null;
+  }
+
+  return {
+    principal: {
+      userId: found.user.id,
+      username: found.user.username,
+      email: found.user.email,
+      emailVerified: found.user.emailVerified,
+      firstName: found.user.firstName,
+      lastName: found.user.lastName,
+      avatarUrl: found.user.avatarUrl,
+      roles: found.roles,
+      jti: payload.jti,
+    },
+    scopes: new Set(payload.scope.split(/\s+/).filter(Boolean)),
   };
 }
 

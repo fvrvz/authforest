@@ -1,5 +1,5 @@
-import { json } from "@sveltejs/kit";
 import {
+  authenticateOidcBearer,
   authenticateSessionOrBearer,
   isAdmin,
   type AuthenticatedPrincipal,
@@ -14,7 +14,7 @@ export async function requireAuthJson(request: Request): Promise<ApiGuardResult>
   await ensureSeeded();
   const principal = await authenticateSessionOrBearer(request);
   if (!principal) {
-    return { ok: false, response: json({ error: "Unauthorized" }, { status: 401 }) };
+    return { ok: false, response: Response.json({ error: "Unauthorized" }, { status: 401 }) };
   }
   return { ok: true, principal };
 }
@@ -27,8 +27,32 @@ export async function requireAdminJson(request: Request): Promise<ApiGuardResult
   if (!isAdmin(guard.principal)) {
     return {
       ok: false,
-      response: json({ error: "Forbidden: admin role required." }, { status: 403 }),
+      response: Response.json({ error: "Forbidden: admin role required." }, { status: 403 }),
     };
   }
   return guard;
+}
+
+export async function requireProfileWriteJson(request: Request): Promise<ApiGuardResult> {
+  await ensureSeeded();
+  const authenticated = await authenticateOidcBearer(request);
+  if (!authenticated) {
+    return {
+      ok: false,
+      response: Response.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "cache-control": "no-store" } },
+      ),
+    };
+  }
+  if (!authenticated.scopes.has("profile:write")) {
+    return {
+      ok: false,
+      response: Response.json(
+        { error: "Insufficient scope", description: "The profile:write scope is required." },
+        { status: 403, headers: { "cache-control": "no-store" } },
+      ),
+    };
+  }
+  return { ok: true, principal: authenticated.principal };
 }

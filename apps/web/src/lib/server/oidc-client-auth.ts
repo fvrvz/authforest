@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { json } from "@sveltejs/kit";
 import { db } from "void/db";
 import { oauthClients } from "@schema";
 import { verifyPassword } from "#server/crypto";
@@ -34,7 +33,7 @@ function invalidClient(authenticate: boolean, endpoint: "token" | "revoke"): Res
   if (authenticate) {
     headers.set("www-authenticate", `Basic realm="oauth2/${endpoint}"`);
   }
-  return json(
+  return Response.json(
     { error: "invalid_client", error_description: "Client authentication failed." },
     { status: 401, headers },
   );

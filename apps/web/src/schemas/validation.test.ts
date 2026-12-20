@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import * as v from "valibot";
 import { LoginSchema } from "#schemas/auth.schema";
 import { AuthorizeQuerySchema, RegisterClientSchema } from "#schemas/oauth.schema";
+import { UpdateUserProfileSchema } from "#schemas/user.schema";
 
 describe("shared Valibot schemas", () => {
   it("trims login identifiers without modifying passwords", () => {
@@ -59,6 +60,24 @@ describe("shared Valibot schemas", () => {
       codeChallenge: "not-a-sha256-challenge",
       codeChallengeMethod: "S256",
     });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts partial profile updates with valid calendar dates", () => {
+    const result = v.safeParse(UpdateUserProfileSchema, {
+      firstName: "  Grace ",
+      DOB: "1906-12-09",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.output).toEqual({ firstName: "Grace", DOB: "1906-12-09" });
+    }
+  });
+
+  it("rejects invalid calendar dates in profile updates", () => {
+    const result = v.safeParse(UpdateUserProfileSchema, { DOB: "1906-02-29" });
 
     expect(result.success).toBe(false);
   });

@@ -35,7 +35,7 @@ async function seedClicureLocalClient(): Promise<void> {
         clientType: "confidential",
         redirectUrisJson: JSON.stringify([redirectUri]),
         postLogoutRedirectUrisJson: JSON.stringify([postLogoutRedirectUri]),
-        scopes: "openid profile email",
+        scopes: "openid profile email offline_access profile:write",
         grantTypes: "authorization_code refresh_token",
       })
       .onConflictDoNothing();
@@ -50,6 +50,15 @@ async function seedClicureLocalClient(): Promise<void> {
     client.postLogoutRedirectUrisJson !== JSON.stringify([postLogoutRedirectUri])
   ) {
     throw new Error("The configured CliCure local OAuth client conflicts with the local database");
+  }
+
+  const scopes = new Set(client.scopes.split(/\s+/).filter(Boolean));
+  const missingScopes = ["offline_access", "profile:write"].filter((scope) => !scopes.has(scope));
+  if (missingScopes.length > 0) {
+    await db
+      .update(oauthClients)
+      .set({ scopes: [...scopes, ...missingScopes].join(" ") })
+      .where(eq(oauthClients.clientId, clientId));
   }
 }
 

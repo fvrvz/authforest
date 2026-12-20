@@ -19,7 +19,7 @@ describe("OpenID Provider metadata", () => {
       id_token_signing_alg_values_supported: ["RS256"],
       token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post", "none"],
       code_challenge_methods_supported: ["S256"],
-      scopes_supported: ["openid", "profile", "email", "offline_access"],
+      scopes_supported: ["openid", "profile", "email", "offline_access", "profile:write"],
     });
   });
 

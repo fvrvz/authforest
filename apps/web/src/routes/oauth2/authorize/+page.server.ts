@@ -29,7 +29,7 @@ const loginAdapter = valibot(AuthorizeLoginSchema);
 const authorizationCodeLifetimeMs = 5 * 60 * 1000;
 const uiSessionLifetimeSeconds = 12 * 60 * 60;
 const uiSessionLifetimeMs = uiSessionLifetimeSeconds * 1000;
-const supportedScopes = new Set(["openid", "profile", "email", "offline_access"]);
+const supportedScopes = new Set(["openid", "profile", "email", "offline_access", "profile:write"]);
 let dummyPasswordHashPromise: Promise<string> | undefined;
 
 interface AuthorizationContext {

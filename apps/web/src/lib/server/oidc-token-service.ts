@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { json } from "@sveltejs/kit";
 import { db } from "void/db";
 import { users } from "@schema";
 import type { oauthClients } from "@schema";
@@ -22,7 +21,7 @@ const noStoreHeaders = {
   "cache-control": "no-store",
   pragma: "no-cache",
 };
-const supportedScopes = new Set(["openid", "profile", "email", "offline_access"]);
+const supportedScopes = new Set(["openid", "profile", "email", "offline_access", "profile:write"]);
 
 function tokenError(
   code: string,
@@ -34,7 +33,7 @@ function tokenError(
   if (authenticate) {
     headers.set("www-authenticate", 'Basic realm="oauth2/token"');
   }
-  return json({ error: code, error_description: description }, { status, headers });
+  return Response.json({ error: code, error_description: description }, { status, headers });
 }
 
 function getTokenLifetimeSeconds(minutes: number): number | null {
@@ -134,7 +133,7 @@ function tokenResponse(
   scope: string,
   refreshToken?: string,
 ): Response {
-  return json(
+  return Response.json(
     {
       access_token: pair.accessToken,
       token_type: "Bearer",

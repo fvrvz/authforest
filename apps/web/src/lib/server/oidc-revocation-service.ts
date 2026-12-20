@@ -1,4 +1,3 @@
-import { json } from "@sveltejs/kit";
 import { authenticateOAuthClient } from "#server/oidc-client-auth";
 import { resolveIssuer } from "#server/auth-helpers";
 import { revokeAccessToken } from "#server/auth-state";
@@ -12,7 +11,10 @@ const noStoreHeaders = {
 };
 
 function revocationError(code: string, description: string, status = 400): Response {
-  return json({ error: code, error_description: description }, { status, headers: noStoreHeaders });
+  return Response.json(
+    { error: code, error_description: description },
+    { status, headers: noStoreHeaders },
+  );
 }
 
 async function revokeAccessTokenForClient(

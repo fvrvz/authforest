@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { db } from "void/db";
 import { users } from "@schema";
@@ -14,7 +13,7 @@ const noStoreHeaders = {
 };
 
 function invalidToken(description: string): Response {
-  return json(
+  return Response.json(
     { error: "invalid_token", error_description: description },
     {
       status: 401,
@@ -65,7 +64,7 @@ const handleUserInfo: RequestHandler = async ({ request }) => {
     return invalidToken("The access token is invalid or expired.");
   }
 
-  return json(buildUserInfoClaims(user, scopes), { headers: noStoreHeaders });
+  return Response.json(buildUserInfoClaims(user, scopes), { headers: noStoreHeaders });
 };
 
 export const GET = handleUserInfo;
