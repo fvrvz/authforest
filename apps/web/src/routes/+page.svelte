@@ -1,15 +1,34 @@
 <script lang="ts">
-	import {
-		ArrowRight,
-		Compass,
-		KeyRound,
-		Monitor,
-		ShieldCheck,
-		UsersRound,
-	} from 'lucide-svelte';
+	import { ArrowRight, Compass, ShieldCheck, UsersRound } from 'lucide-svelte';
+	import IdentityCanopyAnimation from '#components/IdentityCanopyAnimation';
 	import SiteFooter from '#components/SiteFooter';
 	import SiteHeader from '#components/SiteHeader';
+	import { onMount } from 'svelte';
+	import { fly } from 'svelte/transition';
 	import './home.css';
+
+	const rotatingWords = [
+		{ text: 'people', tone: 'forest' },
+		{ text: 'customers', tone: 'violet' },
+		{ text: 'members', tone: 'ocean' }
+	] as const;
+
+	let wordIndex = $state(0);
+	let reducedMotion = $state(true);
+	let currentWord = $derived(rotatingWords[wordIndex]);
+
+	function onStoryBeat(index: number) {
+		wordIndex = index;
+	}
+
+	onMount(() => {
+		const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+		const syncPreference = () => (reducedMotion = preference.matches);
+
+		syncPreference();
+		preference.addEventListener('change', syncPreference);
+		return () => preference.removeEventListener('change', syncPreference);
+	});
 </script>
 
 <svelte:head>
@@ -27,8 +46,21 @@
 		<section class="hero" aria-labelledby="hero-title">
 			<div class="hero-copy">
 				<p class="eyebrow">Identity for software teams</p>
-				<h1 id="hero-title">
-					A simpler way to bring <span class="hero-highlight">people</span> into your product.
+				<h1 id="hero-title" aria-label="A simpler way to bring people into your product.">
+					A simpler way to bring
+					<span class="hero-word-slot" aria-hidden="true">
+						<span class="hero-word-measure">customers</span>
+						{#key wordIndex}
+							<span
+								class="hero-word-in"
+								in:fly={{ y: reducedMotion ? 0 : 22, duration: reducedMotion ? 0 : 520 }}
+								out:fly={{ y: reducedMotion ? 0 : -14, duration: reducedMotion ? 0 : 260 }}
+							>
+								<span class="hero-highlight" data-tone={currentWord.tone}>{currentWord.text}</span>
+							</span>
+						{/key}
+					</span>
+					into your product.
 				</h1>
 				<p class="hero-description">
 					Give people a sign-in they can trust. Keep your identity data and future choices in your
@@ -47,37 +79,7 @@
 				</p>
 			</div>
 
-			<figure class="identity-visual" aria-labelledby="identity-visual-caption">
-				<div class="visual-stage" aria-hidden="true">
-					<div class="visual-orbit visual-orbit-outer"></div>
-					<div class="visual-orbit visual-orbit-inner"></div>
-					<div class="visual-core">
-						<span class="visual-core-mark">
-							<ShieldCheck size={27} strokeWidth={1.7} />
-						</span>
-						<span class="visual-core-name">AuthForest</span>
-						<span class="visual-core-caption">Trusted identity</span>
-					</div>
-					<div class="visual-node visual-node-people">
-						<span class="visual-node-icon">
-							<UsersRound size={17} strokeWidth={1.8} />
-						</span>
-						<span>Your people</span>
-					</div>
-					<div class="visual-node visual-node-product">
-						<span class="visual-node-icon">
-							<Monitor size={17} strokeWidth={1.8} />
-						</span>
-						<span>Your product</span>
-					</div>
-					<span class="visual-spark visual-spark-one"></span>
-					<span class="visual-spark visual-spark-two"></span>
-				</div>
-				<figcaption id="identity-visual-caption">
-					<KeyRound size={15} strokeWidth={1.8} aria-hidden="true" />
-					One clear sign-in, connected to your product.
-				</figcaption>
-			</figure>
+			<IdentityCanopyAnimation {reducedMotion} {onStoryBeat} />
 		</section>
 
 		<section class="principles" id="principles" aria-labelledby="principles-title">

@@ -26,5 +26,8 @@
   },
   "devDependencies": {
     "@sveltejs/kit": "^3.2.0"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1"
   }
 }
