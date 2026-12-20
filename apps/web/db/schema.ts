@@ -79,7 +79,16 @@ export const refreshTokens = sqliteTable("refresh_tokens", {
   accessTokenId: text("access_token_id").notNull(),
   issuedAt: text("issued_at").notNull(),
   expiresAt: text("expires_at").notNull(),
-});
+  familyId: text("family_id"),
+  familyExpiresAt: text("family_expires_at"),
+  authTime: text("auth_time"),
+  consumedAt: text("consumed_at"),
+  rotationId: text("rotation_id"),
+  revokedAt: text("revoked_at"),
+}, (table) => [
+  index("refresh_tokens_family_id_idx").on(table.familyId),
+  index("refresh_tokens_family_expires_at_idx").on(table.familyExpiresAt),
+]);
 
 export const authorizationCodes = sqliteTable("authorization_codes", {
   codeHash: text("code_hash").primaryKey(),

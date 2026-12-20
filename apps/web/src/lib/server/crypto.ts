@@ -1,5 +1,12 @@
 import { compare as compareBcrypt, getRounds as getBcryptRounds, truncates } from "bcryptjs";
-import { SignJWT, exportJWK, generateKeyPair, importJWK, jwtVerify } from "jose";
+import {
+  SignJWT,
+  errors as joseErrors,
+  exportJWK,
+  generateKeyPair,
+  importJWK,
+  jwtVerify,
+} from "jose";
 import type { JWK, JWTPayload } from "jose";
 import * as v from "valibot";
 import { env } from "void/env";
@@ -17,6 +24,13 @@ const MAX_LEGACY_BCRYPT_ROUNDS = 12;
 const MANAGEMENT_API_AUDIENCE = "authforest-api";
 
 type TokenUse = "access" | "refresh" | "id";
+
+export class InvalidOidcAccessTokenError extends Error {
+  constructor() {
+    super("Invalid or expired OIDC access token");
+    this.name = "InvalidOidcAccessTokenError";
+  }
+}
 
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
@@ -255,6 +269,47 @@ export async function verifyRs256Jwt(token: string, expectedIssuer: string): Pro
     requiredClaims: ["aud", "exp", "iat", "jti", "sub", "token_use"],
   });
   assertValidAccessTokenClaims(payload);
+  return payload;
+}
+
+export async function verifyOidcAccessToken(
+  token: string,
+  expectedIssuer: string,
+): Promise<JWTPayload> {
+  assertValidIssuer(expectedIssuer);
+  const { publicJwk } = await getSigningKeyMaterial();
+  const key = await importJWK(publicJwk, "RS256");
+  let payload: JWTPayload;
+  try {
+    ({ payload } = await jwtVerify(token, key, {
+      algorithms: ["RS256"],
+      issuer: expectedIssuer,
+      requiredClaims: ["aud", "exp", "iat", "jti", "sub", "token_use", "client_id", "scope"],
+    }));
+  } catch (error) {
+    if (error instanceof joseErrors.JOSEError) {
+      throw new InvalidOidcAccessTokenError();
+    }
+    throw error;
+  }
+
+  const audiences =
+    typeof payload.aud === "string" ? [payload.aud] : Array.isArray(payload.aud) ? payload.aud : [];
+  if (
+    typeof payload.jti !== "string" ||
+    payload.jti.length === 0 ||
+    typeof payload.sub !== "string" ||
+    payload.sub.trim().length === 0 ||
+    payload.token_use !== "access" ||
+    typeof payload.client_id !== "string" ||
+    payload.client_id.trim().length === 0 ||
+    typeof payload.scope !== "string" ||
+    audiences.length !== 1 ||
+    audiences[0] !== payload.client_id
+  ) {
+    throw new InvalidOidcAccessTokenError();
+  }
+
   return payload;
 }
 

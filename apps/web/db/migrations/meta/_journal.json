@@ -15,6 +15,13 @@
       "when": 1797745504420,
       "tag": "20261220054504_tricky_mentallo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797748817867,
+      "tag": "20261220064017_worried_kabuki",
+      "breakpoints": true
     }
   ]
 }

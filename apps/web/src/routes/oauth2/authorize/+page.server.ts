@@ -29,7 +29,7 @@ const loginAdapter = valibot(AuthorizeLoginSchema);
 const authorizationCodeLifetimeMs = 5 * 60 * 1000;
 const uiSessionLifetimeSeconds = 12 * 60 * 60;
 const uiSessionLifetimeMs = uiSessionLifetimeSeconds * 1000;
-const supportedScopes = new Set(["openid", "profile", "email"]);
+const supportedScopes = new Set(["openid", "profile", "email", "offline_access"]);
 let dummyPasswordHashPromise: Promise<string> | undefined;
 
 interface AuthorizationContext {
@@ -168,7 +168,8 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     scopes.length === 0 ||
     new Set(scopes).size !== scopes.length ||
     !scopes.includes("openid") ||
-    scopes.some((scope) => !supportedScopes.has(scope) || !clientScopes.has(scope))
+    scopes.some((scope) => !supportedScopes.has(scope) || !clientScopes.has(scope)) ||
+    (scopes.includes("offline_access") && !grantTypes.includes("refresh_token"))
   ) {
     oauthErrorRedirect(
       redirectUri,

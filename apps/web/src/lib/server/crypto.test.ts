@@ -5,11 +5,19 @@ import { describe, expect, it, vi } from "vite-plus/test";
 vi.mock("void/env", () => ({
   env: { JWT_SECRET: "local-validation-only-secret" },
 }));
+vi.mock("./kv-stores", () => ({
+  devJwkStore: {
+    get: vi.fn().mockResolvedValue(null),
+    put: vi.fn().mockResolvedValue(undefined),
+  },
+}));
 import {
   hashPassword,
   needsPasswordRehash,
   signHs256Jwt,
+  signRs256Jwt,
   verifyHs256Jwt,
+  verifyOidcAccessToken,
   verifyPassword,
   verifyPkceS256,
 } from "#server/crypto";
@@ -77,6 +85,33 @@ describe("password hash compatibility", () => {
 });
 
 describe("bearer token validation", () => {
+  it("verifies OIDC access tokens only for their client audience and access purpose", async () => {
+    const issuer = "https://identity.example.test";
+    const claims = { sub: "user-1", client_id: "client-1", scope: "openid profile" };
+    const accessToken = await signRs256Jwt(claims, 60, issuer, "client-1", "access");
+    const payload = await verifyOidcAccessToken(accessToken, issuer);
+
+    expect(payload.sub).toBe("user-1");
+    expect(payload.client_id).toBe("client-1");
+    expect(payload.scope).toBe("openid profile");
+
+    const wrongAudience = await signRs256Jwt(claims, 60, issuer, "other-client", "access");
+    await expect(verifyOidcAccessToken(wrongAudience, issuer)).rejects.toThrow(
+      "Invalid or expired OIDC access token",
+    );
+
+    const idToken = await signRs256Jwt(
+      { sub: "user-1", client_id: "client-1", scope: "openid" },
+      60,
+      issuer,
+      "client-1",
+      "id",
+    );
+    await expect(verifyOidcAccessToken(idToken, issuer)).rejects.toThrow(
+      "Invalid or expired OIDC access token",
+    );
+  });
+
   it("signs and verifies access-only management tokens for the configured issuer", async () => {
     const issuer = "https://identity.example.test";
     const token = await signHs256Jwt({ sub: "user-1" }, 60, issuer);

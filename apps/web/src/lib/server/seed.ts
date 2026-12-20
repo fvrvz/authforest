@@ -98,7 +98,7 @@ async function runSeed(): Promise<void> {
         clientType: "public",
         redirectUrisJson: JSON.stringify(redirectUris),
         scopes: "openid profile email",
-        grantTypes: "authorization_code",
+        grantTypes: "authorization_code refresh_token",
         accessTokenExpiryMinutes: 15,
         refreshTokenExpiryHours: 2,
         idTokenExpiryMinutes: 15,

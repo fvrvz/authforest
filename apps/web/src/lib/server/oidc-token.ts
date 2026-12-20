@@ -2,19 +2,23 @@ const MAX_TOKEN_REQUEST_BYTES = 8_192;
 const TOKEN_REQUEST_FIELDS = [
   "grant_type",
   "code",
+  "refresh_token",
   "redirect_uri",
   "code_verifier",
   "client_id",
   "client_secret",
+  "scope",
 ] as const;
 
 export interface TokenRequestFields {
   readonly grantType?: string;
   readonly code?: string;
+  readonly refreshToken?: string;
   readonly redirectUri?: string;
   readonly codeVerifier?: string;
   readonly clientId?: string;
   readonly clientSecret?: string;
+  readonly scope?: string;
 }
 
 export type ParseResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
@@ -101,10 +105,12 @@ export async function readTokenRequestForm(
     value: {
       grantType: fields.grant_type,
       code: fields.code,
+      refreshToken: fields.refresh_token,
       redirectUri: fields.redirect_uri,
       codeVerifier: fields.code_verifier,
       clientId: fields.client_id,
       clientSecret: fields.client_secret,
+      scope: fields.scope,
     },
   };
 }
@@ -189,6 +195,8 @@ function maxFieldLength(field: (typeof TOKEN_REQUEST_FIELDS)[number]): number {
       return 64;
     case "code":
       return 256;
+    case "refresh_token":
+      return 256;
     case "redirect_uri":
       return 2048;
     case "code_verifier":
@@ -197,5 +205,7 @@ function maxFieldLength(field: (typeof TOKEN_REQUEST_FIELDS)[number]): number {
       return 256;
     case "client_secret":
       return 4096;
+    case "scope":
+      return 1024;
   }
 }

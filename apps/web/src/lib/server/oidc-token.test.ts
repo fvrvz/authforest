@@ -14,10 +14,34 @@ describe("OIDC token request parsing", () => {
       value: {
         grantType: "authorization_code",
         code: "code123",
+        refreshToken: undefined,
         redirectUri: "https://client.example/callback",
         codeVerifier: "abc",
         clientId: undefined,
         clientSecret: undefined,
+        scope: undefined,
+      },
+    });
+  });
+
+  it("parses refresh-token grant fields", async () => {
+    const request = new Request("https://identity.example.test/oauth2/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "grant_type=refresh_token&refresh_token=opaque-token&scope=openid%20profile",
+    });
+
+    await expect(readTokenRequestForm(request)).resolves.toEqual({
+      ok: true,
+      value: {
+        grantType: "refresh_token",
+        code: undefined,
+        refreshToken: "opaque-token",
+        redirectUri: undefined,
+        codeVerifier: undefined,
+        clientId: undefined,
+        clientSecret: undefined,
+        scope: "openid profile",
       },
     });
   });
