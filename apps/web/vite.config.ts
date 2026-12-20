@@ -27,6 +27,18 @@ export default defineConfig({
   ssr: {
     optimizeDeps: {
       exclude: ["@sveltejs/kit"],
+      include: [
+        "@nostyle/svelte/services",
+        "bcryptjs",
+        "drizzle-orm",
+        "gsap",
+        "gsap/MotionPathPlugin",
+        "jose",
+        "lucide-svelte",
+        "sveltekit-superforms",
+        "sveltekit-superforms/adapters",
+        "valibot",
+      ],
     },
   },
   test: {

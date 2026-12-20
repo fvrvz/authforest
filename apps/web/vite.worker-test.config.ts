@@ -28,6 +28,8 @@ export default defineConfig({
             OIDC_ISSUER: "https://identity.example.test",
             OIDC_JWK_PRIVATE: JSON.stringify(privateJwk),
             SEED_DEFAULT_ADMIN: "",
+            SEED_CLICURE_LOCAL_CLIENT: "",
+            CLICURE_LOCAL_CLIENT_SECRET: "",
             ADMIN_PANEL_REDIRECT_URIS: "",
             TEST_MIGRATIONS: await readD1Migrations(resolve("db/migrations")),
           },

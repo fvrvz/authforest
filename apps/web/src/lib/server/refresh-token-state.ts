@@ -1,6 +1,6 @@
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, exists, gt, isNull, sql } from "drizzle-orm";
 import { db } from "void/db";
-import { refreshTokens } from "@schema";
+import { authorizationCodes, refreshTokens } from "@schema";
 import { hashOpaqueToken } from "#server/crypto";
 
 export interface NewRefreshToken {
@@ -44,33 +44,33 @@ export async function consumeCodeWithRefreshToken(
   const issuedAt = new Date(nowMs).toISOString();
   const authTime = new Date(input.refreshToken.authTimeMs).toISOString();
   const codeExpiry = new Date(input.codeExpiresAtMs).toISOString();
+  const codeFilter = and(
+    eq(authorizationCodes.codeHash, codeHash),
+    eq(authorizationCodes.clientId, input.clientId),
+    eq(authorizationCodes.redirectUri, input.redirectUri),
+    eq(authorizationCodes.codeChallenge, input.codeChallenge),
+    eq(authorizationCodes.codeChallengeMethod, input.codeChallengeMethod),
+    eq(authorizationCodes.scope, input.scope),
+    eq(authorizationCodes.expiresAt, codeExpiry),
+    gt(authorizationCodes.expiresAt, now),
+  );
 
   const results = await db.batch([
-    db.run(sql`
-      INSERT INTO refresh_tokens (
-        jti, user_id, username, client_id, scope, access_token_id, issued_at, expires_at,
-        family_id, family_expires_at, auth_time, consumed_at, rotation_id, revoked_at
-      )
-      SELECT ${tokenHash}, ${input.refreshToken.userId}, ${input.refreshToken.username},
-        ${input.refreshToken.clientId}, ${input.scope}, '', ${issuedAt}, ${expiry},
-        ${input.refreshToken.familyId}, ${expiry}, ${authTime}, NULL, NULL, NULL
-      FROM authorization_codes
-      WHERE code_hash = ${codeHash} AND client_id = ${input.clientId}
-        AND redirect_uri = ${input.redirectUri}
-        AND code_challenge = ${input.codeChallenge}
-        AND code_challenge_method = ${input.codeChallengeMethod}
-        AND scope = ${input.scope} AND expires_at = ${codeExpiry}
-        AND expires_at > ${now}
-    `),
-    db.run(sql`
-      DELETE FROM authorization_codes
-      WHERE code_hash = ${codeHash} AND client_id = ${input.clientId}
-        AND redirect_uri = ${input.redirectUri}
-        AND code_challenge = ${input.codeChallenge}
-        AND code_challenge_method = ${input.codeChallengeMethod}
-        AND scope = ${input.scope} AND expires_at = ${codeExpiry}
-        AND expires_at > ${now}
-    `),
+    db
+      .insert(refreshTokens)
+      .select(sql`
+        SELECT ${tokenHash}, ${input.refreshToken.userId}, ${input.refreshToken.username},
+          ${input.refreshToken.clientId}, ${input.scope}, '', ${issuedAt}, ${expiry},
+          ${input.refreshToken.familyId}, ${expiry}, ${authTime}, NULL, NULL, NULL
+        FROM authorization_codes
+        WHERE code_hash = ${codeHash} AND client_id = ${input.clientId}
+          AND redirect_uri = ${input.redirectUri}
+          AND code_challenge = ${input.codeChallenge}
+          AND code_challenge_method = ${input.codeChallengeMethod}
+          AND scope = ${input.scope} AND expires_at = ${codeExpiry}
+          AND expires_at > ${now}
+      `),
+    db.delete(authorizationCodes).where(codeFilter),
   ]);
 
   return results[0]?.meta.changes === 1 && results[1]?.meta.changes === 1;
@@ -86,41 +86,49 @@ export async function rotateRefreshToken(
   const now = new Date(nowMs).toISOString();
   const expiry = new Date(nextToken.expiresAtMs).toISOString();
   const authTime = new Date(nextToken.authTimeMs).toISOString();
+  const activeTokenFilter = and(
+    eq(refreshTokens.jti, oldHash),
+    eq(refreshTokens.familyId, nextToken.familyId),
+    eq(refreshTokens.clientId, nextToken.clientId),
+    isNull(refreshTokens.consumedAt),
+    isNull(refreshTokens.revokedAt),
+    gt(refreshTokens.expiresAt, now),
+    gt(refreshTokens.familyExpiresAt, now),
+  );
+  const consumedTokenFilter = and(
+    eq(refreshTokens.jti, oldHash),
+    eq(refreshTokens.familyId, nextToken.familyId),
+    eq(refreshTokens.consumedAt, now),
+    eq(refreshTokens.rotationId, nextHash),
+  );
 
   const results = await db.batch([
-    db.run(sql`
-      UPDATE refresh_tokens
-      SET consumed_at = ${now}, rotation_id = ${nextHash}
-      WHERE jti = ${oldHash} AND family_id = ${nextToken.familyId}
-        AND client_id = ${nextToken.clientId}
-        AND consumed_at IS NULL AND revoked_at IS NULL
-        AND expires_at > ${now} AND family_expires_at > ${now}
-    `),
-    db.run(sql`
-      UPDATE refresh_tokens
-      SET expires_at = ${expiry}, family_expires_at = ${expiry}
-      WHERE family_id = ${nextToken.familyId}
-        AND EXISTS (
+    db
+      .update(refreshTokens)
+      .set({ consumedAt: now, rotationId: nextHash })
+      .where(activeTokenFilter),
+    db
+      .update(refreshTokens)
+      .set({ expiresAt: expiry, familyExpiresAt: expiry })
+      .where(
+        and(
+          eq(refreshTokens.familyId, nextToken.familyId),
+          exists(db.select({ jti: refreshTokens.jti }).from(refreshTokens).where(consumedTokenFilter)),
+        ),
+      ),
+    db
+      .insert(refreshTokens)
+      .select(sql`
+        SELECT ${nextHash}, ${nextToken.userId}, ${nextToken.username}, ${nextToken.clientId},
+          ${nextToken.scope}, '', ${now}, ${expiry}, ${nextToken.familyId}, ${expiry},
+          ${authTime}, NULL, NULL, NULL
+        WHERE EXISTS (
           SELECT 1 FROM refresh_tokens
           WHERE jti = ${oldHash} AND family_id = ${nextToken.familyId}
             AND consumed_at = ${now} AND rotation_id = ${nextHash}
+            AND family_expires_at = ${expiry}
         )
-    `),
-    db.run(sql`
-      INSERT INTO refresh_tokens (
-        jti, user_id, username, client_id, scope, access_token_id, issued_at, expires_at,
-        family_id, family_expires_at, auth_time, consumed_at, rotation_id, revoked_at
-      )
-      SELECT ${nextHash}, ${nextToken.userId}, ${nextToken.username}, ${nextToken.clientId},
-        ${nextToken.scope}, '', ${now}, ${expiry}, ${nextToken.familyId}, ${expiry},
-        ${authTime}, NULL, NULL, NULL
-      WHERE EXISTS (
-        SELECT 1 FROM refresh_tokens
-        WHERE jti = ${oldHash} AND family_id = ${nextToken.familyId}
-          AND consumed_at = ${now} AND rotation_id = ${nextHash}
-          AND family_expires_at = ${expiry}
-      )
-    `),
+      `),
   ]);
 
   return results[2]?.meta.changes === 1;

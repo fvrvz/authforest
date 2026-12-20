@@ -6,6 +6,53 @@ import { hashPassword, verifyPassword } from "#server/crypto";
 
 let seededPromise: Promise<void> | undefined;
 
+async function seedClicureLocalClient(): Promise<void> {
+  if (!env.SEED_CLICURE_LOCAL_CLIENT) {
+    return;
+  }
+  if (!import.meta.env.DEV) {
+    throw new Error("The CliCure local OAuth client can only be seeded in development");
+  }
+
+  const clientSecret = env.CLICURE_LOCAL_CLIENT_SECRET;
+  if (!clientSecret) {
+    throw new Error("SEED_CLICURE_LOCAL_CLIENT requires CLICURE_LOCAL_CLIENT_SECRET");
+  }
+
+  const clientId = "clicure-local-dev";
+  const redirectUri = "http://localhost:5174/api/auth/callback/authforest";
+  const postLogoutRedirectUri = "http://localhost:5174/login";
+  let client = await db.select().from(oauthClients).where(eq(oauthClients.clientId, clientId)).get();
+
+  if (!client) {
+    await db
+      .insert(oauthClients)
+      .values({
+        id: crypto.randomUUID(),
+        clientId,
+        clientSecretHash: await hashPassword(clientSecret),
+        clientName: "CliCure local development",
+        clientType: "confidential",
+        redirectUrisJson: JSON.stringify([redirectUri]),
+        postLogoutRedirectUrisJson: JSON.stringify([postLogoutRedirectUri]),
+        scopes: "openid profile email",
+        grantTypes: "authorization_code refresh_token",
+      })
+      .onConflictDoNothing();
+    client = await db.select().from(oauthClients).where(eq(oauthClients.clientId, clientId)).get();
+  }
+
+  if (
+    !client ||
+    client.clientType !== "confidential" ||
+    !(await verifyPassword(clientSecret, client.clientSecretHash)) ||
+    client.redirectUrisJson !== JSON.stringify([redirectUri]) ||
+    client.postLogoutRedirectUrisJson !== JSON.stringify([postLogoutRedirectUri])
+  ) {
+    throw new Error("The configured CliCure local OAuth client conflicts with the local database");
+  }
+}
+
 async function runSeed(): Promise<void> {
   let adminRole = await db.select().from(roles).where(eq(roles.name, "admin")).get();
   if (!adminRole) {
@@ -105,6 +152,8 @@ async function runSeed(): Promise<void> {
       })
       .onConflictDoNothing();
   }
+
+  await seedClicureLocalClient();
 }
 
 export async function ensureSeeded(): Promise<void> {
