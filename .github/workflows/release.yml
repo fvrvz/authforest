@@ -5,10 +5,6 @@ on:
     tags:
       - "v*"
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
-
 jobs:
   release:
     name: Create Release
@@ -29,17 +25,17 @@ jobs:
 
       - name: Generate changelog
         id: changelog
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          # Get the previous tag
-          PREV_TAG=$(git tag --sort=-version:refname | grep -v "^${{ steps.version.outputs.version }}$" | head -n 1)
+          PREV_TAG="$(git tag --sort=-version:refname | grep -Fxv "$VERSION" | head -n 1)"
           if [ -z "$PREV_TAG" ]; then
-            PREV_TAG=$(git rev-list --max-parents=0 HEAD)
+            PREV_TAG="$(git rev-list --max-parents=0 HEAD)"
           fi
 
-          # Generate changelog
-          CHANGELOG=$(git log --pretty=format:"- %s (%h)" ${PREV_TAG}..${{ steps.version.outputs.version }} | head -50)
+          CHANGELOG="$(git log --pretty=format:'- %s (%h)' "$PREV_TAG..$VERSION" | head -50)"
 
-          # Write changelog to output
+          echo "previous_tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
           {
             echo "changelog<<EOF"
             echo "$CHANGELOG"
@@ -58,15 +54,8 @@ jobs:
 
             ${{ steps.changelog.outputs.changelog }}
 
-            ## Docker Image
-
-            You can pull the Docker image for this release:
-            ```bash
-            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.version.outputs.version }}
-            ```
-
             ## Full Changelog
 
-            **Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${{ steps.version.outputs.version }}
+            **Full Changelog**: https://github.com/${{ github.repository }}/compare/${{ steps.changelog.outputs.previous_tag }}...${{ steps.version.outputs.version }}
           draft: false
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}

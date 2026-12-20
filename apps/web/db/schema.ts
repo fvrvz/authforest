@@ -1,0 +1,140 @@
+import { sql } from "void/db";
+import { index, integer, primaryKey, sqliteTable, text } from "void/schema-d1";
+
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
+  emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
+  passwordHash: text("password_hash").notNull(),
+  firstName: text("first_name").notNull().default(""),
+  lastName: text("last_name").notNull().default(""),
+  avatarUrl: text("avatar_url"),
+  dob: text("dob"),
+  createdBy: text("created_by").notNull().default("system"),
+  updatedBy: text("updated_by").notNull().default("system"),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export const roles = sqliteTable("roles", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description").notNull().default(""),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export const userRoles = sqliteTable(
+  "user_roles",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.roleId] })],
+);
+
+export const oauthClients = sqliteTable("oauth_clients", {
+  id: text("id").primaryKey(),
+  clientId: text("client_id").notNull().unique(),
+  clientSecretHash: text("client_secret_hash").notNull().default(""),
+  clientName: text("client_name").notNull(),
+  clientType: text("client_type", { enum: ["public", "confidential"] })
+    .notNull()
+    .default("confidential"),
+  redirectUrisJson: text("redirect_uris_json").notNull().default("[]"),
+  scopes: text("scopes").notNull().default("openid profile email"),
+  grantTypes: text("grant_types").notNull().default("authorization_code"),
+  accessTokenExpiryMinutes: integer("access_token_expiry_minutes").notNull().default(15),
+  refreshTokenExpiryHours: integer("refresh_token_expiry_hours").notNull().default(2),
+  idTokenExpiryMinutes: integer("id_token_expiry_minutes").notNull().default(15),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export const refreshTokens = sqliteTable("refresh_tokens", {
+  jti: text("jti").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  username: text("username").notNull(),
+  clientId: text("client_id").notNull().default(""),
+  scope: text("scope").notNull().default("openid profile email"),
+  accessTokenId: text("access_token_id").notNull(),
+  issuedAt: text("issued_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
+
+export const authorizationCodes = sqliteTable("authorization_codes", {
+  codeHash: text("code_hash").primaryKey(),
+  clientId: text("client_id")
+    .notNull()
+    .references(() => oauthClients.clientId, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  username: text("username").notNull(),
+  redirectUri: text("redirect_uri").notNull(),
+  scope: text("scope").notNull().default(""),
+  nonce: text("nonce").notNull().default(""),
+  codeChallenge: text("code_challenge").notNull().default(""),
+  codeChallengeMethod: text("code_challenge_method").notNull().default(""),
+  issuedAt: text("issued_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
+
+export const revokedAccessTokens = sqliteTable("revoked_access_tokens", {
+  jti: text("jti").primaryKey(),
+  issuedAt: text("issued_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
+
+export const uiSessions = sqliteTable("ui_sessions", {
+  sessionHash: text("session_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  username: text("username").notNull(),
+  issuedAt: text("issued_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
+
+export const authLoginRateLimits = sqliteTable(
+  "auth_login_rate_limits",
+  {
+    keyHash: text("key_hash").primaryKey(),
+    windowStartedAt: integer("window_started_at").notNull(),
+    attemptCount: integer("attempt_count").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [index("auth_login_rate_limits_expires_at_idx").on(table.expiresAt)],
+);
+
+export const passwordResetTokens = sqliteTable("password_reset_tokens", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: text("expires_at").notNull(),
+  used: integer("used", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});

@@ -1,0 +1,22 @@
+{
+  "account_id": "db09948bc7789d7b214dec80088b2391",
+  "compatibility_date": "2026-03-24",
+  "name": "authforest",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "nodejs_als"
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "default",
+      "database_id": "local"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "local"
+    }
+  ]
+}

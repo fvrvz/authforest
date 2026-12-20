@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797710835874,
+      "tag": "20261219200715_aromatic_betty_ross",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797745504420,
+      "tag": "20261220054504_tricky_mentallo",
+      "breakpoints": true
+    }
+  ]
+}

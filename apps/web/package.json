@@ -1,0 +1,50 @@
+{
+  "name": "web",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*",
+    "#schemas/*": "./src/schemas/*.ts",
+    "#server/*": "./src/lib/server/*.ts",
+    "#api/*": "./src/lib/api/*.ts",
+    "#components/*": "./src/lib/components/*.svelte",
+    "#utils/*": "./src/lib/utils/*.ts"
+  },
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "prepare": "void prepare && svelte-kit sync || echo ''",
+    "postinstall": "void prepare && svelte-kit sync || echo ''",
+    "check": "void prepare && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "test": "vp test",
+    "lint": "vp lint",
+    "format": "vp fmt"
+  },
+  "dependencies": {
+    "@fayso/nostyle-css": "^2.1.3",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.1",
+    "jose": "^6.3.1",
+    "lucide-svelte": "^0.563.0",
+    "sveltekit-superforms": "^3.1.0",
+    "valibot": "^1.6.0"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-cloudflare": "^8",
+    "@sveltejs/kit": "^3.2.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "svelte": "^5.57.3",
+    "svelte-check": "^4.7.8",
+    "typescript": "^6.0.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0",
+    "vitest": "^5.1.2",
+    "void": "1.17.1"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
+  }
+}

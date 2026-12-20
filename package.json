@@ -1,34 +1,32 @@
 {
   "name": "authforest",
   "version": "2.0.1",
-  "description": "AuthForest - A comprehensive authentication and identity platform with Go backend and Svelte frontend",
   "private": true,
-  "scripts": {
-    "dev": "pnpm --filter frontend dev",
-    "build": "pnpm --filter frontend build",
-    "preview": "pnpm --filter frontend preview",
-    "lint": "pnpm --filter frontend lint",
-    "format": "pnpm --filter frontend format",
-    "test": "pnpm --filter frontend test"
-  },
-  "keywords": [
-    "authentication",
-    "identity",
-    "oauth2",
-    "oidc",
-    "authorization",
-    "jwt",
-    "go",
-    "svelte"
-  ],
+  "description": "AuthForest v2 — OIDC / OAuth 2.0 Identity Platform on Cloudflare Workers, Void & Svelte 5",
+  "license": "MIT",
   "author": {
     "name": "Faraaz Khan",
-    "email": "fvrvz@fayso.dev",
+    "email": "contact@byfaraaz.com",
     "url": "https://github.com/fvrvz"
   },
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/fvrvz/authforest.git"
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "check": "vp run -r check",
+    "build": "vp run -r build",
+    "test": "vp run -r test",
+    "lint": "vp run -r lint",
+    "format": "vp run -r format",
+    "dev:web": "vp -C apps/web dev",
+    "build:web": "vp -C apps/web build",
+    "check:web": "vp -C apps/web run check",
+    "lint:web": "vp -C apps/web lint",
+    "format:web": "vp -C apps/web fmt",
+    "prepare": "vp config"
+  },
+  "devDependencies": {
+    "vite-plus": "1.10.0"
   }
 }

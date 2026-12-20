@@ -1,0 +1,40 @@
+# AuthForest Project Memory
+
+## Approved v2 Direction
+
+- v1 reference is the `develop` branch; do not treat the incomplete feature-branch scaffold as the compatibility source.
+- Target a root Vite+ monorepo with `apps/*` and `packages/*`, root Vite+ hooks/config, and SvelteKit 3 + Svelte 5 integrated with Void.
+- Use the globally available `vp` CLI for development, checks, builds, linting, formatting, and hooks. Keep framework-specific Vite plugins in `apps/web`.
+- Position AuthForest around explainable authentication decisions, verifiable OIDC integrations, and portable identity migration—not generic feature parity. Deliver these after the P0 provider, security, and cutover gates, proving first with CliCure and BillEase.
+- Follow Void's SvelteKit guide: `voidPlugin()`, Cloudflare adapter config and platform proxy pointed at `.void-wrangler.jsonc`, and generated Void/SvelteKit types.
+- Use Valibot schemas with `sveltekit-superforms`' Valibot adapter. Keep UI field names independent from legacy wire names where compatibility requires mapping.
+- TypeScript 6 with bundler resolution needs explicit `.ts` suffixes in package-import targets for TS modules (for example `#server/*` → `./src/lib/server/*.ts`); retain broad `#lib/*` mapping for assets.
+- Void reads local environment values from the root `.env`; secret schema keys must not have credential defaults. Default-admin bootstrap is disabled unless explicit username, email, and password are configured.
+- The v1 Go backend uses bcrypt's default cost 10. Verify imported bcrypt hashes before upgrading them to PBKDF2-HMAC-SHA256 at 600,000 iterations; do not assume v1 passwords require resets.
+- D1 is authoritative for auth-code consumption, revoked access-token JTIs, and UI sessions. Hash opaque authorization codes and session IDs at rest; consume codes with one conditional delete-and-return operation.
+- The authorize/login action requires explicit approval, exact membership of redirect URIs in the client registration, S256 PKCE for public clients, and preserved OAuth state. Successful legacy password verification may upgrade the stored hash; authorization codes and UI session IDs remain hashed at rest.
+- `sveltekit-superforms` v3 is required for this SvelteKit 3 runtime; v2 imports the removed `$app/stores` API. Keep `@sveltejs/kit` excluded from both Vite dependency optimization and SSR optimization so action failures use the same Kit class at runtime.
+- Login throttling uses atomic D1 fixed-window counters keyed by HMAC hashes; do not log raw account identifiers or client addresses. Rate limits beyond login and production workload validation are still required.
+- Generate and apply local D1 migrations with `vp -C apps/web exec void db generate` and `vp -C apps/web exec void db migrate`; never use a remote flag without explicit approval.
+
+## Compatibility and Migration Invariants
+
+- Preserve existing OIDC and `/api/v1/*` paths and JSON contracts; see `COMPATIBILITY_CONTRACTS.md`.
+- Preserve stable `sub` values, OAuth client identifiers/secrets, legacy password access, and the active RSA signing key/key ID through cutover.
+- Invalidate active v1 JWT access/refresh tokens at cutover; require reauthentication but do not reset user passwords. V2 bearer tokens require `token_use: "access"`.
+- The v1 issues #30–#33 are explicit requirements: admin RBAC, working password reset, RP-initiated logout/profile claims, and no password-hash uniqueness.
+- Do not rely on eventually-consistent KV for atomic auth-code use, refresh rotation, or immediate token revocation; select D1 conditional writes or Durable Objects for authoritative transitions.
+- Keep password-reset tokens and client/password credentials out of logs and responses except where v1 explicitly returns a newly created client secret once.
+
+## Runtime and Security
+
+- Avoid Node filesystem dependencies in Workers. Use WebCrypto/`jose` and Cloudflare bindings.
+- D1 holds durable identity/client data. KV is appropriate for cacheable/ephemeral data only where its consistency guarantees are acceptable.
+- Production must require explicit issuer, strong signing/JWT secrets, configured bindings, and an intentional admin bootstrap; development defaults must not silently become production credentials.
+- Keep scope-gated OIDC claims, exact redirect URI validation, PKCE S256, state/nonce checks, issuer/audience verification, and no-store token responses.
+
+## Verification
+
+- Root validation: `vp run -r check` and `vp run -r build`.
+- Add focused tests for each changed behavior and executable OIDC/API contract tests before cutover.
+- Keep this file and `AUTHFOREST_V2_PLAN.md` updated when architecture decisions or migration status change.

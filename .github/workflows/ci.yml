@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths-ignore:
+      - "**.md"
+      - "project-notes/**"
+      - ".vscode/**"
+  pull_request:
+    branches: [main, develop]
+    paths-ignore:
+      - "**.md"
+      - "project-notes/**"
+      - ".vscode/**"
+
+concurrency:
+  group: authforest-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Vite+ checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          node-version: lts
+          cache: true
+          run-install: |
+            - cwd: .
+              args:
+                - --frozen-lockfile
+      - name: Set ephemeral test secret
+        run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: vp run -r check
+      - run: vp run -r test
+      - run: vp run -r lint
+      - run: vp run -r build

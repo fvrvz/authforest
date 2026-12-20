@@ -1,0 +1,194 @@
+# AuthForest v2 Migration Plan
+
+**Status:** In progress; the current branch is a scaffold, not a feature-complete replacement.
+**v1 source of truth:** `develop` (verified at `7ba5184e50843cbae4507c3d5f612caaf6acdf41` during this audit).
+**Target:** A single Cloudflare Worker application using Vite+ monorepo tooling, Void, SvelteKit 3, Svelte 5, D1/Drizzle, Valibot, and Superforms.
+
+## Goals and Invariants
+
+- Preserve the v1 OIDC and `/api/v1/*` wire contracts for CliCure, BillEase, the admin UI, and other existing clients.
+- Use SvelteKit route modules, server loads/actions, and `@sveltejs/adapter-cloudflare`; Void integrates through `voidPlugin()`.
+- Use Valibot schemas shared by SvelteKit server handlers and Superforms forms.
+- Keep Vite+ configuration and hooks at the monorepo root. Use the globally available `vp` CLI for project tasks.
+- Preserve existing user subjects, OAuth client IDs/secrets, password access, and signing-key continuity during the data cutover.
+- Invalidate all active v1 JWT access/refresh tokens at cutover; users sign in again without resetting passwords. New bearer tokens require an explicit `token_use: "access"` claim, so legacy tokens without it are rejected even if their signing key is retained.
+- Treat authorization-code consumption, refresh rotation, and logout revocation as consistency-sensitive operations. KV may cache data but must not be the sole source of atomic consumption or immediate revocation.
+- Do not ship development credentials, default secrets, or development-only admin seeding to production.
+
+## Architecture
+
+| Area | v1 on `develop` | v2 target |
+| --- | --- | --- |
+| Runtime | Go/Gin service and SvelteKit frontend | SvelteKit 3 + Svelte 5 on Cloudflare Workers |
+| Platform integration | Docker, PostgreSQL | Void resources, D1/Drizzle, Cloudflare bindings |
+| Validation/forms | Go DTO validation and frontend forms | Shared Valibot schemas + SvelteKit Superforms |
+| Signing | RS256 key file; stable key ID `authforest-key-1` | WebCrypto/`jose`, imported/migrated JWK and an explicit rotation plan |
+| Passwords | bcrypt hashes | Worker-compatible legacy bcrypt verification and gradual rehash or an explicitly approved reset strategy |
+| Tooling | Go modules and pnpm frontend | Root Vite+ workspace/hooks; SvelteKit app configuration remains app-local |
+
+Use the [Void SvelteKit integration guide](https://void.cloud/integrations/frameworks/sveltekit) as the configuration source. The Cloudflare adapter and `platformProxy` must point at `.void-wrangler.jsonc`; use SvelteKit's `src/routes` layout rather than a separate Pages abstraction.
+
+## Product Direction and Differentiation
+
+**Positioning:** Portable, observable identity infrastructure for SaaS teams: prove integrations work, understand authentication decisions, and keep control of identity data.
+
+AuthForest should not compete as a generic login widget or a checklist clone. Its differentiators should be:
+
+1. **Auth Decision Timeline:** Explain each login/token decision with redacted reason codes, protocol-step outcomes, and a correlation ID. Never log passwords, raw tokens, client secrets, or PKCE verifiers.
+2. **OIDC Integration Lab:** Provide repeatable discovery, JWKS, PKCE, claim, and relying-party checks through a test client and CLI/CI command. Validate against CliCure and BillEase first; use the OpenID Foundation conformance suite before claiming interoperability.
+3. **Migration and Portability Workbench:** Offer dry-run import/export, explicit field mapping, conflict reports, preserved subject IDs, checksums, and rehearsed rollback. Build the v1 migration path first; add other-provider importers only after customer validation.
+4. **Safe identity changes:** Version policies and client configuration, preview changes against test flows, stage rollouts, and support rollback and overlapping signing-key rotation.
+5. **Tenant-aware B2B identity:** Consider organization-scoped policy, SAML/OIDC federation, and SCIM after the core and first customer integrations are reliable.
+
+Sequence: complete the P0 provider/security/cutover gates first. Then deliver the Integration Lab, Decision Timeline, and migration/portability workbench as the initial market differentiators. Treat B2B federation as a later validated expansion. Passkeys and MFA remain important security capabilities, but are not the positioning by themselves. Do not market AI-based risk decisions or compliance certification without validated controls and evidence.
+
+## Work Phases
+
+### 0. Repository Foundation
+
+- Establish root Vite+ configuration, workspace scripts, and hooks (`prepare: vp config`).
+- Remove routine Bun invocations from documented project tasks; use `vp` commands.
+- Align `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, README, and project memory with the approved stack.
+- Replace obsolete Go/Docker/GitHub Pages CI paths with checks for the new workspace.
+
+### 1. v1 Contract Inventory
+
+- Record all legacy endpoints, methods, request fields, response wrappers/statuses, OIDC claims, and authentication requirements.
+- Add contract tests before replacing behavior.
+- Include these existing v1 issues as acceptance requirements:
+  - [#30 — enforce admin role RBAC](https://github.com/fvrvz/authforest/issues/30)
+  - [#31 — implement password-reset route and flow](https://github.com/fvrvz/authforest/issues/31)
+  - [#32 — add RP-initiated logout and OIDC profile claims](https://github.com/fvrvz/authforest/issues/32)
+  - [#33 — remove password-hash uniqueness assumption](https://github.com/fvrvz/authforest/issues/33)
+
+### 2. Data and Cutover Design
+
+- Define a repeatable PostgreSQL-to-D1 import for users, roles, user-role links, OAuth clients, refresh tokens, and reset-token state.
+- Preserve stable user/client identifiers and map legacy fields without changing v1 API serialization.
+- Support legacy bcrypt user and confidential-client hashes until migration is complete; define safe rehashing and failure behavior.
+- Preserve the active RSA key and key ID, or document a staged rollover that keeps existing consumers valid.
+- Invalidate v1 access and refresh tokens at cutover because their formats do not reliably distinguish token purpose; preserve user records, stable subjects, client credentials, password hashes, and signing-key continuity, but require users to authenticate again.
+- Use atomic D1/DO state transitions for authorization-code use, refresh rotation, and revocation where required.
+- Define backup, rollback, and cutover checks before production data is moved.
+
+### 3. OIDC and Authentication Core
+
+- Implement Discovery, JWKS, authorize/login/consent, token exchange, PKCE S256, UserInfo, refresh rotation, and RP-initiated logout. Discovery/JWKS and the initial authorize/login/consent route are implemented locally; token exchange, UserInfo, refresh rotation, and logout remain outstanding.
+- Preserve issuer, audience, nonce, auth time, redirect URI validation, `Cache-Control: no-store`, and scope-gated claims.
+- Keep legacy `/api/v1/auth/login`, `/logout`, and `/refresh` behavior compatible.
+
+### 4. REST APIs
+
+- Implement health, registration, user management, roles, OAuth client registry/statistics, and password reset.
+- Apply admin RBAC to administrative APIs; keep public self-registration and reset flows deliberately scoped.
+- Preserve legacy request/response field names and response wrappers while allowing newer UI-only form schemas.
+
+### 5. SvelteKit UI
+
+- Build public login, registration, reset-password, callback, and OIDC authorization/consent routes.
+- Build guarded dashboard, profile, applications, users, roles, and settings routes.
+- Use Valibot + Superforms server validation/actions and reusable Svelte 5 components.
+- Ensure session cookies, CSRF/origin handling, error states, and accessibility are verified as part of each form.
+
+### 6. Consumer Validation and Cutover
+
+- Run OIDC contract tests for discovery, PKCE, tokens, JWKS verification, UserInfo, refresh rotation, and logout.
+- Exercise the CliCure `genericOAuth` login/profile/sign-out flow and BillEase's OIDC validation.
+- Verify production bindings/secrets, deployment workflow, data import, and rollback before changing the issuer.
+
+## Current Known Baseline
+
+- `apps/web` remains an incomplete SvelteKit/Void scaffold and its home page is still the starter placeholder. OIDC discovery metadata, JWKS, and an initial `/oauth2/authorize` login/consent flow now exist. Token exchange, UserInfo, logout, management APIs, admin screens, and v1 data import remain unimplemented. The login-rate-limit schema migration is applied only to local D1.
+- Root Vite+ config, the `vp` workspace scripts, Vite+ hook dispatcher, Valibot schemas, and the Void-documented adapter config are now in place.
+- The package import map uses explicit `.ts` targets for TS modules; without them TypeScript 6's bundler resolution reported unresolved `#server/*` imports.
+- `sveltekit-superforms` is on v3 for SvelteKit 3 compatibility. Vite SSR dependency optimization excludes `@sveltejs/kit` to avoid duplicate Kit action-failure classes; without that exclusion, form-action failures are not recognized by the SSR runtime.
+- Final `vp run -r check`, `vp run -r test` (20 focused tests), `vp run -r lint`, and `vp run -r build` pass with the authorization-flow changes. `svelte-check` reports zero errors and warnings. Tests emit the expected missing-`JWT_SECRET` environment warning because local test credentials were removed after smoke testing. The authorization flow was locally smoke-tested for consent enforcement, generic credential errors, rate limiting, successful code/state redirect, and OAuth error redirect; the Svelte MCP autofixer was unavailable because its authorization session failed.
+- Password verification now accepts v1 Go bcrypt hashes (default cost 10) and PBKDF2 hashes; new hashes use PBKDF2-HMAC-SHA256 at 600,000 iterations, while older hashes retain their encoded work factor. Rehashing on a successful legacy login is not yet connected to an auth service.
+- The source-code JWT secret default and fixed bootstrap-admin credentials have been removed. `JWT_SECRET` is required; admin seeding is opt-in and requires explicit bootstrap credentials.
+- D1 stores hashed authorization codes and UI sessions plus revoked access-token JTIs. The authorize action now uses those primitives to issue short-lived codes and sessions; token exchange, refresh rotation, and logout revocation are not yet wired. Login limiter keys are HMAC-hashed with `JWT_SECRET`; production abuse budgets, scheduled cleanup, and load/concurrency validation remain pending. KV remains only for development signing-key storage; production key continuity and PostgreSQL import remain pending.
+- Void generated the initial schema migration and it applied successfully to the local D1 database. This creates schema only; it does not import v1 PostgreSQL data or authorize a remote migration.
+- The root README identifies the migration as incomplete and documents required local environment setup. CI now runs the Vite+ workspace checks; v1 Go/pnpm/Docker/Pages workflows have been removed or updated. No deployment workflow is enabled before OIDC and cutover checks are complete.
+- The `.web-stage` directory is a separate stale implementation snapshot and is not the SvelteKit app source.
+
+## Production Release Gates
+
+AuthForest is not production-ready until every P0 gate below is implemented and verified in a production-like environment. A successful build or the initial local authorization-flow smoke test is not a readiness signal.
+
+| Priority | Release gate | Evidence required |
+| --- | --- | --- |
+| P0 | Complete provider and management features | Discovery/JWKS and an initial authorization-code login/consent flow now exist locally. Still implement and test token exchange, PKCE verification, UserInfo, refresh/logout, password reset, all `/api/v1/*` endpoints, and the complete SvelteKit public/admin UI. |
+| P0 | Enforce token and session boundaries | Validate issuer, audience, expiry, token use, scopes, client authentication, redirect URIs, cookie flags, origin/CSRF checks, and admin RBAC. Add negative tests for token confusion and cross-site requests. The approved cutover policy is to invalidate all v1 access/refresh tokens and require reauthentication while preserving users, passwords, client identifiers/secrets, and signing-key continuity; new bearer tokens require `token_use: "access"`. |
+| P0 | Complete data/key cutover | Build a repeatable, idempotent PostgreSQL-to-D1 import; preserve user/client IDs and bcrypt hashes; import the real signing key with its legacy `kid`; verify counts/checksums; exercise backup and rollback. |
+| P0 | Make state transitions atomic | Test one-time code consumption, refresh rotation/reuse rejection, logout revocation, and password-reset token use against local D1 under concurrency; add expiry cleanup. Do not rely on KV for authoritative auth state. |
+| P0 | Configure production resources and secrets | Replace local D1/KV IDs and localhost defaults with production bindings, canonical issuer, explicit CORS/callback allowlists, production `JWT_SECRET`, signing-key secret, and email-provider credentials. No deployment workflow is currently enabled. |
+| P0 | Protect public auth endpoints | D1-backed per-account/per-address login throttling is implemented locally. Add abuse controls for registration, token, and reset flows; validate limiter cost, cleanup, and operational thresholds in a production-like workload. Make reset responses enumeration-safe and test delivery/expiry/one-time use. Benchmark bcrypt/PBKDF2 in the deployed Worker runtime and set a CPU budget/plan that supports the chosen work factors. |
+| P0 | Establish release verification | Add Worker-runtime integration and OIDC contract tests; test CliCure and BillEase login, profile, refresh, sign-out, and JWKS verification; validate data restore and cutover/rollback before switching traffic. |
+| P1 | Operate the service safely | Enable structured, redacted logs and traces; define alerting, retention, D1 cleanup/backup procedures, key/client-secret rotation, incident response, and an owner for production changes. |
+| P1 | Meet product quality expectations | Complete accessible Superforms-based screens, error/loading states, responsive layouts, documentation, and performance/load testing at expected user and token volumes. |
+
+## Production-Readiness Execution Plan
+
+Treat these as ordered work packages with evidence-based exit criteria. A checkbox is complete only when its tests, operational evidence, and consumer impact are recorded; a passing build is not sufficient.
+
+### 1. Finish the OIDC provider
+
+- [ ] Implement `/oauth2/token` authorization-code exchange: confidential-client authentication, exact redirect matching, PKCE S256 verification, atomic single-use code consumption, and OAuth-standard error responses.
+- [ ] Issue and verify access/ID tokens with the correct issuer, audience, subject, expiry, nonce, auth time, scopes, and `token_use`; return no-store headers and never accept a v1 token as a v2 bearer token.
+- [ ] Implement scope-filtered `/oauth2/userinfo`, refresh-token rotation with reuse detection, revocation/logout, and all advertised discovery metadata.
+- [ ] Add protocol-level negative tests for replay, wrong client/redirect/verifier/nonce/audience, expiry, token confusion, and scope escalation.
+
+**Exit evidence:** Automated OIDC contract suite passes against the Worker runtime; discovery and JWKS match issued tokens; CliCure and BillEase can log in, read the intended profile, refresh, and sign out.
+
+### 2. Restore the required AuthForest product and v1 contracts
+
+- [ ] Inventory every v1 route and behavior from `develop` and `COMPATIBILITY_CONTRACTS.md`; implement health, registration, login/logout/refresh, user/profile/admin-user, roles, OAuth-client, and password-reset APIs with their required status codes, wrappers, and field names.
+- [ ] Enforce admin RBAC on every administrative API and preserve the v1 issues #30–#33 acceptance requirements.
+- [ ] Implement email-backed password reset with generic enumeration-safe responses, one-time expiring tokens, delivery failure handling, and abuse limits.
+- [ ] Complete the public login/register/reset/callback and OIDC consent UI plus guarded dashboard/profile/applications/users/roles/settings screens, using shared Valibot schemas and Superforms.
+
+**Exit evidence:** Contract tests cover every supported v1 route, authorization boundary, error shape, and reset lifecycle; Svelte checks, accessibility checks, and end-to-end account/admin journeys pass.
+
+### 3. Complete migration and cutover tooling
+
+- [ ] Document and test a source-to-target mapping for all production PostgreSQL tables, including users, password hashes, roles, client credentials, and relevant metadata.
+- [ ] Build an idempotent, resumable import with dry-run mode, stable ID preservation, counts/checksums, conflict reporting, and secrets-safe logs.
+- [ ] Rehearse export, import, backup, restore, rollback, and a production-like cutover; verify the imported signing key and legacy `kid`.
+- [ ] At cutover, invalidate all v1 access/refresh tokens and require reauthentication while preserving accounts/passwords/clients; document the user communication and rollback decision.
+
+**Exit evidence:** A repeatable rehearsal meets agreed data-count/checksum tolerances, has a tested restore/rollback, and has an approved cutover runbook. No production data is moved as part of local development.
+
+### 4. Close security and abuse-control gaps
+
+- [ ] Review authentication, authorization, CSRF/origin checks, cookie flags, CORS, security headers, callback validation, client authentication, session expiry/revocation, and secret handling against a documented threat model.
+- [ ] Extend measured abuse controls to registration, token, reset, and client-management flows; validate fixed-window semantics, distributed behavior, expiry cleanup, and operational thresholds.
+- [ ] Benchmark legacy bcrypt verification and PBKDF2 rehash on the deployed Worker plan; set and test CPU/memory budgets and safe failure behavior.
+- [ ] Add redacted security/audit events and prove that passwords, tokens, client secrets, reset tokens, and PKCE values do not appear in logs, traces, or user-facing errors.
+- [ ] Run dependency/source analysis and an independent penetration test before launch; remediate and retest all critical/high findings.
+
+**Exit evidence:** Threat-model risks have owners and dispositions; abuse and security tests pass under realistic conditions; independent findings are closed or formally accepted by the service owner.
+
+### 5. Establish production Cloudflare environments and delivery
+
+- [ ] Configure isolated development, staging, and production bindings, domains/issuer, D1/KV resources, secrets, and least-privilege deploy identities; verify deployed Worker bindings rather than relying on local simulation.
+- [ ] Add a protected release workflow that runs `vp` checks, Worker integration/contract tests, migration checks, and deployment verification before promotion.
+- [ ] Define backward-compatible schema rollout/rollback rules, key and client-secret rotation, emergency disable/revocation procedures, and a tested application rollback that accounts for non-rollbackable D1 changes.
+- [ ] Configure D1 backup/retention, scheduled expiry cleanup, resource quotas, and documented restore drills.
+
+**Exit evidence:** A staging deployment from the release workflow passes smoke/contract checks; secrets are absent from source and logs; restore and rollback exercises succeed without touching production during tests.
+
+### 6. Prove reliability, performance, and operability
+
+- [ ] Add Worker-runtime D1 tests for code single-use, refresh rotation/reuse, revocation, and reset-token consumption under concurrency and failure injection.
+- [ ] Load-test login, token, refresh, and admin workloads at agreed launch volumes; verify CPU limits, rate-limit behavior, D1 contention, tail latency, and capacity headroom.
+- [ ] Define SLOs and alerts for availability, latency, auth failures, abuse, D1 errors/quotas, and deployment health; add correlation IDs and dashboards with redaction.
+- [ ] Write and rehearse runbooks for incident response, compromised credentials/signing keys, data restoration, failed releases, and customer support escalation.
+
+**Exit evidence:** Load/concurrency reports meet signed-off thresholds; alerts are tested; the on-call owner completes restore and incident-response drills.
+
+### 7. Launch acceptance
+
+- [ ] Verify keyboard/screen-reader accessibility, responsive behavior, supported browsers, and performance budgets on all user-critical flows.
+- [ ] Complete privacy/data-retention documentation, user-facing migration communication, support ownership, and applicable legal/compliance review without claiming certifications that have not been independently obtained.
+- [ ] Obtain explicit sign-off from engineering, security, operations, and product owners against every P0 gate above.
+
+**Exit evidence:** The release checklist links to test reports, deployment configuration, migration rehearsal, security findings, operational drills, and named approvals. Only then should the service be designated production-ready for the declared scope and launch volume.

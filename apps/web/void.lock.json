@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": {
+    "name": "authforest",
+    "compatibility_date": "2026-03-24",
+    "compatibility_flags": [
+      "nodejs_compat"
+    ]
+  },
+  "resolved": {
+    "account_id": "db09948bc7789d7b214dec80088b2391",
+    "compatibility_date": "2026-03-24",
+    "name": "authforest",
+    "compatibility_flags": [
+      "nodejs_compat",
+      "nodejs_als"
+    ],
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "default",
+        "database_id": "local"
+      }
+    ],
+    "kv_namespaces": [
+      {
+        "binding": "KV",
+        "id": "local"
+      }
+    ]
+  },
+  "text": "{\n  \"account_id\": \"db09948bc7789d7b214dec80088b2391\",\n  \"compatibility_date\": \"2026-03-24\",\n  \"name\": \"authforest\",\n  \"compatibility_flags\": [\n    \"nodejs_compat\",\n    \"nodejs_als\"\n  ],\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"default\",\n      \"database_id\": \"local\"\n    }\n  ],\n  \"kv_namespaces\": [\n    {\n      \"binding\": \"KV\",\n      \"id\": \"local\"\n    }\n  ]\n}\n"
+}

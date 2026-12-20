@@ -1,0 +1,8 @@
+{
+  "extends": ["$app/tsconfig", "./.void/tsconfig.json"],
+  "compilerOptions": {
+    "strict": true,
+    "types": ["$app/types", "void/env"]
+  },
+  "include": ["src", "db", "env.ts", "vite.config.ts", ".cloudflare/types"]
+}
