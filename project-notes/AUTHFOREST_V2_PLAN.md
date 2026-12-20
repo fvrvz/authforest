@@ -73,7 +73,7 @@ Sequence: complete the P0 provider/security/cutover gates first. Then deliver th
 
 ### 3. OIDC and Authentication Core
 
-- Implement Discovery, JWKS, authorize/login/consent, token exchange, PKCE S256, UserInfo, refresh rotation, and RP-initiated logout. Discovery/JWKS and the initial authorize/login/consent route are implemented locally; token exchange, UserInfo, refresh rotation, and logout remain outstanding.
+- Implement Discovery, JWKS, authorize/login/consent, token exchange, PKCE S256, UserInfo, refresh rotation, and RP-initiated logout. Discovery/JWKS, authorize/login/consent, and the authorization-code token exchange are implemented locally. UserInfo, refresh rotation, and logout remain outstanding.
 - Preserve issuer, audience, nonce, auth time, redirect URI validation, `Cache-Control: no-store`, and scope-gated claims.
 - Keep legacy `/api/v1/auth/login`, `/logout`, and `/refresh` behavior compatible.
 
@@ -98,14 +98,14 @@ Sequence: complete the P0 provider/security/cutover gates first. Then deliver th
 
 ## Current Known Baseline
 
-- `apps/web` remains an incomplete SvelteKit/Void scaffold and its home page is still the starter placeholder. OIDC discovery metadata, JWKS, and an initial `/oauth2/authorize` login/consent flow now exist. Token exchange, UserInfo, logout, management APIs, admin screens, and v1 data import remain unimplemented. The login-rate-limit schema migration is applied only to local D1.
+- `apps/web` remains an incomplete SvelteKit/Void scaffold and its home page is still the starter placeholder. OIDC discovery metadata, JWKS, `/oauth2/authorize`, and `/oauth2/token` authorization-code exchange now exist. UserInfo, refresh rotation, logout, management APIs, admin screens, and v1 data import remain unimplemented. The login-rate-limit schema migration is applied only to local D1.
 - Root Vite+ config, the `vp` workspace scripts, Vite+ hook dispatcher, Valibot schemas, and the Void-documented adapter config are now in place.
 - The package import map uses explicit `.ts` targets for TS modules; without them TypeScript 6's bundler resolution reported unresolved `#server/*` imports.
 - `sveltekit-superforms` is on v3 for SvelteKit 3 compatibility. Vite SSR dependency optimization excludes `@sveltejs/kit` to avoid duplicate Kit action-failure classes; without that exclusion, form-action failures are not recognized by the SSR runtime.
-- Final `vp run -r check`, `vp run -r test` (20 focused tests), `vp run -r lint`, and `vp run -r build` pass with the authorization-flow changes. `svelte-check` reports zero errors and warnings. Tests emit the expected missing-`JWT_SECRET` environment warning because local test credentials were removed after smoke testing. The authorization flow was locally smoke-tested for consent enforcement, generic credential errors, rate limiting, successful code/state redirect, and OAuth error redirect; the Svelte MCP autofixer was unavailable because its authorization session failed.
+- Final `vp run -r check`, `vp run -r test` (25 focused tests), `vp run -r lint`, and `vp run -r build` pass with the authorization-code exchange changes. `svelte-check` reports zero errors and warnings. Tests emit the expected missing-`JWT_SECRET` environment warning because local test credentials were removed after smoke testing. Local runtime tests verified authorization consent/login, PKCE rejection, signed access/ID token claims against JWKS, no-store responses, and code replay rejection; the Svelte MCP autofixer was unavailable because its authorization session failed.
 - Password verification now accepts v1 Go bcrypt hashes (default cost 10) and PBKDF2 hashes; new hashes use PBKDF2-HMAC-SHA256 at 600,000 iterations, while older hashes retain their encoded work factor. Rehashing on a successful legacy login is not yet connected to an auth service.
 - The source-code JWT secret default and fixed bootstrap-admin credentials have been removed. `JWT_SECRET` is required; admin seeding is opt-in and requires explicit bootstrap credentials.
-- D1 stores hashed authorization codes and UI sessions plus revoked access-token JTIs. The authorize action now uses those primitives to issue short-lived codes and sessions; token exchange, refresh rotation, and logout revocation are not yet wired. Login limiter keys are HMAC-hashed with `JWT_SECRET`; production abuse budgets, scheduled cleanup, and load/concurrency validation remain pending. KV remains only for development signing-key storage; production key continuity and PostgreSQL import remain pending.
+- D1 stores hashed authorization codes and UI sessions plus revoked access-token JTIs. The token endpoint validates confidential/public client authentication, registered redirect URI, S256 PKCE, scopes, one-time code use, and issues RS256 access/ID tokens. Refresh rotation, UserInfo, and logout revocation are not yet wired; discovery no longer advertises unsupported UserInfo/refresh capabilities. Login limiter keys are HMAC-hashed with `JWT_SECRET`; production abuse budgets, scheduled cleanup, and load/concurrency validation remain pending. KV remains only for development signing-key storage; production key continuity and PostgreSQL import remain pending.
 - Void generated the initial schema migration and it applied successfully to the local D1 database. This creates schema only; it does not import v1 PostgreSQL data or authorize a remote migration.
 - The root README identifies the migration as incomplete and documents required local environment setup. CI now runs the Vite+ workspace checks; v1 Go/pnpm/Docker/Pages workflows have been removed or updated. No deployment workflow is enabled before OIDC and cutover checks are complete.
 - The `.web-stage` directory is a separate stale implementation snapshot and is not the SvelteKit app source.
@@ -116,7 +116,7 @@ AuthForest is not production-ready until every P0 gate below is implemented and 
 
 | Priority | Release gate | Evidence required |
 | --- | --- | --- |
-| P0 | Complete provider and management features | Discovery/JWKS and an initial authorization-code login/consent flow now exist locally. Still implement and test token exchange, PKCE verification, UserInfo, refresh/logout, password reset, all `/api/v1/*` endpoints, and the complete SvelteKit public/admin UI. |
+| P0 | Complete provider and management features | Discovery/JWKS, authorization login/consent, and the authorization-code token exchange now exist locally. Still implement and test UserInfo, refresh/logout, password reset, all `/api/v1/*` endpoints, and the complete SvelteKit public/admin UI. |
 | P0 | Enforce token and session boundaries | Validate issuer, audience, expiry, token use, scopes, client authentication, redirect URIs, cookie flags, origin/CSRF checks, and admin RBAC. Add negative tests for token confusion and cross-site requests. The approved cutover policy is to invalidate all v1 access/refresh tokens and require reauthentication while preserving users, passwords, client identifiers/secrets, and signing-key continuity; new bearer tokens require `token_use: "access"`. |
 | P0 | Complete data/key cutover | Build a repeatable, idempotent PostgreSQL-to-D1 import; preserve user/client IDs and bcrypt hashes; import the real signing key with its legacy `kid`; verify counts/checksums; exercise backup and rollback. |
 | P0 | Make state transitions atomic | Test one-time code consumption, refresh rotation/reuse rejection, logout revocation, and password-reset token use against local D1 under concurrency; add expiry cleanup. Do not rely on KV for authoritative auth state. |
@@ -131,6 +131,8 @@ AuthForest is not production-ready until every P0 gate below is implemented and 
 Treat these as ordered work packages with evidence-based exit criteria. A checkbox is complete only when its tests, operational evidence, and consumer impact are recorded; a passing build is not sufficient.
 
 ### 1. Finish the OIDC provider
+
+Progress: authorization-code exchange is implemented and locally smoke-tested. Consumer contract tests, UserInfo, refresh rotation, revocation/logout, and release evidence are still open.
 
 - [ ] Implement `/oauth2/token` authorization-code exchange: confidential-client authentication, exact redirect matching, PKCE S256 verification, atomic single-use code consumption, and OAuth-standard error responses.
 - [ ] Issue and verify access/ID tokens with the correct issuer, audience, subject, expiry, nonce, auth time, scopes, and `token_use`; return no-store headers and never accept a v1 token as a v2 bearer token.

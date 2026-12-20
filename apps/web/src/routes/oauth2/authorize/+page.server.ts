@@ -6,16 +6,10 @@ import { message, superValidate } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters";
 import { db } from "void/db";
 import { oauthClients, users } from "@schema";
-import {
-  AuthorizeQuerySchema,
-  RedirectUrisSchema,
-} from "#schemas/oauth.schema";
+import { AuthorizeQuerySchema, RedirectUrisSchema } from "#schemas/oauth.schema";
 import { AuthorizeLoginSchema } from "#schemas/auth.schema";
 import { consumeLoginRateLimit } from "#server/auth-rate-limit";
-import {
-  createUiSession,
-  storeAuthorizationCode,
-} from "#server/auth-state";
+import { createUiSession, storeAuthorizationCode } from "#server/auth-state";
 import {
   buildAuthorizationCodeRedirect,
   buildAuthorizationErrorRedirect,
@@ -35,7 +29,7 @@ const loginAdapter = valibot(AuthorizeLoginSchema);
 const authorizationCodeLifetimeMs = 5 * 60 * 1000;
 const uiSessionLifetimeSeconds = 12 * 60 * 60;
 const uiSessionLifetimeMs = uiSessionLifetimeSeconds * 1000;
-const supportedScopes = new Set(["openid", "profile", "email", "offline_access"]);
+const supportedScopes = new Set(["openid", "profile", "email"]);
 let dummyPasswordHashPromise: Promise<string> | undefined;
 
 interface AuthorizationContext {
@@ -56,11 +50,9 @@ function oauthErrorRedirect(
   description: string,
   state?: string,
 ): never {
-  redirect(
-    303,
-    buildAuthorizationErrorRedirect(redirectUri, code, description, state),
-    { external: true },
-  );
+  redirect(303, buildAuthorizationErrorRedirect(redirectUri, code, description, state), {
+    external: true,
+  });
 }
 
 function safeStoredRedirectUris(value: string): string[] {
@@ -139,7 +131,12 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
 
   const parsed = v.safeParse(AuthorizeQuerySchema, raw);
   if (!parsed.success) {
-    oauthErrorRedirect(redirectUri, "invalid_request", "Invalid authorization parameters", safeState);
+    oauthErrorRedirect(
+      redirectUri,
+      "invalid_request",
+      "Invalid authorization parameters",
+      safeState,
+    );
   }
 
   const request = parsed.output;
@@ -171,8 +168,7 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     scopes.length === 0 ||
     new Set(scopes).size !== scopes.length ||
     !scopes.includes("openid") ||
-    scopes.some((scope) => !supportedScopes.has(scope) || !clientScopes.has(scope)) ||
-    (scopes.includes("offline_access") && !grantTypes.includes("refresh_token"))
+    scopes.some((scope) => !supportedScopes.has(scope) || !clientScopes.has(scope))
   ) {
     oauthErrorRedirect(
       redirectUri,
@@ -182,15 +178,11 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     );
   }
 
-  if (
-    (request.codeChallenge !== undefined && request.codeChallengeMethod !== "S256") ||
-    (request.codeChallenge === undefined && request.codeChallengeMethod !== undefined) ||
-    (client.clientType === "public" && request.codeChallenge === undefined)
-  ) {
+  if (request.codeChallenge === undefined || request.codeChallengeMethod !== "S256") {
     oauthErrorRedirect(
       redirectUri,
       "invalid_request",
-      "A valid S256 PKCE code challenge is required",
+      "A valid S256 PKCE code challenge is required for every client",
       request.state,
     );
   }
@@ -247,10 +239,7 @@ export const actions: Actions = {
       return message(form, "Approve the requested access to continue.", { status: 400 });
     }
 
-    const rateLimit = await consumeLoginRateLimit(
-      form.data.username,
-      getClientAddress(),
-    );
+    const rateLimit = await consumeLoginRateLimit(form.data.username, getClientAddress());
     if (rateLimit.limited) {
       form.data.password = "";
       return message(
@@ -277,12 +266,7 @@ export const actions: Actions = {
           updatedAt: new Date().toISOString(),
           updatedBy: "password-hash-upgrade",
         })
-        .where(
-          and(
-            eq(users.id, user.id),
-            eq(users.passwordHash, user.passwordHash),
-          ),
-        )
+        .where(and(eq(users.id, user.id), eq(users.passwordHash, user.passwordHash)))
         .returning({ id: users.id })
         .get();
       if (!update) {
@@ -307,12 +291,7 @@ export const actions: Actions = {
     });
 
     const sessionId = generateOpaqueToken();
-    await createUiSession(
-      sessionId,
-      user.id,
-      user.username,
-      nowMs + uiSessionLifetimeMs,
-    );
+    await createUiSession(sessionId, user.id, user.username, nowMs + uiSessionLifetimeMs);
     cookies.set("af_session", sessionId, {
       httpOnly: true,
       secure: !import.meta.env.DEV,
@@ -323,11 +302,7 @@ export const actions: Actions = {
 
     redirect(
       303,
-      buildAuthorizationCodeRedirect(
-        authorization.redirectUri,
-        code,
-        authorization.state,
-      ),
+      buildAuthorizationCodeRedirect(authorization.redirectUri, code, authorization.state),
       { external: true },
     );
   },

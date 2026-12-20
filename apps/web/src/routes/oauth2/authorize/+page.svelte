@@ -11,7 +11,6 @@
 		openid: 'Verify your identity',
 		profile: 'Read your profile information',
 		email: 'Read your email address',
-		offline_access: 'Maintain access after this sign-in'
 	};
 </script>
 

@@ -60,7 +60,9 @@ async function runSeed(): Promise<void> {
     }
 
     if (!bootstrapAdmin || bootstrapAdmin.email !== email) {
-      throw new Error("Unable to seed bootstrap admin; username or email conflicts with another user");
+      throw new Error(
+        "Unable to seed bootstrap admin; username or email conflicts with another user",
+      );
     }
     if (!(await verifyPassword(password, bootstrapAdmin.passwordHash))) {
       throw new Error("Bootstrap admin credentials do not match the existing user");
@@ -96,7 +98,7 @@ async function runSeed(): Promise<void> {
         clientType: "public",
         redirectUrisJson: JSON.stringify(redirectUris),
         scopes: "openid profile email",
-        grantTypes: "authorization_code refresh_token",
+        grantTypes: "authorization_code",
         accessTokenExpiryMinutes: 15,
         refreshTokenExpiryHours: 2,
         idTokenExpiryMinutes: 15,

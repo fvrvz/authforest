@@ -1,10 +1,6 @@
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "void/db";
-import {
-  authorizationCodes,
-  revokedAccessTokens,
-  uiSessions,
-} from "@schema";
+import { authorizationCodes, revokedAccessTokens, uiSessions } from "@schema";
 import { hashOpaqueToken } from "#server/crypto";
 
 export interface NewAuthorizationCode {
@@ -71,6 +67,44 @@ export async function consumeAuthorizationCode(
     nonce: record.nonce,
     codeChallenge: record.codeChallenge,
     codeChallengeMethod: record.codeChallengeMethod,
+    issuedAtMs: Date.parse(record.issuedAt),
+    expiresAtMs: Date.parse(record.expiresAt),
+  };
+}
+
+export async function findAuthorizationCode(
+  code: string,
+  clientId: string,
+  redirectUri: string,
+  nowMs = Date.now(),
+) {
+  const record = await db
+    .select()
+    .from(authorizationCodes)
+    .where(
+      and(
+        eq(authorizationCodes.codeHash, await hashOpaqueToken(code)),
+        eq(authorizationCodes.clientId, clientId),
+        eq(authorizationCodes.redirectUri, redirectUri),
+        gt(authorizationCodes.expiresAt, new Date(nowMs).toISOString()),
+      ),
+    )
+    .get();
+
+  if (!record) {
+    return null;
+  }
+
+  return {
+    clientId: record.clientId,
+    userId: record.userId,
+    username: record.username,
+    redirectUri: record.redirectUri,
+    scope: record.scope,
+    nonce: record.nonce,
+    codeChallenge: record.codeChallenge,
+    codeChallengeMethod: record.codeChallengeMethod,
+    issuedAtMs: Date.parse(record.issuedAt),
     expiresAtMs: Date.parse(record.expiresAt),
   };
 }
