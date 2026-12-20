@@ -24,6 +24,9 @@
 - Generate and apply local D1 migrations with `vp -C apps/web exec void db generate` and `vp -C apps/web exec void db migrate`; never use a remote flag without explicit approval.
 - The initial public UI includes a branded homepage and refreshed OIDC authorize/login/consent screen. Use `@nostyle/svelte` components plus one shared theme/dialog/toast service set per layout; `@nostyle/svelte@0.1.1` has a broken root barrel importing missing `dist/timing.js`, so use direct component imports and the existing Vite alias to `dist/components` until upstream fixes it. Its dependency already provides `@nostyle/core`.
 - Apply an explicit saved theme before styles load via `apps/web/static/theme-init.js` to avoid a theme flash; keep `a:not(.btn)` inheritance scoped so NoStyle button text colors retain sufficient contrast.
+- NoStyle Svelte named component exports exist in `@nostyle/svelte` declarations, but the root barrel is currently unusable because `DataTable.svelte` imports unpublished `dist/timing.js` (#53). `useToastService` and `useDialogService` are factories that return new stores per call, and there are no shared service hosts/providers in Svelte (#52); keep AuthForest's per-layout service instances and hosts until the package provides these APIs.
+- Centralize unexpected route failures in `apps/web/src/hooks.server.ts` and `hooks.client.ts`; log only request IDs, route/path, method, status, and safe error code. Use `GlobalErrorToastBridge` for toast notifications, and keep OIDC protocol errors in their existing protocol-specific response formats.
+- Keep the public landing page plain-language and product-focused; put local-preview setup, protocol support, and release readiness on the separate `/docs` route.
 
 ## Compatibility and Migration Invariants
 

@@ -5,6 +5,7 @@
 	import { createAuthForestTheme, themeContextKey } from '#lib/ui/theme-context.ts';
 	import { createUiServices, uiServicesContextKey } from '#lib/ui/ui-services.ts';
 	import DialogHost from '#components/DialogHost';
+	import GlobalErrorToastBridge from '#components/GlobalErrorToastBridge';
 	import ToastViewport from '#components/ToastViewport';
 	import type { LayoutProps } from './$types';
 
@@ -25,5 +26,6 @@
 </svelte:head>
 
 {@render children()}
+<GlobalErrorToastBridge />
 <DialogHost />
 <ToastViewport />

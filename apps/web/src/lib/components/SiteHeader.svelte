@@ -7,12 +7,10 @@
 	<div class="site-header-inner">
 		<BrandLockup />
 		<nav aria-label="Main navigation">
-			<a href="#platform">Platform</a>
-			<a href="#roadmap">Product direction</a>
+			<a href="/#principles">Our approach</a>
+			<a href="/#how-it-works">Getting started</a>
+			<a href="/docs">Documentation</a>
 			<ThemeToggle />
-			<a class="btn btn-outline discovery-link" href="/.well-known/openid-configuration">
-				OIDC discovery
-			</a>
 		</nav>
 	</div>
 </header>
@@ -31,55 +29,50 @@
 		min-block-size: 5rem;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1.5rem;
+		gap: 2rem;
 		margin-inline: auto;
-		padding: 0.8rem clamp(1rem, 4vw, 2rem);
+		padding: 0.8rem clamp(1.25rem, 5vw, 3rem);
 	}
 
 	nav {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: flex-end;
-		gap: clamp(0.75rem, 2vw, 1.5rem);
+		gap: clamp(0.75rem, 2vw, 1.6rem);
 	}
 
-	nav a:not(.discovery-link) {
+	nav a {
+		display: inline-flex;
+		min-block-size: 2.75rem;
+		align-items: center;
 		color: var(--ns-muted);
-		font-size: 0.88rem;
+		font-size: 0.84rem;
 		font-weight: 600;
 		text-decoration: none;
 	}
 
-	nav a:not(.discovery-link):hover {
+	nav a:hover {
 		color: var(--ns-primary);
 	}
 
-	.discovery-link {
-		min-block-size: 2.65rem;
-		font-size: 0.84rem;
-		text-decoration: none;
-	}
-
-	@media (max-width: 38rem) {
+	@media (max-width: 48rem) {
 		.site-header-inner {
 			align-items: flex-start;
 			flex-direction: column;
-			gap: 0.85rem;
-			padding-block: 0.9rem;
+			gap: 0.5rem;
+			padding-block: 0.85rem;
 		}
 
 		nav {
+			flex-wrap: wrap;
 			inline-size: 100%;
 			justify-content: space-between;
-			gap: 0.5rem;
+			gap: 0.25rem 0.75rem;
 		}
 
-		nav :global(.theme-toggle) {
-			order: 1;
-		}
-
-		nav a:not(.discovery-link) {
-			font-size: 0.78rem;
+		nav a {
+			font-size: 0.8rem;
 		}
 	}
 </style>

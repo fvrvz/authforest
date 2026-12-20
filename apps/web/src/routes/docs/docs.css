@@ -1,0 +1,236 @@
+.docs-page {
+	min-block-size: 100dvh;
+	color: var(--home-ink, var(--ns-text));
+}
+
+.docs-main {
+	max-inline-size: 76rem;
+	margin-inline: auto;
+	padding: clamp(3rem, 7vw, 5rem) clamp(1.25rem, 5vw, 3rem) 4rem;
+}
+
+.docs-heading {
+	max-inline-size: 48rem;
+	margin-block-end: 2rem;
+}
+
+.docs-heading .eyebrow {
+	margin: 0 0 1rem;
+	color: var(--ns-primary);
+	font-size: 0.74rem;
+	font-weight: 720;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.docs-heading h1 {
+	margin: 0;
+	font-size: clamp(2.4rem, 6vw, 4.25rem);
+	font-weight: 650;
+	letter-spacing: -0.06em;
+	line-height: 1.05;
+	text-wrap: balance;
+}
+
+.docs-heading > p:last-child {
+	max-inline-size: 42rem;
+	margin: 1rem 0 0;
+	color: var(--ns-muted);
+	font-size: 1.08rem;
+	line-height: 1.7;
+	text-wrap: pretty;
+}
+
+.preview-callout {
+	display: flex;
+	max-inline-size: 58rem;
+	align-items: flex-start;
+	gap: 0.85rem;
+	margin-block-end: clamp(2.5rem, 6vw, 4rem);
+	padding: 1rem 1.1rem;
+	border-inline-start: 3px solid #b7791f;
+	background: color-mix(in srgb, #b7791f 8%, transparent);
+	color: var(--ns-text);
+}
+
+.preview-callout svg {
+	flex: 0 0 auto;
+	margin-block-start: 0.12rem;
+	color: #9a5c08;
+}
+
+:root[data-theme='dark'] .docs-page .preview-callout svg {
+	color: #f0bf72;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) .docs-page .preview-callout svg {
+		color: #f0bf72;
+	}
+}
+
+.preview-callout p {
+	margin: 0;
+	font-size: 0.9rem;
+	line-height: 1.55;
+}
+
+.preview-callout strong {
+	margin-inline-end: 0.25rem;
+}
+
+.docs-layout {
+	display: grid;
+	grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
+	align-items: start;
+	gap: clamp(2rem, 7vw, 6rem);
+}
+
+.docs-nav {
+	position: sticky;
+	inset-block-start: 1.5rem;
+	display: grid;
+	gap: 0.25rem;
+	padding-inline-end: 1rem;
+	border-inline-end: 1px solid var(--ns-border);
+}
+
+.docs-nav p {
+	margin: 0 0 0.45rem;
+	color: var(--ns-muted);
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.docs-nav a {
+	display: flex;
+	min-block-size: 2.75rem;
+	align-items: center;
+	color: var(--ns-muted);
+	font-size: 0.85rem;
+	text-decoration: none;
+	text-underline-offset: 0.2em;
+}
+
+.docs-nav a:hover {
+	color: var(--ns-primary);
+	text-decoration: underline;
+}
+
+.docs-content {
+	min-inline-size: 0;
+	max-inline-size: 48rem;
+}
+
+.docs-content section {
+	padding-block: 0 2.5rem;
+	scroll-margin-block-start: 1.5rem;
+}
+
+.docs-content section + section {
+	padding-block-start: 2rem;
+	border-block-start: 1px solid var(--ns-border);
+}
+
+.section-label {
+	margin: 0 0 0.7rem;
+	color: var(--ns-primary);
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+}
+
+.docs-content h2 {
+	margin: 0;
+	font-size: clamp(1.45rem, 3vw, 2rem);
+	font-weight: 650;
+	letter-spacing: -0.04em;
+	line-height: 1.2;
+	text-wrap: balance;
+}
+
+.docs-content p,
+.docs-content li {
+	color: var(--ns-muted);
+	font-size: 0.94rem;
+	line-height: 1.75;
+	text-wrap: pretty;
+}
+
+.docs-content p {
+	margin: 0.9rem 0 0;
+}
+
+.docs-content ul {
+	display: grid;
+	gap: 0.5rem;
+	margin: 1rem 0 0;
+	padding-inline-start: 1.25rem;
+}
+
+.docs-content code {
+	overflow-wrap: anywhere;
+	padding: 0.12rem 0.3rem;
+	border-radius: 0.25rem;
+	background: var(--ns-surface-alt);
+	color: var(--ns-text);
+	font-family: var(--ns-font-mono);
+	font-size: 0.88em;
+}
+
+.discovery-link {
+	display: inline-flex;
+	min-block-size: 2.9rem;
+	align-items: center;
+	gap: 0.75rem;
+	margin-block-start: 1rem;
+	padding: 0.55rem 0.75rem;
+	border: 1px solid var(--ns-border);
+	border-radius: var(--ns-radius-md);
+	color: var(--ns-primary);
+	text-decoration: none;
+}
+
+.discovery-link:hover {
+	border-color: var(--ns-primary-border);
+	background: var(--ns-surface-alt);
+}
+
+.discovery-link code {
+	padding: 0;
+	background: transparent;
+}
+
+.docs-page .site-footer {
+	border-block-start: 1px solid var(--ns-border);
+}
+
+@media (max-width: 48rem) {
+	.docs-layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2rem;
+	}
+
+	.docs-nav {
+		position: static;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 1rem;
+		padding: 0 0 0.75rem;
+		border-inline-end: 0;
+		border-block-end: 1px solid var(--ns-border);
+	}
+
+	.docs-nav p {
+		flex: 0 0 100%;
+		margin: 0;
+	}
+
+	.docs-nav a {
+		min-block-size: 2.75rem;
+	}
+}

@@ -1,45 +1,15 @@
 <script lang="ts">
-	import { ArrowRight, ArrowUpRight } from 'lucide-svelte';
-	import Badge from '@nostyle/svelte/components/Badge.svelte';
-	import Card from '@nostyle/svelte/components/Card.svelte';
-	import CapabilityCard from '#components/CapabilityCard';
+	import { ArrowRight, Compass, ShieldCheck, UsersRound } from 'lucide-svelte';
 	import SiteFooter from '#components/SiteFooter';
 	import SiteHeader from '#components/SiteHeader';
 	import './home.css';
-
-	const capabilities = [
-		{
-			eyebrow: 'Developer confidence',
-			title: 'OIDC Integration Lab',
-			description:
-				'Run repeatable discovery, JWKS, PKCE, and claims checks before an identity change reaches production.',
-			status: 'Planned',
-			statusVariant: 'neutral' as const,
-		},
-		{
-			eyebrow: 'Explainable auth',
-			title: 'Authentication Decision Timeline',
-			description:
-				'Trace protocol outcomes with redacted reason codes and correlation IDs, never raw credentials or tokens.',
-			status: 'Planned',
-			statusVariant: 'neutral' as const,
-		},
-		{
-			eyebrow: 'Identity portability',
-			title: 'Migration Workbench',
-			description:
-				'Prepare dry-run imports with stable identifiers, conflict reports, checksums, and rehearsed rollback.',
-			status: 'Planned',
-			statusVariant: 'neutral' as const,
-		},
-	];
 </script>
 
 <svelte:head>
-	<title>AuthForest — Identity you can verify</title>
+	<title>AuthForest — Identity on your terms</title>
 	<meta
 		name="description"
-		content="OIDC identity infrastructure focused on verifiable integrations, explainable authentication, and portable identity data."
+		content="AuthForest is building a clearer, more portable way for software teams to manage identity."
 	/>
 </svelte:head>
 
@@ -49,86 +19,87 @@
 	<main id="main-content">
 		<section class="hero" aria-labelledby="hero-title">
 			<div class="hero-copy">
-				<Badge variant="success">OIDC-first identity infrastructure</Badge>
-				<h1 id="hero-title">Identity you can <em>verify.</em></h1>
-				<p>
-					Build on open protocols. Understand why sign-ins succeed or fail. Keep control of your
-					identity data.
+				<p class="eyebrow">Identity for software teams</p>
+				<h1 id="hero-title">A simpler way to bring people into your product.</h1>
+				<p class="hero-description">
+					Give people a sign-in they can trust. Keep your identity data — and your choices for the
+					future — in your hands.
 				</p>
 				<div class="hero-actions">
-					<a class="btn btn-primary" href="/.well-known/openid-configuration">
-						Explore OIDC discovery
-						<ArrowRight size={16} aria-hidden="true" />
+					<a class="button button-primary" href="#principles">
+						Meet AuthForest
+						<ArrowRight size={17} aria-hidden="true" />
 					</a>
-					<a class="text-link" href="#platform">See the platform direction</a>
+					<a class="button button-secondary" href="/docs">Read the documentation</a>
 				</div>
-				<p class="preview-note">
-					AuthForest v2 is actively being built; the production cutover and full consumer
-					conformance checks are not complete.
+				<p class="release-note">
+					<span class="release-dot" aria-hidden="true"></span>
+					AuthForest is in development and is not ready for production use.
 				</p>
 			</div>
 
-			<Card className="protocol-card">
-				<div class="protocol-card-header">
-					<span class="protocol-indicator" aria-hidden="true"></span>
-					<p>Protocol endpoint</p>
-					<Badge variant="success">Available locally</Badge>
-				</div>
-				<h2>OpenID Connect discovery</h2>
-				<p class="protocol-description">
-					Inspect the provider metadata served by this AuthForest instance.
-				</p>
-				<a class="endpoint" href="/.well-known/openid-configuration">
-					<code>/.well-known/openid-configuration</code>
-					<ArrowUpRight size={16} aria-hidden="true" />
-				</a>
-				<div class="protocol-card-footer">
-					<span>OAuth 2.0</span>
-					<span>OpenID Connect</span>
-					<span>PKCE S256</span>
-				</div>
-			</Card>
+			<aside class="hero-aside" aria-label="AuthForest principles">
+				<p class="aside-heading">A thoughtful approach to identity</p>
+				<ul>
+					<li>
+						<span>01</span>
+						<p>Clear and respectful sign-in for the people who use your product.</p>
+					</li>
+					<li>
+						<span>02</span>
+						<p>Practical security that supports the way your team works.</p>
+					</li>
+					<li>
+						<span>03</span>
+						<p>Room to adapt without being locked into one path.</p>
+					</li>
+				</ul>
+			</aside>
 		</section>
 
-		<section class="platform-section" id="platform" aria-labelledby="platform-title">
+		<section class="principles" id="principles" aria-labelledby="principles-title">
 			<div class="section-intro">
-				<p class="section-kicker">Built around control</p>
-				<h2 id="platform-title">An identity platform should show its work.</h2>
+				<p class="eyebrow">What matters to us</p>
+				<h2 id="principles-title">Identity should make things simpler.</h2>
 				<p>
-					AuthForest is being shaped for teams that need protocol compatibility today and a clear
-					path to inspect, validate, and move their identity infrastructure tomorrow.
+					The best identity experience works quietly in the background: people feel confident, and
+					teams stay in control.
 				</p>
 			</div>
 
-			<Card className="foundation-card">
-				<div class="foundation-copy">
-					<p class="section-kicker">Current v2 foundation</p>
-					<h3>Real protocol work. Honest readiness.</h3>
-					<p>
-						Discovery, authorization-code and PKCE flows, token exchange, refresh, UserInfo,
-						revocation, and RP-initiated logout are implemented locally. Full contract testing,
-						consumer validation, and production controls remain release gates.
-					</p>
-				</div>
-				<a href="/.well-known/openid-configuration" aria-label="Inspect OpenID Connect discovery metadata">
-					<ArrowUpRight size={18} aria-hidden="true" />
-				</a>
-			</Card>
+			<div class="principle-list">
+				<article>
+					<UsersRound size={22} strokeWidth={1.7} aria-hidden="true" />
+					<h3>People come first</h3>
+					<p>Make each sign-in clear, familiar, and easy to understand.</p>
+				</article>
+				<article>
+					<ShieldCheck size={22} strokeWidth={1.7} aria-hidden="true" />
+					<h3>Trust is built in</h3>
+					<p>Put thoughtful safeguards behind a straightforward experience.</p>
+				</article>
+				<article>
+					<Compass size={22} strokeWidth={1.7} aria-hidden="true" />
+					<h3>Keep your options</h3>
+					<p>Build for change, with a path to move your identity forward.</p>
+				</article>
+			</div>
 		</section>
 
-		<section class="roadmap-section" id="roadmap" aria-labelledby="roadmap-title">
-			<div class="section-intro">
-				<p class="section-kicker">Where we’re going</p>
-				<h2 id="roadmap-title">More than a login widget.</h2>
-				<p>
-					The product differentiators are planned after the provider, security, and migration
-					foundations are proven.
-				</p>
+		<section class="getting-started" id="how-it-works" aria-labelledby="getting-started-title">
+			<div>
+				<p class="eyebrow">A good place to begin</p>
+				<h2 id="getting-started-title">See what AuthForest can do today.</h2>
 			</div>
-			<div class="capability-grid">
-				{#each capabilities as capability (capability.title)}
-					<CapabilityCard {...capability} />
-				{/each}
+			<div class="getting-started-copy">
+				<p>
+					AuthForest is being built in the open. The documentation explains what is available in
+					the development preview and what is still on the way.
+				</p>
+				<a class="text-link" href="/docs">
+					Explore the documentation
+					<ArrowRight size={16} aria-hidden="true" />
+				</a>
 			</div>
 		</section>
 	</main>

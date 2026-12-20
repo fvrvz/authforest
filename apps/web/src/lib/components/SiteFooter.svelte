@@ -1,6 +1,9 @@
 <footer class="site-footer">
-	<p>AuthForest v2 is under active development. Production readiness and consumer conformance are still being verified.</p>
-	<a href="/.well-known/openid-configuration">OpenID Connect discovery</a>
+	<p>AuthForest is in development. It is not ready for production use.</p>
+	<nav aria-label="Footer navigation">
+		<a href="/docs">Documentation</a>
+		<a href="https://github.com/fvrvz/authforest">GitHub</a>
+	</nav>
 </footer>
 
 <style>
@@ -9,11 +12,11 @@
 		max-inline-size: 76rem;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: 1.5rem;
 		margin-inline: auto;
-		padding: 1.75rem clamp(1rem, 4vw, 2rem) 2.5rem;
+		padding: 1.75rem clamp(1.25rem, 5vw, 3rem) 2.5rem;
 		color: var(--ns-muted);
-		font-size: 0.78rem;
+		font-size: 0.8rem;
 		line-height: 1.5;
 	}
 
@@ -22,8 +25,16 @@
 		margin: 0;
 	}
 
+	.site-footer nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+	}
+
 	.site-footer a {
-		flex: 0 0 auto;
+		min-block-size: 2.75rem;
+		display: inline-flex;
+		align-items: center;
 		color: var(--ns-primary);
 		font-weight: 650;
 		text-decoration-thickness: 1px;

@@ -23,6 +23,10 @@
 
 <style>
 	.theme-toggle {
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
+		min-inline-size: 2.75rem;
+		min-block-size: 2.75rem;
 		flex: 0 0 auto;
 	}
 </style>
