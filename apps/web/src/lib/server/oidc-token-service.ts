@@ -14,10 +14,9 @@ import {
   type NewRefreshToken,
 } from "#server/refresh-token-state";
 import { authenticateOAuthClient } from "#server/oidc-client-auth";
+import { parseRegisteredUris } from "#server/oidc-client-config";
 import { isSafeRedirectUri } from "#server/oidc-authorize";
 import { readTokenRequestForm, type TokenRequestFields } from "#server/oidc-token";
-import { RedirectUrisSchema } from "#schemas/oauth.schema";
-import * as v from "valibot";
 
 const noStoreHeaders = {
   "cache-control": "no-store",
@@ -36,20 +35,6 @@ function tokenError(
     headers.set("www-authenticate", 'Basic realm="oauth2/token"');
   }
   return json({ error: code, error_description: description }, { status, headers });
-}
-
-function getRegisteredRedirectUris(value: string): string[] | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(value);
-  } catch {
-    return null;
-  }
-  const result = v.safeParse(RedirectUrisSchema, parsed);
-  if (!result.success || result.output.some((uri) => !isSafeRedirectUri(uri))) {
-    return null;
-  }
-  return result.output;
 }
 
 function getTokenLifetimeSeconds(minutes: number): number | null {
@@ -175,7 +160,7 @@ async function handleAuthorizationCodeGrant(
     );
   }
 
-  const registeredRedirectUris = getRegisteredRedirectUris(client.redirectUrisJson);
+  const registeredRedirectUris = parseRegisteredUris(client.redirectUrisJson);
   if (!registeredRedirectUris) {
     return tokenError("server_error", 500, "OAuth client configuration is invalid.");
   }

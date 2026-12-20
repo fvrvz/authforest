@@ -11,6 +11,7 @@ describe("OpenID Provider metadata", () => {
       token_endpoint: "https://identity.example.test/oauth2/token",
       userinfo_endpoint: "https://identity.example.test/oauth2/userinfo",
       revocation_endpoint: "https://identity.example.test/oauth2/revoke",
+      end_session_endpoint: "https://identity.example.test/oauth2/logout",
       jwks_uri: "https://identity.example.test/.well-known/jwks.json",
       response_types_supported: ["code"],
       grant_types_supported: ["authorization_code", "refresh_token"],
@@ -20,7 +21,6 @@ describe("OpenID Provider metadata", () => {
       code_challenge_methods_supported: ["S256"],
       scopes_supported: ["openid", "profile", "email", "offline_access"],
     });
-    expect(metadata).not.toHaveProperty("end_session_endpoint");
   });
 
   it("removes trailing slashes before composing endpoint URLs", () => {

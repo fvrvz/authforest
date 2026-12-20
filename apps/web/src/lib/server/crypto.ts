@@ -1,6 +1,7 @@
 import { compare as compareBcrypt, getRounds as getBcryptRounds, truncates } from "bcryptjs";
 import {
   SignJWT,
+  decodeJwt,
   errors as joseErrors,
   exportJWK,
   generateKeyPair,
@@ -29,6 +30,13 @@ export class InvalidOidcAccessTokenError extends Error {
   constructor() {
     super("Invalid or expired OIDC access token");
     this.name = "InvalidOidcAccessTokenError";
+  }
+}
+
+export class InvalidOidcIdTokenHintError extends Error {
+  constructor() {
+    super("Invalid OIDC ID-token hint");
+    this.name = "InvalidOidcIdTokenHintError";
   }
 }
 
@@ -61,6 +69,10 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
     diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
   }
   return diff === 0;
+}
+
+export function constantTimeEqualStrings(a: string, b: string): boolean {
+  return constantTimeEqual(new TextEncoder().encode(a), new TextEncoder().encode(b));
 }
 
 async function derivePbkdf2(
@@ -311,6 +323,79 @@ export async function verifyOidcAccessToken(
   }
 
   return payload;
+}
+
+export async function verifyOidcIdTokenHint(
+  token: string,
+  expectedIssuer: string,
+): Promise<{ readonly subject: string; readonly clientId: string; readonly expired: boolean }> {
+  assertValidIssuer(expectedIssuer);
+  if (token.length > 8_192) {
+    throw new InvalidOidcIdTokenHintError();
+  }
+
+  let unverifiedPayload: JWTPayload;
+  try {
+    unverifiedPayload = decodeJwt(token);
+  } catch (error) {
+    if (error instanceof joseErrors.JOSEError) {
+      throw new InvalidOidcIdTokenHintError();
+    }
+    throw error;
+  }
+
+  const expiresAt = unverifiedPayload.exp;
+  if (
+    typeof expiresAt !== "number" ||
+    !Number.isFinite(expiresAt) ||
+    !Number.isFinite(expiresAt * 1000) ||
+    Math.abs(expiresAt * 1000) > 8.64e15
+  ) {
+    throw new InvalidOidcIdTokenHintError();
+  }
+  const verificationTime = Math.min(Date.now(), expiresAt * 1000 - 1_000);
+  const { publicJwk } = await getSigningKeyMaterial();
+  const key = await importJWK(publicJwk, "RS256");
+  let payload: JWTPayload;
+  try {
+    ({ payload } = await jwtVerify(token, key, {
+      algorithms: ["RS256"],
+      issuer: expectedIssuer,
+      currentDate: new Date(verificationTime),
+      requiredClaims: ["aud", "exp", "iat", "jti", "sub", "token_use"],
+    }));
+  } catch (error) {
+    if (error instanceof joseErrors.JOSEError) {
+      throw new InvalidOidcIdTokenHintError();
+    }
+    throw error;
+  }
+
+  const audiences =
+    typeof payload.aud === "string" ? [payload.aud] : Array.isArray(payload.aud) ? payload.aud : [];
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (
+    audiences.length !== 1 ||
+    typeof audiences[0] !== "string" ||
+    audiences[0].trim().length === 0 ||
+    typeof payload.sub !== "string" ||
+    payload.sub.trim().length === 0 ||
+    typeof payload.jti !== "string" ||
+    payload.jti.length === 0 ||
+    payload.token_use !== "id" ||
+    typeof payload.iat !== "number" ||
+    payload.iat > nowSeconds + 60 ||
+    expiresAt <= payload.iat ||
+    expiresAt - payload.iat > 24 * 60 * 60
+  ) {
+    throw new InvalidOidcIdTokenHintError();
+  }
+
+  return {
+    subject: payload.sub,
+    clientId: audiences[0],
+    expired: expiresAt <= nowSeconds,
+  };
 }
 
 export async function signHs256Jwt(

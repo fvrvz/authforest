@@ -55,6 +55,7 @@ export const oauthClients = sqliteTable("oauth_clients", {
     .notNull()
     .default("confidential"),
   redirectUrisJson: text("redirect_uris_json").notNull().default("[]"),
+  postLogoutRedirectUrisJson: text("post_logout_redirect_uris_json").notNull().default("[]"),
   scopes: text("scopes").notNull().default("openid profile email"),
   grantTypes: text("grant_types").notNull().default("authorization_code"),
   accessTokenExpiryMinutes: integer("access_token_expiry_minutes").notNull().default(15),

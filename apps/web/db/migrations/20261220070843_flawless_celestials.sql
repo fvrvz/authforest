@@ -1,0 +1,1 @@
+ALTER TABLE `oauth_clients` ADD `post_logout_redirect_uris_json` text DEFAULT '[]' NOT NULL;

@@ -13,11 +13,13 @@ vi.mock("./kv-stores", () => ({
 }));
 import {
   hashPassword,
+  getSigningKeyMaterial,
   needsPasswordRehash,
   signHs256Jwt,
   signRs256Jwt,
   verifyHs256Jwt,
   verifyOidcAccessToken,
+  verifyOidcIdTokenHint,
   verifyPassword,
   verifyPkceS256,
 } from "#server/crypto";
@@ -110,6 +112,46 @@ describe("bearer token validation", () => {
     await expect(verifyOidcAccessToken(idToken, issuer)).rejects.toThrow(
       "Invalid or expired OIDC access token",
     );
+  });
+
+  describe("OIDC ID-token hint validation", () => {
+    it("verifies the issuer, ID-token purpose, audience, and an expired hint", async () => {
+      const issuer = "https://identity.example.test";
+      const now = Math.floor(Date.now() / 1000);
+      const { kid, privateKey } = await getSigningKeyMaterial();
+      const expiredHint = await new SignJWT({ sub: "user-1", token_use: "id" })
+        .setProtectedHeader({ alg: "RS256", kid, typ: "JWT" })
+        .setIssuer(issuer)
+        .setAudience("client-1")
+        .setJti("id-token-1")
+        .setIssuedAt(now - 120)
+        .setExpirationTime(now - 60)
+        .sign(privateKey);
+
+      await expect(verifyOidcIdTokenHint(expiredHint, issuer)).resolves.toEqual({
+        subject: "user-1",
+        clientId: "client-1",
+        expired: true,
+      });
+      await expect(
+        verifyOidcIdTokenHint(expiredHint, "https://wrong-issuer.example.test"),
+      ).rejects.toThrow("Invalid OIDC ID-token hint");
+    });
+
+    it("rejects a signed access token as an ID-token hint", async () => {
+      const issuer = "https://identity.example.test";
+      const accessToken = await signRs256Jwt(
+        { sub: "user-1", client_id: "client-1", scope: "openid" },
+        60,
+        issuer,
+        "client-1",
+        "access",
+      );
+
+      await expect(verifyOidcIdTokenHint(accessToken, issuer)).rejects.toThrow(
+        "Invalid OIDC ID-token hint",
+      );
+    });
   });
 
   it("signs and verifies access-only management tokens for the configured issuer", async () => {
