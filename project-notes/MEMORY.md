@@ -22,6 +22,8 @@
 - `sveltekit-superforms` v3 is required for this SvelteKit 3 runtime; v2 imports the removed `$app/stores` API. Keep `@sveltejs/kit` excluded from both Vite dependency optimization and SSR optimization so action failures use the same Kit class at runtime.
 - Login throttling uses atomic D1 fixed-window counters keyed by HMAC hashes; do not log raw account identifiers or client addresses. Rate limits beyond login and production workload validation are still required.
 - Generate and apply local D1 migrations with `vp -C apps/web exec void db generate` and `vp -C apps/web exec void db migrate`; never use a remote flag without explicit approval.
+- The initial public UI includes a branded homepage and refreshed OIDC authorize/login/consent screen. Use `@nostyle/svelte` components plus one shared theme/dialog/toast service set per layout; `@nostyle/svelte@0.1.1` has a broken root barrel importing missing `dist/timing.js`, so use direct component imports and the existing Vite alias to `dist/components` until upstream fixes it. Its dependency already provides `@nostyle/core`.
+- Apply an explicit saved theme before styles load via `apps/web/static/theme-init.js` to avoid a theme flash; keep `a:not(.btn)` inheritance scoped so NoStyle button text colors retain sufficient contrast.
 
 ## Compatibility and Migration Invariants
 

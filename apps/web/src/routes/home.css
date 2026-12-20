@@ -1,0 +1,265 @@
+.home {
+	min-block-size: 100dvh;
+}
+
+.hero,
+.platform-section,
+.roadmap-section {
+	max-inline-size: 76rem;
+	margin-inline: auto;
+	padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+.hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1.1fr) minmax(18rem, 0.75fr);
+	align-items: center;
+	gap: clamp(2.5rem, 7vw, 6rem);
+	padding-block: clamp(4rem, 10vw, 7rem);
+}
+
+.hero-copy h1 {
+	max-inline-size: 11ch;
+	margin: 1.35rem 0 1rem;
+	font-size: clamp(3rem, 7.5vw, 6.2rem);
+	font-weight: 680;
+	letter-spacing: -0.075em;
+	line-height: 0.98;
+}
+
+.hero-copy h1 em {
+	color: var(--ns-primary);
+	font-family: Georgia, "Times New Roman", serif;
+	font-weight: 500;
+}
+
+.hero-copy > p:not(.preview-note) {
+	max-inline-size: 38rem;
+	margin: 0;
+	color: var(--ns-muted);
+	font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+	line-height: 1.65;
+}
+
+.hero-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1rem 1.4rem;
+	margin-block-start: 1.8rem;
+}
+
+.hero-actions .btn {
+	min-block-size: 3rem;
+	gap: 0.75rem;
+	padding-inline: 1.1rem;
+	font-size: 0.9rem;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.text-link {
+	color: var(--ns-text);
+	font-size: 0.88rem;
+	font-weight: 650;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.25em;
+}
+
+.preview-note {
+	max-inline-size: 38rem;
+	margin: 1.5rem 0 0;
+	color: var(--ns-muted);
+	font-size: 0.78rem;
+	line-height: 1.55;
+}
+
+.protocol-card {
+	position: relative;
+	display: grid;
+	gap: 1rem;
+	padding: clamp(1.2rem, 3vw, 1.7rem);
+	border-color: #d0dfd2;
+	box-shadow: var(--ns-shadow-md);
+}
+
+.protocol-card-header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+
+.protocol-card-header p {
+	flex: 1 1 auto;
+	margin: 0;
+	color: var(--ns-muted);
+	font-size: 0.78rem;
+	font-weight: 650;
+}
+
+.protocol-indicator {
+	inline-size: 0.55rem;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: var(--ns-success);
+	box-shadow: 0 0 0 0.25rem var(--ns-success-soft);
+}
+
+.protocol-card h2 {
+	margin: 0.5rem 0 0;
+	font-size: 1.35rem;
+	letter-spacing: -0.04em;
+}
+
+.protocol-description {
+	margin: -0.55rem 0 0;
+	color: var(--ns-muted);
+	font-size: 0.86rem;
+	line-height: 1.55;
+}
+
+.endpoint {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.85rem;
+	border: 1px solid var(--ns-border);
+	border-radius: var(--ns-radius-md);
+	background: var(--ns-bg);
+	color: var(--ns-primary);
+	font-size: 0.76rem;
+	font-weight: 650;
+	text-decoration: none;
+}
+
+.endpoint code {
+	overflow-wrap: anywhere;
+	font-family: var(--ns-font-mono);
+}
+
+.protocol-card-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	padding-block-start: 0.35rem;
+}
+
+.protocol-card-footer span {
+	padding: 0.35rem 0.55rem;
+	border-radius: var(--ns-radius-pill);
+	background: var(--ns-primary-soft);
+	color: var(--ns-primary);
+	font-size: 0.7rem;
+	font-weight: 700;
+}
+
+.platform-section,
+.roadmap-section {
+	padding-block: clamp(3rem, 7vw, 5.5rem);
+}
+
+.platform-section {
+	border-block-start: 1px solid var(--ns-border);
+}
+
+.section-intro {
+	max-inline-size: 43rem;
+	margin-block-end: 2rem;
+}
+
+.section-kicker {
+	margin: 0 0 0.7rem;
+	color: var(--ns-primary);
+	font-size: 0.74rem;
+	font-weight: 750;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.section-intro h2 {
+	max-inline-size: 18ch;
+	margin: 0;
+	font-size: clamp(2rem, 4vw, 3.25rem);
+	letter-spacing: -0.06em;
+	line-height: 1.08;
+}
+
+.section-intro > p:last-child {
+	max-inline-size: 42rem;
+	margin: 1rem 0 0;
+	color: var(--ns-muted);
+	font-size: 0.98rem;
+	line-height: 1.7;
+}
+
+.foundation-card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 2rem;
+	padding: clamp(1.3rem, 3vw, 2rem);
+	border-inline-start: 0.25rem solid var(--ns-primary);
+}
+
+.foundation-copy {
+	max-inline-size: 54rem;
+}
+
+.foundation-copy h3 {
+	margin: 0;
+	font-size: 1.2rem;
+	letter-spacing: -0.03em;
+}
+
+.foundation-copy > p:last-child {
+	margin: 0.65rem 0 0;
+	color: var(--ns-muted);
+	font-size: 0.88rem;
+	line-height: 1.65;
+}
+
+.foundation-card > a {
+	display: grid;
+	inline-size: 2.6rem;
+	aspect-ratio: 1;
+	flex: 0 0 auto;
+	place-items: center;
+	border: 1px solid var(--ns-border);
+	border-radius: 50%;
+	color: var(--ns-primary);
+	font-size: 1.15rem;
+	text-decoration: none;
+}
+
+.roadmap-section {
+	border-block-start: 1px solid var(--ns-border);
+}
+
+.capability-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+	gap: 1rem;
+}
+
+@media (max-width: 52rem) {
+	.hero {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2.5rem;
+	}
+
+	.protocol-card {
+		max-inline-size: 36rem;
+	}
+}
+
+@media (max-width: 36rem) {
+	.foundation-card {
+		align-items: flex-start;
+	}
+
+	.foundation-card > a {
+		inline-size: 2.2rem;
+	}
+}

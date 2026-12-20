@@ -14,7 +14,7 @@ The product direction is to help SaaS teams understand why an authentication flo
 
 ## Current status
 
-The migration now includes OIDC discovery/JWKS, authorization and token flows, refresh rotation, UserInfo, revocation, and RP-initiated logout. Four local Worker-runtime integration tests cover discovery, D1 migrations, unknown-token revocation, and logout confirmation. Full OIDC contract and consumer validation, v1 API coverage, password reset, the admin UI, data import/cutover, and production operations remain incomplete. See [the migration plan](./project-notes/AUTHFOREST_V2_PLAN.md), [compatibility contracts](./project-notes/COMPATIBILITY_CONTRACTS.md), and [project memory](./project-notes/MEMORY.md).
+The migration now includes OIDC discovery/JWKS, authorization and token flows, refresh rotation, UserInfo, revocation, and RP-initiated logout. The web UI has a branded product homepage and refreshed OIDC authorization/login/consent screen, with shared NoStyle theme, dialog, and toast services. Four local Worker-runtime integration tests cover discovery, D1 migrations, unknown-token revocation, and logout confirmation. Full OIDC contract and consumer validation, v1 API coverage, standalone login/register/reset/callback flows, guarded admin screens, data import/cutover, and production operations remain incomplete. See [the migration plan](./project-notes/AUTHFOREST_V2_PLAN.md), [compatibility contracts](./project-notes/COMPATIBILITY_CONTRACTS.md), and [project memory](./project-notes/MEMORY.md).
 
 Use the globally available `vp` CLI for project tasks:
 

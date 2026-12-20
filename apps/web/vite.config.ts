@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import adapter from "@sveltejs/adapter-cloudflare";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite-plus";
@@ -13,6 +14,15 @@ export default defineConfig({
   },
   optimizeDeps: {
     exclude: ["@sveltejs/kit"],
+  },
+  resolve: {
+    alias: [
+      {
+        // The v0.1.1 barrel imports DataTable, whose published timing.js file is missing.
+        find: /^@nostyle\/svelte\/components\/(.+)$/,
+        replacement: `${fileURLToPath(new URL("../../node_modules/@nostyle/svelte/dist/components", import.meta.url))}/$1`,
+      },
+    ],
   },
   ssr: {
     optimizeDeps: {

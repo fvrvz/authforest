@@ -2,7 +2,15 @@
   "extends": ["$app/tsconfig", "./.void/tsconfig.json"],
   "compilerOptions": {
     "strict": true,
-    "types": ["$app/types", "void/env"]
+    "types": ["$app/types", "void/env"],
+    "paths": {
+      "void/db": ["./.void/db.d.ts"],
+      "@schema": ["./db/schema.ts"],
+      "@schema/*": ["./db/schema/*"],
+      "@nostyle/svelte/components/*.svelte": [
+        "../../node_modules/@nostyle/svelte/dist/components/*.svelte"
+      ]
+    }
   },
   "include": [
     "src",
