@@ -14,3 +14,5 @@ vp -C apps/web build
 The Worker test command builds the app and runs its local Cloudflare runtime integration suite with local D1 migrations. These tests are separate from the normal unit suite and do not validate production bindings or the full OIDC contract.
 
 Void generates the Cloudflare config/types used by the app. Follow the [Void SvelteKit integration guide](https://void.cloud/integrations/frameworks/sveltekit) when changing adapter or platform configuration.
+
+Keep `@sveltejs/kit` declared in this workspace's `package.json`: Void detects the framework from the app-root manifest, even when dependencies are hoisted or centrally managed at the monorepo root.

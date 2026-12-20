@@ -23,5 +23,8 @@
     "test:worker": "vp build && vp test --config vite.worker-test.config.ts",
     "lint": "vp lint",
     "format": "vp fmt"
+  },
+  "devDependencies": {
+    "@sveltejs/kit": "^3.2.0"
   }
 }

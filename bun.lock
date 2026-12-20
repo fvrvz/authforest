@@ -29,6 +29,9 @@
     "apps/web": {
       "name": "web",
       "version": "2.0.0",
+      "devDependencies": {
+        "@sveltejs/kit": "^3.2.0",
+      },
     },
   },
   "overrides": {

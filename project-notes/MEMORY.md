@@ -7,6 +7,7 @@
 - Use the globally available `vp` CLI for development, checks, builds, linting, formatting, and hooks. Keep framework-specific Vite plugins in `apps/web`.
 - Position AuthForest around explainable authentication decisions, verifiable OIDC integrations, and portable identity migration—not generic feature parity. Deliver these after the P0 provider, security, and cutover gates, proving first with CliCure and BillEase.
 - Follow Void's SvelteKit guide: `voidPlugin()`, Cloudflare adapter config and platform proxy pointed at `.void-wrangler.jsonc`, and generated Void/SvelteKit types.
+- Keep `@sveltejs/kit` declared in `apps/web/package.json`: Void's framework detector reads the Vite app-root manifest, not only the monorepo root manifest. If the framework dependency is only at the root, Void can misclassify the app and dev routes may return 404.
 - Use Valibot schemas with `sveltekit-superforms`' Valibot adapter. Keep UI field names independent from legacy wire names where compatibility requires mapping.
 - TypeScript 6 with bundler resolution needs explicit `.ts` suffixes in package-import targets for TS modules (for example `#server/*` → `./src/lib/server/*.ts`); retain broad `#lib/*` mapping for assets.
 - Void reads local environment values from the root `.env`; secret schema keys must not have credential defaults. Default-admin bootstrap is disabled unless explicit username, email, and password are configured.
