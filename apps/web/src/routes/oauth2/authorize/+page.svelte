@@ -107,6 +107,13 @@
 
 		<ScopeRequest scopes={data.scopes} />
 
+		{#if !data.passwordLoginEnabled && !data.passkeyLoginEnabled}
+			<Alert variant="danger">
+				No sign-in method is currently available for this application in this organization.
+				Contact the organization administrator.
+			</Alert>
+		{/if}
+
 		<form method="POST" action={actionUrl()} use:enhance aria-labelledby="auth-title">
 			{#if $message}
 				<Alert variant="danger">{$message}</Alert>

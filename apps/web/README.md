@@ -29,7 +29,10 @@ revokes refresh tokens for that organization's applications but preserves the
 global account and other memberships. Deleting an OAuth client revokes its
 refresh tokens; already-issued access tokens remain valid until they expire.
 Only platform administrators can edit global profile data or manage existing
-passkeys.
+passkeys. Organization authentication policies can restrict password/passkey
+sign-in and require verified email. They do not alter per-client access- or
+refresh-token lifetimes. Tenant-wide session lifetime and MFA are not configurable
+until their enforcement flows exist.
 
 ## Multi-tenant rollout
 

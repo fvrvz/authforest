@@ -5,7 +5,13 @@ import * as v from "valibot";
 import { message, superValidate } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters";
 import { db } from "void/db";
-import { oauthClients, organizationClients, organizations, users } from "@schema";
+import {
+  oauthClients,
+  organizationAuthPolicies,
+  organizationClients,
+  organizations,
+  users,
+} from "@schema";
 import { AuthorizeQuerySchema, RedirectUrisSchema } from "#schemas/oauth.schema";
 import { AuthorizeLoginSchema } from "#schemas/auth.schema";
 import { AuthorizePasskeyVerifySchema } from "#schemas/passkey.schema";
@@ -55,6 +61,7 @@ interface AuthorizationContext {
   readonly codeChallengeMethod?: string;
   readonly passwordLoginEnabled: boolean;
   readonly passkeyLoginEnabled: boolean;
+  readonly requireVerifiedEmail: boolean;
 }
 
 function oauthErrorRedirect(
@@ -103,16 +110,23 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     .select({
       client: oauthClients,
       organizationId: organizationClients.organizationId,
+      policy: organizationAuthPolicies,
     })
     .from(oauthClients)
     .innerJoin(organizationClients, eq(organizationClients.clientId, oauthClients.clientId))
     .innerJoin(organizations, eq(organizations.id, organizationClients.organizationId))
+    .leftJoin(
+      organizationAuthPolicies,
+      eq(organizationAuthPolicies.organizationId, organizationClients.organizationId),
+    )
     .where(and(eq(oauthClients.clientId, clientIdParam.value), eq(organizations.status, "active")))
     .get();
   if (!clientRecord) {
     error(400, "Unknown client_id");
   }
-  const { client, organizationId } = clientRecord;
+  const { client, organizationId, policy } = clientRecord;
+  if (!policy) error(500, "Organization authentication policy is not configured");
+  if (policy.requireMfa) error(503, "This organization requires an unavailable MFA method");
 
   const redirectUri = redirectUriParam.value;
   const registeredRedirectUris = safeStoredRedirectUris(client.redirectUrisJson);
@@ -218,8 +232,9 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     nonce: request.nonce,
     codeChallenge: request.codeChallenge,
     codeChallengeMethod: request.codeChallengeMethod,
-    passwordLoginEnabled: client.passwordLoginEnabled,
-    passkeyLoginEnabled: client.passkeyLoginEnabled,
+    passwordLoginEnabled: client.passwordLoginEnabled && policy.passwordAllowed,
+    passkeyLoginEnabled: client.passkeyLoginEnabled && policy.passkeyAllowed,
+    requireVerifiedEmail: policy.requireVerifiedEmail,
   };
 }
 
@@ -335,6 +350,12 @@ const authorizeActions = {
         status: 403,
       });
     }
+    if (authorization.requireVerifiedEmail && !user.emailVerified) {
+      form.data.password = "";
+      return message(form, "Verify your email address before signing in to this organization.", {
+        status: 403,
+      });
+    }
 
     if (needsPasswordRehash(user.passwordHash)) {
       const upgradedHash = await hashPassword(form.data.password);
@@ -413,6 +434,12 @@ const authorizeActions = {
     if (!(await getActiveOrganizationMembership(user.id, authorization.organizationId))) {
       form.data.credential = "";
       return message(form, "Your account does not have access to this organization.", {
+        status: 403,
+      });
+    }
+    if (authorization.requireVerifiedEmail && !user.emailVerified) {
+      form.data.credential = "";
+      return message(form, "Verify your email address before signing in to this organization.", {
         status: 403,
       });
     }

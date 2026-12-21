@@ -132,6 +132,31 @@ describe("OIDC Worker contract", () => {
     const options = await fetchWorker(formRequest(path, { _action: "passkeyOptions" }));
     expect(options.status).toBe(200);
     expect(options.headers.get("set-cookie")).toContain("af_passkey_login=");
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE oauth_clients SET password_login_enabled = 1, passkey_login_enabled = 1 WHERE client_id = ?",
+      ).bind(clientId),
+      env.DB.prepare(
+        "UPDATE organization_auth_policies SET password_allowed = 0, passkey_allowed = 1 WHERE organization_id = 'default-authforest'",
+      ),
+    ]);
+    expect(
+      (await fetchWorker(formRequest(path, { username: "test", password: "test" }))).status,
+    ).toBe(403);
+    const passkeyAllowedByPolicy = await fetchWorker(
+      formRequest(path, { _action: "passkeyOptions" }),
+    );
+    expect(passkeyAllowedByPolicy.status).toBe(200);
+    await env.DB.prepare(
+      "UPDATE organization_auth_policies SET passkey_allowed = 0 WHERE organization_id = 'default-authforest'",
+    ).run();
+    const passkeyDeniedByPolicy = await fetchWorker(
+      formRequest(path, { _action: "passkeyOptions" }),
+    );
+    expect(passkeyDeniedByPolicy.status).toBe(403);
+    await env.DB.prepare(
+      "UPDATE organization_auth_policies SET password_allowed = 1, passkey_allowed = 1 WHERE organization_id = 'default-authforest'",
+    ).run();
     const admin = await fetchWorker(new Request(`${issuer}/admin/clients`, { redirect: "manual" }));
     expect(admin.status).toBe(303);
     expect(admin.headers.get("location")).toBe("/admin/login");
@@ -411,6 +436,38 @@ describe("OIDC Worker contract", () => {
     expect(cookie).toContain("af_session=");
     expect(cookie).toContain("af_organization=authforest");
     if (!cookie) throw new Error("Missing admin session cookie");
+
+    const policyPage = await fetchWorker(
+      new Request(`${issuer}/admin/authentication-policy`, { headers: { cookie } }),
+    );
+    expect(policyPage.status).toBe(200);
+    expect(await policyPage.text()).toContain("Multi-factor authentication is not configurable");
+    const savePolicy = formRequest("/admin/authentication-policy?/save", {
+      passwordAllowed: "on",
+      passkeyAllowed: "on",
+      requireVerifiedEmail: "on",
+    });
+    savePolicy.headers.set("cookie", cookie);
+    savePolicy.headers.set("accept", "text/html");
+    expect((await fetchWorker(savePolicy)).status).toBe(200);
+    const savedPolicy = await env.DB.prepare(
+      `SELECT password_allowed, passkey_allowed, require_verified_email
+       FROM organization_auth_policies WHERE organization_id = 'default-authforest'`,
+    ).first<{
+      password_allowed: number;
+      passkey_allowed: number;
+      require_verified_email: number;
+    }>();
+    expect(savedPolicy).toEqual({
+      password_allowed: 1,
+      passkey_allowed: 1,
+      require_verified_email: 1,
+    });
+    const invalidPolicy = formRequest("/admin/authentication-policy?/save", {});
+    invalidPolicy.headers.set("cookie", cookie);
+    invalidPolicy.headers.set("accept", "text/html");
+    expect((await fetchWorker(invalidPolicy)).status).toBe(400);
+
     const crossOrigin = formRequest("/admin/clients?/create", {});
     crossOrigin.headers.set("cookie", cookie);
     crossOrigin.headers.set("origin", "https://other.example.test");
@@ -451,6 +508,47 @@ describe("OIDC Worker contract", () => {
       .bind(clientId)
       .first<{ organization_id: string }>();
     expect(clientOrganization?.organization_id).toBe("default-authforest");
+
+    const policyRedirectUri = "http://localhost:5174/api/auth/callback/authforest";
+    const policyAuthorizationUrl = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      state: "policy-test",
+      scope: "openid profile email",
+      redirect_uri: policyRedirectUri,
+      nonce: "policy-nonce",
+      code_challenge_method: "S256",
+      code_challenge: "c".repeat(43),
+    });
+    const policyAuthorizationPath = `/oauth2/authorize?${policyAuthorizationUrl}`;
+    const unverifiedSignIn = formRequest(policyAuthorizationPath, {
+      username,
+      password,
+      consent: "true",
+    });
+    unverifiedSignIn.headers.set("cf-connecting-ip", "198.51.100.42");
+    unverifiedSignIn.headers.set("accept", "text/html");
+    expect((await fetchWorker(unverifiedSignIn)).status).toBe(403);
+    await env.DB.prepare("UPDATE users SET email_verified = 1 WHERE id = ?").bind(userId).run();
+    const verifiedSignIn = formRequest(policyAuthorizationPath, {
+      username,
+      password,
+      consent: "true",
+    });
+    verifiedSignIn.headers.set("cf-connecting-ip", "203.0.113.42");
+    verifiedSignIn.headers.set("accept", "text/html");
+    const verifiedAuthorization = await fetchWorker(verifiedSignIn);
+    expect(verifiedAuthorization.status).toBe(303);
+    expect(verifiedAuthorization.headers.get("location")).toContain(policyRedirectUri);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET email_verified = 0 WHERE id = ?").bind(userId),
+      env.DB.prepare(
+        `UPDATE organization_auth_policies
+         SET password_allowed = 1, passkey_allowed = 1, require_verified_email = 0
+         WHERE organization_id = 'default-authforest'`,
+      ),
+    ]);
+
     const deleteRequest = formRequest("/admin/clients?/delete", {
       clientId,
       confirmation: clientId,
