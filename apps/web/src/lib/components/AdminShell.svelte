@@ -33,7 +33,7 @@
 		<div class="header-inner">
 			<BrandLockup />
 			<div class="organization-context">
-				<span class="context-label">Organization</span>
+				<span class="context-label">IDP organization</span>
 				<strong>{organizationName}</strong>
 			</div>
 			<div class="header-actions">
@@ -50,7 +50,7 @@
 				</Button>
 				<ThemeToggle />
 				<form method="POST" action="/admin/logout">
-					<Tooltip content="End your AuthForest session">
+					<Tooltip content="End your AuthForest session" position="left">
 						<Button variant="ghost" class="btn-icon sign-out" aria-label="Sign out" type="submit">
 							<LogOut size={18} aria-hidden="true" />
 						</Button>
@@ -114,6 +114,13 @@
 		font-weight: 700;
 		letter-spacing: 0.09em;
 		text-transform: uppercase;
+	}
+
+	:global(.admin-header .ns-floating-tooltip) {
+		z-index: 100;
+		max-inline-size: min(12rem, calc(100vw - 1rem));
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 
 	.header-actions {

@@ -9,7 +9,7 @@
 	let isDark = $derived($themeState.resolvedMode === 'dark');
 </script>
 
-<Tooltip content={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
+<Tooltip content={isDark ? 'Switch to light theme' : 'Switch to dark theme'} position="left">
 	<Button
 		variant="ghost"
 		class="btn-icon theme-toggle"

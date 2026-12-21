@@ -5,6 +5,8 @@
 		Building2,
 		LayoutDashboard,
 		ShieldCheck,
+		Shield,
+		UserRound,
 		UsersRound
 	} from 'lucide-svelte';
 	let {
@@ -18,7 +20,9 @@
 	const links = [
 		{ href: '/admin/overview', label: 'Overview', icon: LayoutDashboard },
 		{ href: '/admin/clients', label: 'Applications', icon: AppWindow },
-		{ href: '/admin/users', label: 'People and roles', icon: UsersRound },
+		{ href: '/admin/users', label: 'Users', icon: UserRound },
+		{ href: '/admin/roles', label: 'Roles', icon: Shield },
+		{ href: '/admin/groups', label: 'Groups', icon: UsersRound },
 		{ href: '/admin/authentication-policy', label: 'Sign-in policy', icon: ShieldCheck },
 		{ href: '/admin', label: 'Switch organization', icon: Building2 }
 	];

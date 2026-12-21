@@ -83,7 +83,7 @@
 		}
 
 		.heading-actions {
-			align-items: stretch;
+			align-items: flex-start;
 		}
 	}
 </style>

@@ -21,7 +21,10 @@ Keep `@sveltejs/kit` declared in this workspace's `package.json`: Void detects t
 
 The administrator console is at `/admin`. Administrators select an organization
 and land on its overview, which summarizes active memberships, applications, and
-roles. They can manage OAuth clients, users, roles and passkeys there. New users
+roles. Users, roles, and groups have separate screens at `/admin/users`,
+`/admin/roles`, and `/admin/groups`; group management is explicitly marked as in
+development until group assignment and role/claim behavior are implemented.
+New users
 receive a single-use passkey enrollment link that expires after ten minutes;
 share it privately. Existing password hashes
 and secret-based clients are unchanged. Removing a user from an organization
@@ -29,7 +32,11 @@ revokes refresh tokens for that organization's applications but preserves the
 global account and other memberships. Deleting an OAuth client revokes its
 refresh tokens; already-issued access tokens remain valid until they expire.
 The responsive admin shell shares the landing page's AuthForest branding,
-organization context, theme control, and icon-based navigation. Applications
+IDP-organization context, theme control, and icon-based navigation. The
+organization switch screen remains available even when only one organization
+is accessible, and explains that additional organization access must be
+granted. Organizations are AuthForest identity-provider tenants; applications
+such as Clicure are registered inside an organization. Applications
 are registered at `/admin/clients/new` and configured on their own detail page
 at `/admin/clients/{clientId}`. Deletion requires typing `DELETE {clientId}` in
 a confirmation dialog.

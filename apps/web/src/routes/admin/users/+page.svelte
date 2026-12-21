@@ -5,13 +5,12 @@
 	import AdminShell from '#components/AdminShell';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminUserCard from '#components/admin/AdminUserCard.svelte';
-	import AdminDeleteRoleForm from '#components/admin/AdminDeleteRoleForm.svelte';
 	import EnrollmentLinkDialogContent from '#components/admin/EnrollmentLinkDialogContent.svelte';
 	import AccordionGroup from '#components/ui/AccordionGroup.svelte';
 	import AccordionItem from '#components/ui/AccordionItem.svelte';
 	import Button from '#components/ui/Button.svelte';
 	import FormField from '#components/form/FormField.svelte';
-	import { AdminCreateRoleSchema, AdminCreateUserSchema } from '#schemas/admin-user.schema';
+	import { AdminCreateUserSchema } from '#schemas/admin-user.schema';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
@@ -41,19 +40,10 @@
 		submitting: createUserSubmitting
 	} = createUserForm;
 
-	const createRoleForm = superForm(untrack(() => data.forms.createRole), {
-		validators: valibotClient(AdminCreateRoleSchema),
-		validationMethod: 'onblur'
-	});
-	const {
-		form: newRole,
-		enhance: createRoleEnhance,
-		submitting: createRoleSubmitting
-	} = createRoleForm;
 </script>
 
 <svelte:head>
-	<title>Users and roles — AuthForest</title>
+	<title>Users — AuthForest</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -61,8 +51,8 @@
 <main class="management">
 	<AdminPageHeading
 		eyebrow={data.organization.slug}
-		title="People and roles"
-		description="Manage organization memberships, assigned roles, and passkey-first enrollment."
+		title="Users"
+		description="Manage organization members, assigned roles, profiles, and passkey-first enrollment."
 	/>
 	<AccordionGroup>
 		<AccordionItem
@@ -92,30 +82,6 @@
 		/>
 	{/each}
 
-	<section aria-labelledby="roles-title">
-		<h2 id="roles-title">Roles</h2>
-		<form method="POST" action="?/createRole" use:createRoleEnhance>
-			<FormField form={createRoleForm} name="name" label="Role name" maxlength={64} />
-			<FormField form={createRoleForm} name="description" label="Description" maxlength={500} />
-			<Button type="submit" loading={$createRoleSubmitting}>Create role</Button>
-		</form>
-		{#each data.roles as role (role.id)}
-			<h3>{role.name}</h3>
-			<p>{role.description}</p>
-			{#if role.name !== 'admin' && role.name !== 'user'}
-				<AccordionGroup>
-					<AccordionItem title="Delete role">
-					<p>Remove all role assignments before deleting this role.</p>
-					<AdminDeleteRoleForm
-						roleId={role.id}
-						roleName={role.name}
-						formData={data.forms.deleteRole}
-					/>
-					</AccordionItem>
-				</AccordionGroup>
-			{/if}
-		{/each}
-	</section>
 </main>
 </AdminShell>
 

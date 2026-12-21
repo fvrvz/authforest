@@ -22,10 +22,8 @@ import { generateOpaqueToken, hashOpaqueToken, PASSKEY_ONLY_PASSWORD_HASH } from
 import { passkeyRelyingParty } from "#server/passkeys";
 import { ensureSeeded } from "#server/seed";
 import {
-  AdminCreateRoleSchema,
   AdminCreateUserSchema,
   AdminDeletePasskeySchema,
-  AdminDeleteRoleSchema,
   AdminDeleteUserSchema,
   AdminInviteUserSchema,
   AdminUpdateUserProfileSchema,
@@ -39,8 +37,6 @@ const userRoleAdapter = valibot(AdminUserRoleSchema);
 const inviteUserAdapter = valibot(AdminInviteUserSchema);
 const deleteUserAdapter = valibot(AdminDeleteUserSchema);
 const deletePasskeyAdapter = valibot(AdminDeletePasskeySchema);
-const createRoleAdapter = valibot(AdminCreateRoleSchema);
-const deleteRoleAdapter = valibot(AdminDeleteRoleSchema);
 
 export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => {
   if (request.method === "GET") {
@@ -64,8 +60,6 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
     inviteUserForm,
     deleteUserForm,
     deletePasskeyForm,
-    createRoleForm,
-    deleteRoleForm,
   ] = await Promise.all([
     db
       .select({
@@ -117,8 +111,6 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
     superValidate(inviteUserAdapter, { id: "admin-user-invite" }),
     superValidate(deleteUserAdapter, { id: "admin-user-delete" }),
     superValidate(deletePasskeyAdapter, { id: "admin-passkey-delete" }),
-    superValidate(createRoleAdapter, { id: "admin-role-create" }),
-    superValidate(deleteRoleAdapter, { id: "admin-role-delete" }),
   ]);
   return {
     currentAdminId: admin.user.id,
@@ -132,8 +124,6 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
       inviteUser: inviteUserForm,
       deleteUser: deleteUserForm,
       deletePasskey: deletePasskeyForm,
-      createRole: createRoleForm,
-      deleteRole: deleteRoleForm,
     },
     users: accounts.map(({ membershipId, ...user }) => ({
       ...user,
@@ -510,68 +500,6 @@ export const actions: Actions = {
       );
     }
     return message(form, "Role removed.");
-  },
-  createRole: async ({ request, cookies, setHeaders }) => {
-    headers(setHeaders);
-    const admin = await requireOrganizationAdminSession(cookies);
-    const form = await superValidate(request, createRoleAdapter);
-    if (!form.valid) return fail(400, { form });
-    const { name, description } = form.data;
-    const created = await db
-      .insert(organizationRoles)
-      .values({
-        id: crypto.randomUUID(),
-        organizationId: admin.organization.id,
-        name,
-        description: description.trim(),
-      })
-      .onConflictDoNothing()
-      .returning({ id: organizationRoles.id })
-      .get();
-    if (!created) return message(form, "That role already exists.", { status: 409 });
-    return message(form, "Role created.");
-  },
-  deleteRole: async ({ request, cookies, setHeaders }) => {
-    headers(setHeaders);
-    const admin = await requireOrganizationAdminSession(cookies);
-    const form = await superValidate(request, deleteRoleAdapter);
-    if (!form.valid) return fail(400, { form });
-    const { roleId, confirmation } = form.data;
-    const role = await db
-      .select({ name: organizationRoles.name })
-      .from(organizationRoles)
-      .where(
-        and(
-          eq(organizationRoles.id, roleId),
-          eq(organizationRoles.organizationId, admin.organization.id),
-        ),
-      )
-      .get();
-    if (!role || role.name !== confirmation || ["admin", "user"].includes(role.name)) {
-      return message(form, "System roles cannot be deleted; enter the correct role name.", {
-        status: 400,
-      });
-    }
-    const deleted = await db
-      .delete(organizationRoles)
-      .where(
-        and(
-          eq(organizationRoles.id, roleId),
-          eq(organizationRoles.organizationId, admin.organization.id),
-          sql`NOT EXISTS (
-          SELECT 1 FROM organization_membership_roles
-          WHERE organization_membership_roles.organization_id = ${admin.organization.id}
-            AND organization_membership_roles.role_id = ${roleId}
-        )`,
-        ),
-      )
-      .returning({ id: organizationRoles.id })
-      .get();
-    if (!deleted)
-      return message(form, "Remove all role assignments before deleting this role.", {
-        status: 400,
-      });
-    return message(form, "Role deleted.");
   },
   deletePasskey: async ({ request, cookies, setHeaders }) => {
     headers(setHeaders);

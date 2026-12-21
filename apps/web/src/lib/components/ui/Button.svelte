@@ -34,3 +34,14 @@
 >
 	{@render children()}
 </button>
+
+<style>
+	button {
+		inline-size: fit-content;
+		max-inline-size: 100%;
+	}
+
+	button.btn-icon {
+		inline-size: 2.75rem;
+	}
+</style>

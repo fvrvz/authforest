@@ -11,6 +11,34 @@
 		{ label: 'Applications', value: data.overview.applications },
 		{ label: 'Roles', value: data.overview.roles }
 	]);
+
+	const managementLinks = [
+		{
+			href: '/admin/users',
+			title: 'Users',
+			description: 'Manage organization members, profiles, and enrollment.'
+		},
+		{
+			href: '/admin/roles',
+			title: 'Roles',
+			description: 'Create and manage organization access roles.'
+		},
+		{
+			href: '/admin/groups',
+			title: 'Groups',
+			description: 'Review group-management availability and current development status.'
+		},
+		{
+			href: '/admin/clients',
+			title: 'Applications',
+			description: 'Register OAuth clients such as Clicure and configure sign-in.'
+		},
+		{
+			href: '/admin/authentication-policy',
+			title: 'Sign-in policy',
+			description: 'Control the authentication methods available in this organization.'
+		}
+	];
 </script>
 
 <svelte:head>
@@ -23,7 +51,7 @@
 	<AdminPageHeading
 		eyebrow={data.organization.slug}
 		title="Organization overview"
-		description="A quick view of the people, applications, and access roles in this organization."
+		description="Manage this AuthForest identity-provider organization. Applications such as Clicure are registered under it."
 	/>
 
 	<section class="metrics" aria-labelledby="metrics-title">
@@ -41,18 +69,14 @@
 	<section class="management" aria-labelledby="management-title">
 		<h2 id="management-title">Manage your organization</h2>
 		<nav class="management-links" aria-label="Organization management">
-			<a href="/admin/users">
-				<Card className="management-card">
-					<h3>People and roles</h3>
-					<p>Manage organization memberships, role assignments, and enrollment.</p>
-				</Card>
-			</a>
-			<a href="/admin/clients">
-				<Card className="management-card">
-					<h3>Applications</h3>
-					<p>Register OAuth clients and configure their sign-in methods.</p>
-				</Card>
-			</a>
+			{#each managementLinks as link (link.href)}
+				<a href={link.href}>
+					<Card className="management-card">
+						<h3>{link.title}</h3>
+						<p>{link.description}</p>
+					</Card>
+				</a>
+			{/each}
 		</nav>
 	</section>
 </main>

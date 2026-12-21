@@ -447,6 +447,54 @@ describe("OIDC Worker contract", () => {
     expect(cookie).toContain("af_organization=authforest");
     if (!cookie) throw new Error("Missing admin session cookie");
 
+    const switchPage = await fetchWorker(
+      new Request(`${issuer}/admin`, { headers: { cookie } }),
+    );
+    expect(switchPage.status).toBe(200);
+    const switchPageHtml = await switchPage.text();
+    expect(switchPageHtml).toContain("Switch organization");
+    expect(switchPageHtml).toContain("Currently managing");
+
+    const usersPage = await fetchWorker(
+      new Request(`${issuer}/admin/users`, { headers: { cookie } }),
+    );
+    expect(usersPage.status).toBe(200);
+    expect(await usersPage.text()).toContain("<title>Users — AuthForest</title>");
+
+    const rolesPage = await fetchWorker(
+      new Request(`${issuer}/admin/roles`, { headers: { cookie } }),
+    );
+    expect(rolesPage.status).toBe(200);
+    expect(await rolesPage.text()).toContain("Organization roles");
+
+    const groupsPage = await fetchWorker(
+      new Request(`${issuer}/admin/groups`, { headers: { cookie } }),
+    );
+    expect(groupsPage.status).toBe(200);
+    expect(await groupsPage.text()).toContain("Group management is in development.");
+
+    const roleName = `auditor-${suffix}`;
+    const createRole = formRequest("/admin/roles?/createRole", {
+      name: roleName,
+      description: "Worker test role",
+    });
+    createRole.headers.set("cookie", cookie);
+    createRole.headers.set("accept", "text/html");
+    expect((await fetchWorker(createRole)).status).toBe(200);
+    const createdRole = await env.DB.prepare(
+      "SELECT id FROM organization_roles WHERE organization_id = 'default-authforest' AND name = ?",
+    )
+      .bind(roleName)
+      .first<{ id: string }>();
+    if (!createdRole) throw new Error("Role creation did not persist");
+    const deleteRole = formRequest("/admin/roles?/deleteRole", {
+      roleId: createdRole.id,
+      confirmation: roleName,
+    });
+    deleteRole.headers.set("cookie", cookie);
+    deleteRole.headers.set("accept", "text/html");
+    expect((await fetchWorker(deleteRole)).status).toBe(200);
+
     const policyPage = await fetchWorker(
       new Request(`${issuer}/admin/authentication-policy`, { headers: { cookie } }),
     );

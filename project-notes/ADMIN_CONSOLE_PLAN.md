@@ -3,8 +3,8 @@
 ## Status and working agreements
 
 - Status: in progress; not production-ready.
-- Branch: `feat/v2-void-svelte`, pushed through `e3dfd03` (`feat: enforce tenant authentication policies`).
-- Completed commits: `3ae3531` (tenant data foundation), `730ce0a` (tenant-scoped authorization), `9a90f62` (organization overview), `e3dfd03` (authentication policies).
+- Branch: `feat/v2-void-svelte`.
+- Foundation commits: `3ae3531` (tenant data foundation), `730ce0a` (tenant-scoped authorization), `9a90f62` (organization overview), `e3dfd03` (authentication policies).
 - Deliver one coherent slice at a time; validate, commit, and push it before starting the next.
 - Do not deploy, migrate, or change Cloudflare production resources without explicit approval.
 - Omit the Copilot co-author trailer from commits.
@@ -15,10 +15,12 @@
 - Multi-tenant schema: organizations, memberships, tenant roles, client mappings, organization policies, audit-event storage, and platform admins.
 - Organization selection and request-time authorization. The `af_organization` cookie is only a selector; every admin request revalidates tenant access.
 - Tenant-scoped client and people/role administration. Global profile and existing passkey management remain platform-admin-only.
+- People administration is separated into `/admin/users` and `/admin/roles`; `/admin/groups` clearly reports that group workflows are in development. The organization switch screen remains accessible even when only one organization is available.
+- The admin header identifies the current context as an IDP organization. OAuth clients such as Clicure are applications registered under an AuthForest organization, not organizations themselves.
 - OIDC authorization, code exchange, refresh, UserInfo, claims, and logout enforce the client-to-organization mapping and active membership.
 - `/admin/overview` summarizes active memberships, applications, and roles with one aggregate D1 query.
 - `/admin/authentication-policy` controls password/passkey allowance and verified-email requirements. A method must be enabled by both the client and organization. Verified email is enforced before authorization-code issuance. MFA is not yet available; authorization fails closed if the stored MFA requirement is enabled.
-- Organization selection and single-organization login land on the overview.
+- Single-organization login lands on the overview. Opening `/admin` always shows the organization switch screen, including when only one organization is available.
 - Authenticated organization pages share a responsive branded shell with organization context, active icon navigation, a mobile drawer, theme control, and icon-based sign-out with NoStyle tooltips.
 - Application management is split into `/admin/clients` (lightweight list), `/admin/clients/new` (registration), and `/admin/clients/[clientId]` (settings). Deletion uses a modal requiring the exact phrase `DELETE <clientId>` and remains organization-scoped server-side.
 

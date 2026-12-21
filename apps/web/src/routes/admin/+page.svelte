@@ -1,10 +1,31 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import BrandLockup from '#components/BrandLockup';
 	import Button from '#components/ui/Button.svelte';
-	import Card from '@nostyle/svelte/components/Card.svelte';
+	import Select from '@nostyle/svelte/components/Select.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	let selectedOrganizationSlug = $state('');
+	const organizationOptions = $derived(data.organizations.map((organization) => ({
+		value: organization.slug,
+		label: organization.name
+	})));
+	const activeOrganization = $derived(data.organizations.find(
+		(organization) => organization.slug === data.activeOrganizationSlug
+	));
+
+	$effect(() => {
+		const options = data.organizations.map((organization) => organization.slug);
+		if (!options.includes(selectedOrganizationSlug)) {
+			selectedOrganizationSlug = activeOrganization?.slug ?? options[0] ?? '';
+		}
+	});
+
+	function switchOrganization() {
+		if (!selectedOrganizationSlug) return;
+		void goto(`/admin/${encodeURIComponent(selectedOrganizationSlug)}`);
+	}
 </script>
 
 <svelte:head>
@@ -15,28 +36,31 @@
 <main class="organization-picker">
 	<BrandLockup />
 	<header>
-		<h1>Choose an organization</h1>
-		<p>Select the organization you want to administer.</p>
+		<h1>Switch organization</h1>
+		<p>Choose the AuthForest identity-provider organization you want to administer.</p>
+		{#if activeOrganization}
+			<p>Currently managing <strong>{activeOrganization.name}</strong>.</p>
+		{/if}
 		{#if data.isPlatformAdmin}
 			<p>You have platform administrator access.</p>
 		{/if}
 	</header>
 
-	<nav aria-label="Organizations">
-		<ul class="organization-list">
-			{#each data.organizations as organization (organization.id)}
-				<li>
-					<Card>
-						<a class="organization-link" href={`/admin/${encodeURIComponent(organization.slug)}`}>
-							<span class="organization-name">{organization.name}</span>
-							<span class="organization-slug">{organization.slug}</span>
-							<span class="organization-action">Open organization</span>
-						</a>
-					</Card>
-				</li>
-			{/each}
-		</ul>
-	</nav>
+	<div class="organization-control">
+		<Select
+			label="Organization"
+			options={organizationOptions}
+			bind:value={selectedOrganizationSlug}
+		/>
+		<Button type="button" onclick={switchOrganization}>Switch organization</Button>
+	</div>
+
+	{#if data.organizations.length === 1}
+		<p class="organization-note">
+			This account currently has access to one organization. To switch to another, first ask an
+			administrator to grant you access.
+		</p>
+	{/if}
 
 	<form method="POST" action="/admin/logout">
 		<Button type="submit" variant="ghost" size="sm">Sign out</Button>
@@ -54,45 +78,18 @@
 		margin-block: 2rem;
 	}
 
-	.organization-list {
+	.organization-control {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		justify-items: start;
 		gap: 1rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
+		max-inline-size: 28rem;
 	}
 
-	.organization-link {
-		display: grid;
-		align-content: start;
-		gap: 0.5rem;
-		min-block-size: 7rem;
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.organization-link:focus-visible {
-		outline: 3px solid currentColor;
-		outline-offset: 3px;
-	}
-
-	.organization-link:hover .organization-action {
-		text-decoration: underline;
-	}
-
-	.organization-name {
-		font-size: 1.125rem;
-		font-weight: 650;
-	}
-
-	.organization-slug {
-		opacity: 0.75;
-	}
-
-	.organization-action {
-		margin-block-start: 0.5rem;
-		font-weight: 600;
+	.organization-note {
+		margin-block: 1.5rem 0;
+		color: var(--ns-muted);
+		font-size: 0.9rem;
+		line-height: 1.55;
 	}
 
 	form {
