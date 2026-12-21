@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { fail, redirect } from "@sveltejs/kit";
 import { message, superValidate } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters";
@@ -10,11 +10,16 @@ import {
   getAdminSession,
   requireOrganizationAdminSession,
 } from "#server/admin-session";
-import { AdminCreateRoleSchema, AdminDeleteRoleSchema } from "#schemas/admin-user.schema";
+import {
+  AdminCreateRoleSchema,
+  AdminDeleteRoleSchema,
+  AdminUpdateRoleSchema,
+} from "#schemas/admin-user.schema";
 import type { Actions, PageServerLoad } from "./$types";
 
 const createRoleAdapter = valibot(AdminCreateRoleSchema);
 const deleteRoleAdapter = valibot(AdminDeleteRoleSchema);
+const updateRoleAdapter = valibot(AdminUpdateRoleSchema);
 
 export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => {
   if (request.method === "GET") {
@@ -28,7 +33,7 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
   );
   if (!admin) redirect(303, "/admin");
 
-  const [roles, createRoleForm, deleteRoleForm] = await Promise.all([
+  const [roles, createRoleForm, updateRoleForm, deleteRoleForm] = await Promise.all([
     db
       .select({
         id: organizationRoles.id,
@@ -46,13 +51,14 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
       .where(eq(organizationRoles.organizationId, admin.organization.id))
       .orderBy(organizationRoles.name),
     superValidate(createRoleAdapter, { id: "admin-role-create" }),
+    superValidate(updateRoleAdapter, { id: "admin-role-update" }),
     superValidate(deleteRoleAdapter, { id: "admin-role-delete" }),
   ]);
 
   return {
     organization: admin.organization,
     roles,
-    forms: { createRole: createRoleForm, deleteRole: deleteRoleForm },
+    forms: { createRole: createRoleForm, updateRole: updateRoleForm, deleteRole: deleteRoleForm },
   };
 };
 
@@ -80,6 +86,56 @@ export const actions: Actions = {
       .get();
     if (!created) return message(form, "That role already exists.", { status: 409 });
     return message(form, "Role created.");
+  },
+  updateRole: async ({ request, cookies, setHeaders }) => {
+    headers(setHeaders);
+    const admin = await requireOrganizationAdminSession(cookies);
+    const form = await superValidate(request, updateRoleAdapter);
+    if (!form.valid) return fail(400, { form });
+    const { roleId, name, description } = form.data;
+    const role = await db
+      .select({
+        id: organizationRoles.id,
+        name: organizationRoles.name,
+        isSystem: organizationRoles.isSystem,
+      })
+      .from(organizationRoles)
+      .where(
+        and(
+          eq(organizationRoles.id, roleId),
+          eq(organizationRoles.organizationId, admin.organization.id),
+        ),
+      )
+      .get();
+    if (!role || role.isSystem || ["admin", "user"].includes(role.name)) {
+      return message(form, "Built-in roles cannot be edited; the custom role was not found.", {
+        status: 404,
+      });
+    }
+    const duplicate = await db
+      .select({ id: organizationRoles.id })
+      .from(organizationRoles)
+      .where(
+        and(
+          eq(organizationRoles.organizationId, admin.organization.id),
+          eq(organizationRoles.name, name),
+          ne(organizationRoles.id, roleId),
+        ),
+      )
+      .get();
+    if (duplicate) return message(form, "That role name is already in use.", { status: 409 });
+    await db
+      .update(organizationRoles)
+      .set({ name, description: description.trim(), updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(organizationRoles.id, roleId),
+          eq(organizationRoles.organizationId, admin.organization.id),
+          eq(organizationRoles.isSystem, false),
+        ),
+      )
+      .run();
+    return message(form, "Role updated.");
   },
   deleteRole: async ({ request, cookies, setHeaders }) => {
     headers(setHeaders);

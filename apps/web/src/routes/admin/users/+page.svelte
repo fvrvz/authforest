@@ -1,22 +1,35 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { valibotClient } from 'sveltekit-superforms/adapters';
-	import { superForm } from 'sveltekit-superforms';
+	import { UserRoundPlus } from 'lucide-svelte';
 	import AdminShell from '#components/AdminShell';
 	import AdminPageHeading from '#components/AdminPageHeading';
-	import AdminUserCard from '#components/admin/AdminUserCard.svelte';
+	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
+	import AdminUserTableRow from '#components/admin/AdminUserTableRow.svelte';
+	import AdminCreateUserDialogContent from '#components/admin/AdminCreateUserDialogContent.svelte';
 	import EnrollmentLinkDialogContent from '#components/admin/EnrollmentLinkDialogContent.svelte';
-	import AccordionGroup from '#components/ui/AccordionGroup.svelte';
-	import AccordionItem from '#components/ui/AccordionItem.svelte';
 	import Button from '#components/ui/Button.svelte';
-	import FormField from '#components/form/FormField.svelte';
-	import { AdminCreateUserSchema } from '#schemas/admin-user.schema';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
+	import type { AdminUser } from '#types/admin';
 	import type { PageProps } from './$types';
 
 	let { data, form: actionData }: PageProps = $props();
 	const { dialogs } = getUiServices();
 	let lastEnrollmentLink = '';
+
+	function openCreateUserDialog() {
+		dialogs.open({
+			title: 'Create a passkey-first user',
+			description: 'The new user starts without a password. Share the one-time enrollment link privately.',
+			component: AdminCreateUserDialogContent,
+			props: { formData: data.forms.createUser }
+		});
+	}
+
+	function userSearchText(user: AdminUser) {
+		const roleNames = data.roles
+			.filter((role) => user.roleIds.includes(role.id))
+			.map((role) => role.name);
+		return [user.username, user.email, user.firstName, user.lastName, ...roleNames].join(' ');
+	}
 
 	$effect(() => {
 		const link = actionData?.enrollmentLink;
@@ -29,16 +42,6 @@
 			props: { link }
 		});
 	});
-
-	const createUserForm = superForm(untrack(() => data.forms.createUser), {
-		validators: valibotClient(AdminCreateUserSchema),
-		validationMethod: 'onblur'
-	});
-	const {
-		form: newUser,
-		enhance: createUserEnhance,
-		submitting: createUserSubmitting
-	} = createUserForm;
 
 </script>
 
@@ -53,40 +56,50 @@
 		eyebrow={data.organization.slug}
 		title="Users"
 		description="Manage organization members, assigned roles, profiles, and passkey-first enrollment."
-	/>
-	<AccordionGroup>
-		<AccordionItem
-			title="Create a passkey-first user"
-			open={actionData?.form?.id === data.forms.createUser.id}
-		>
-			<p>The user will not have a password. Share the generated enrollment link privately.</p>
-			<form method="POST" action="?/create" use:createUserEnhance>
-				<FormField form={createUserForm} name="username" label="Username" autocomplete="off" minlength={3} maxlength={64} />
-				<FormField form={createUserForm} name="email" label="Email" type="email" autocomplete="off" maxlength={160} />
-				<FormField form={createUserForm} name="firstName" label="First name" maxlength={80} />
-				<FormField form={createUserForm} name="lastName" label="Last name" maxlength={80} />
-				<Button type="submit" loading={$createUserSubmitting}>Create user and enrollment link</Button>
-			</form>
-		</AccordionItem>
-	</AccordionGroup>
-
-	{#each data.users as user (user.id)}
-		<AdminUserCard
-			{user}
-			roles={data.roles}
-			currentAdminId={data.currentAdminId}
-			organizationName={data.organization.name}
-			canManageGlobalProfile={data.isPlatformAdmin}
-			canManagePasskeys={data.isPlatformAdmin}
-			forms={data.forms}
-		/>
-	{/each}
-
+	>
+		{#snippet actions()}
+			<Button onclick={openCreateUserDialog}>
+				<UserRoundPlus size={17} aria-hidden="true" />
+				Create user
+			</Button>
+		{/snippet}
+	</AdminPageHeading>
+	<AdminDataTable
+		caption="Organization users"
+		rows={data.users}
+		getRowKey={(user) => user.id}
+		getSearchText={userSearchText}
+		columnCount={5}
+		emptyMessage="No users match this search."
+	>
+		{#snippet header()}
+			<tr>
+				<th scope="col">User</th>
+				<th scope="col">Email</th>
+				<th scope="col">Roles</th>
+				<th scope="col">Passkeys</th>
+				<th scope="col">Actions</th>
+			</tr>
+		{/snippet}
+		{#snippet row(user)}
+			<AdminUserTableRow
+				{user}
+				roles={data.roles}
+				currentAdminId={data.currentAdminId}
+				organizationName={data.organization.name}
+				canManageGlobalProfile={data.isPlatformAdmin}
+				canManagePasskeys={data.isPlatformAdmin}
+				forms={data.forms}
+			/>
+		{/snippet}
+	</AdminDataTable>
 </main>
 </AdminShell>
 
 <style>
-	.management { width: 100%; margin: 0; padding-block-end: 4rem; }
-	form { display: grid; gap: 0.75rem; margin-block: 1rem; }
-	:global(.ns-accordion) { margin-block: 1rem; }
+	.management {
+		width: 100%;
+		margin: 0;
+		padding-block-end: 4rem;
+	}
 </style>

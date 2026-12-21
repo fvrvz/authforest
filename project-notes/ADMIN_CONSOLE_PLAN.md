@@ -15,7 +15,8 @@
 - Multi-tenant schema: organizations, memberships, tenant roles, client mappings, organization policies, audit-event storage, and platform admins.
 - Organization selection and request-time authorization. The `af_organization` cookie is only a selector; every admin request revalidates tenant access.
 - Tenant-scoped client and people/role administration. Global profile and existing passkey management remain platform-admin-only.
-- People administration is separated into `/admin/users` and `/admin/roles`; `/admin/groups` clearly reports that group workflows are in development. Administrators switch organizations from the NoStyle dropdown in the sidebar (compactly in the header on narrow screens); it reports when there are no other accessible organizations.
+- People administration is separated into `/admin/users` and `/admin/roles`; searchable NoStyle-styled tables expose icon actions with tooltips, and create/edit/profile forms use the shared dialog service. `/admin/groups` clearly reports that group workflows are in development.
+- Administrators switch organizations from the compact NoStyle dropdown in the sidebar (header on narrow screens). Platform administrators can create an organization at `/admin/organizations/new`; provisioning creates built-in roles and default authentication policy and adds the creator as its initial administrator.
 - The admin header identifies the current context as an IDP organization. OAuth clients such as Clicure are applications registered under an AuthForest organization, not organizations themselves.
 - OIDC authorization, code exchange, refresh, UserInfo, claims, and logout enforce the client-to-organization mapping and active membership.
 - `/admin/overview` summarizes active memberships, applications, and roles with one aggregate D1 query.
@@ -26,7 +27,7 @@
 
 ## Important not-yet-supported behavior
 
-- Groups and organization provisioning are not implemented. Tables exist for organization groups and memberships, but there is no group admin workflow or group-to-role mapping. Define the group claim/API contract before emitting group claims in OIDC tokens.
+- Group provisioning and management are not implemented. Tables exist for organization groups and memberships, but there is no group admin workflow or group-to-role mapping. Define the group claim/API contract before emitting group claims in OIDC tokens.
 - The authorize flow creates an `af_session` cookie but does not reuse it for later OAuth requests. SSO session reuse is not implemented.
 - Refresh-token families currently have sliding expiry on rotation. Do not expose `session_lifetime_hours` as an organization setting until SSO reuse and an absolute session/token-family boundary are designed and tested. Keep per-client access- and refresh-token expiry behavior unchanged in the meantime.
 - Tenant-aware audit/session governance is not implemented despite the schema foundation.

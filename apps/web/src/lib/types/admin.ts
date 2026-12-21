@@ -19,7 +19,7 @@ export type AdminUser = {
   passkeys: { id: string; createdAt: string }[];
 };
 
-export type AdminUserCardProps = {
+export type AdminUserManagementProps = {
   user: AdminUser;
   roles: AdminRole[];
   currentAdminId: string;
@@ -37,6 +37,7 @@ export type AdminUserCardProps = {
 
 export type AdminRemoveRoleFormProps = {
   userId: string;
+  username: string;
   roleId: string;
   roleName: string;
   formData: SuperValidated<AdminUserRoleInput>;
@@ -45,10 +46,13 @@ export type AdminRemoveRoleFormProps = {
 export type AdminDeleteRoleFormProps = {
   roleId: string;
   roleName: string;
+  assignedUsers: number;
   formData: SuperValidated<import("#schemas/admin-user.schema").AdminDeleteRoleInput>;
 };
 
 export type AdminDeletePasskeyFormProps = {
   passkeyId: string;
+  username: string;
+  createdAt: string;
   formData: SuperValidated<AdminDeletePasskeyInput>;
 };

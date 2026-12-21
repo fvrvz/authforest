@@ -234,6 +234,21 @@ describe("OIDC Worker contract", () => {
     );
     expect(selector.status).toBe(303);
     expect(selector.headers.get("location")).toBe("/admin/overview");
+    const tenantOptions = await fetchWorker(
+      new Request(`${issuer}/api/admin/organizations`, { headers: { cookie: sessionCookie } }),
+    );
+    expect(tenantOptions.status).toBe(200);
+    await expect(tenantOptions.json()).resolves.toMatchObject({
+      organizations: expect.arrayContaining([
+        { name: organizationA.name, slug: organizationA.slug },
+        { name: organizationB.name, slug: organizationB.slug },
+      ]),
+      canCreateOrganization: false,
+    });
+    const forbiddenOrganizationPage = await fetchWorker(
+      new Request(`${issuer}/admin/organizations/new`, { headers: { cookie: sessionCookie } }),
+    );
+    expect(forbiddenOrganizationPage.status).toBe(403);
 
     const selected = await fetchWorker(
       new Request(`${issuer}/admin/${organizationB.slug}`, {
@@ -463,16 +478,19 @@ describe("OIDC Worker contract", () => {
       new Request(`${issuer}/api/admin/organizations`, { headers: { cookie } }),
     );
     expect(organizationOptions.status).toBe(200);
-    await expect(organizationOptions.json()).resolves.toContainEqual({
-      name: "AuthForest",
-      slug: "authforest",
+    await expect(organizationOptions.json()).resolves.toMatchObject({
+      organizations: [{ name: "AuthForest", slug: "authforest" }],
+      canCreateOrganization: true,
     });
 
     const usersPage = await fetchWorker(
       new Request(`${issuer}/admin/users`, { headers: { cookie } }),
     );
     expect(usersPage.status).toBe(200);
-    expect(await usersPage.text()).toContain("<title>Users — AuthForest</title>");
+    const usersHtml = await usersPage.text();
+    expect(usersHtml).toContain("<title>Users — AuthForest</title>");
+    expect(usersHtml).toContain("Organization users");
+    expect(usersHtml).toContain("Create user");
 
     const rolesPage = await fetchWorker(
       new Request(`${issuer}/admin/roles`, { headers: { cookie } }),
@@ -500,13 +518,73 @@ describe("OIDC Worker contract", () => {
       .bind(roleName)
       .first<{ id: string }>();
     if (!createdRole) throw new Error("Role creation did not persist");
+    const updatedRoleName = `${roleName}-updated`;
+    const updateRole = formRequest("/admin/roles?/updateRole", {
+      roleId: createdRole.id,
+      name: updatedRoleName,
+      description: "Updated worker test role",
+    });
+    updateRole.headers.set("cookie", cookie);
+    updateRole.headers.set("accept", "text/html");
+    expect((await fetchWorker(updateRole)).status).toBe(200);
+    const updatedRole = await env.DB.prepare(
+      "SELECT name, description FROM organization_roles WHERE organization_id = 'default-authforest' AND id = ?",
+    )
+      .bind(createdRole.id)
+      .first<{ name: string; description: string }>();
+    expect(updatedRole).toEqual({
+      name: updatedRoleName,
+      description: "Updated worker test role",
+    });
     const deleteRole = formRequest("/admin/roles?/deleteRole", {
       roleId: createdRole.id,
-      confirmation: roleName,
+      confirmation: updatedRoleName,
     });
     deleteRole.headers.set("cookie", cookie);
     deleteRole.headers.set("accept", "text/html");
     expect((await fetchWorker(deleteRole)).status).toBe(200);
+
+    const organizationSlug = `tenant-${suffix.slice(0, 8)}`;
+    const createOrganizationPage = await fetchWorker(
+      new Request(`${issuer}/admin/organizations/new`, { headers: { cookie } }),
+    );
+    expect(createOrganizationPage.status).toBe(200);
+    expect(await createOrganizationPage.text()).toContain("Create organization");
+    const createOrganization = formRequest("/admin/organizations/new?/create", {
+      name: `Worker tenant ${suffix.slice(0, 8)}`,
+      slug: organizationSlug,
+    });
+    createOrganization.headers.set("cookie", cookie);
+    createOrganization.headers.set("accept", "text/html");
+    const organizationCreated = await fetchWorker(createOrganization);
+    expect(organizationCreated.status).toBe(303);
+    expect(cookieHeader(organizationCreated, ["af_organization"])).toBe(
+      `af_organization=${organizationSlug}`,
+    );
+    const provisionedOrganization = await env.DB.prepare(
+      `SELECT organizations.id, organizations.name,
+              (SELECT COUNT(*) FROM organization_memberships
+               WHERE organization_memberships.organization_id = organizations.id) AS member_count,
+              (SELECT COUNT(*) FROM organization_roles
+               WHERE organization_roles.organization_id = organizations.id) AS role_count,
+              (SELECT COUNT(*) FROM organization_auth_policies
+               WHERE organization_auth_policies.organization_id = organizations.id) AS policy_count
+       FROM organizations WHERE organizations.slug = ?`,
+    )
+      .bind(organizationSlug)
+      .first<{
+        id: string;
+        name: string;
+        member_count: number;
+        role_count: number;
+        policy_count: number;
+      }>();
+    expect(provisionedOrganization).toMatchObject({
+      name: `Worker tenant ${suffix.slice(0, 8)}`,
+      member_count: 1,
+      role_count: 2,
+      policy_count: 1,
+    });
 
     const policyPage = await fetchWorker(
       new Request(`${issuer}/admin/authentication-policy`, { headers: { cookie } }),

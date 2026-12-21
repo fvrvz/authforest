@@ -39,6 +39,12 @@ export const AdminCreateRoleSchema = v.object({
   description: v.optional(v.pipe(v.string(), v.maxLength(500)), ""),
 });
 
+export const AdminUpdateRoleSchema = v.object({
+  roleId,
+  name: v.pipe(v.string(), v.regex(/^[a-z][a-z0-9._-]{1,63}$/, "Enter a valid role name.")),
+  description: v.optional(v.pipe(v.string(), v.maxLength(500)), ""),
+});
+
 export const AdminDeleteRoleSchema = v.object({
   roleId,
   confirmation: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
@@ -51,4 +57,5 @@ export type AdminInviteUserInput = v.InferOutput<typeof AdminInviteUserSchema>;
 export type AdminDeleteUserInput = v.InferOutput<typeof AdminDeleteUserSchema>;
 export type AdminDeletePasskeyInput = v.InferOutput<typeof AdminDeletePasskeySchema>;
 export type AdminCreateRoleInput = v.InferOutput<typeof AdminCreateRoleSchema>;
+export type AdminUpdateRoleInput = v.InferOutput<typeof AdminUpdateRoleSchema>;
 export type AdminDeleteRoleInput = v.InferOutput<typeof AdminDeleteRoleSchema>;

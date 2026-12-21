@@ -2,14 +2,14 @@
 	import { Moon, Sun } from 'lucide-svelte';
 	import { getThemeService } from '#lib/ui/theme-context.ts';
 	import Button from '#components/ui/Button.svelte';
-	import Tooltip from '@nostyle/svelte/components/Tooltip.svelte';
+	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 
 	const theme = getThemeService();
 	const themeState = theme.state;
 	let isDark = $derived($themeState.resolvedMode === 'dark');
 </script>
 
-<Tooltip content={isDark ? 'Switch to light theme' : 'Switch to dark theme'} position="left">
+<AdminTooltip content={isDark ? 'Switch to light theme' : 'Switch to dark theme'} position="bottom">
 	<Button
 		variant="ghost"
 		class="btn-icon theme-toggle"
@@ -22,7 +22,7 @@
 			<Moon size={18} aria-hidden="true" />
 		{/if}
 	</Button>
-</Tooltip>
+</AdminTooltip>
 
 <style>
 	:global(.theme-toggle) {

@@ -12,12 +12,15 @@
 
 	type MenuItems = ComponentProps<typeof DropdownMenu>['items'];
 
-	const organizationsSchema = v.array(
-		v.object({
-			name: v.string(),
-			slug: v.string()
-		})
-	);
+	const organizationsSchema = v.object({
+		organizations: v.array(
+			v.object({
+				name: v.string(),
+				slug: v.string()
+			})
+		),
+		canCreateOrganization: v.boolean()
+	});
 
 	let { organizationName, organizationSlug, compact = false }: Props = $props();
 	let root: HTMLDivElement;
@@ -66,10 +69,12 @@
 			const parsed = v.safeParse(organizationsSchema, payload);
 			if (!parsed.success) throw new Error('The organization list could not be read. Please retry.');
 
-			const current = parsed.output.find((organization) => organization.slug === organizationSlug);
+			const current = parsed.output.organizations.find(
+				(organization) => organization.slug === organizationSlug
+			);
 			if (!current) throw new Error('Your current organization is no longer available. Reload the page.');
 
-			const otherOrganizations = parsed.output.filter(
+			const otherOrganizations = parsed.output.organizations.filter(
 				(organization) => organization.slug !== organizationSlug
 			);
 			items = [
@@ -80,7 +85,18 @@
 					onSelect: () => {
 						void goto(`/admin/${encodeURIComponent(organization.slug)}`);
 					}
-				}))
+				})),
+				...(parsed.output.canCreateOrganization
+					? [
+							{
+								id: 'create-organization',
+								label: 'Create organization',
+								onSelect: () => {
+									void goto('/admin/organizations/new');
+								}
+							}
+						]
+					: [])
 			];
 			if (otherOrganizations.length === 0) {
 				items.push({
@@ -241,7 +257,7 @@
 	.organization-switcher {
 		display: grid;
 		min-inline-size: 0;
-		gap: 0.45rem;
+		gap: 0.3rem;
 	}
 
 	.switcher-label {
@@ -260,7 +276,10 @@
 
 	:global(.organization-switcher .ns-popover-anchor > button) {
 		inline-size: 100%;
+		min-block-size: 2.45rem;
 		min-inline-size: 0;
+		padding-block: 0.5rem;
+		font-size: 0.85rem;
 		justify-content: space-between;
 		gap: 0.5rem;
 		overflow-wrap: anywhere;
@@ -280,6 +299,10 @@
 	}
 
 	:global(.organization-switcher .ns-menu-item) {
+		min-block-size: 2.25rem;
+		padding-block: 0.45rem;
+		font-size: 0.84rem;
+		line-height: 1.25;
 		white-space: normal;
 	}
 

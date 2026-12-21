@@ -2,15 +2,17 @@
 	import { untrack } from 'svelte';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { superForm } from 'sveltekit-superforms';
+	import { Trash2 } from 'lucide-svelte';
 	import Button from '#components/ui/Button.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
+	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import { AdminDeletePasskeySchema } from '#schemas/admin-user.schema';
 	import { withFormData } from '#utils/superforms';
 	import { confirmBeforeSubmit } from '#utils/confirm-submit';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { AdminDeletePasskeyFormProps } from '#types/admin';
 
-	let { passkeyId, formData }: AdminDeletePasskeyFormProps = $props();
+	let { passkeyId, username, createdAt, formData }: AdminDeletePasskeyFormProps = $props();
 	const { confirmations } = getUiServices();
 
 	const deletePasskeyForm = superForm(
@@ -27,7 +29,7 @@
 				confirmations,
 				() => ({
 					title: 'Remove passkey?',
-					message: 'Removing the last passkey may prevent this user from signing in.',
+					message: `This passkey was registered on ${createdAt}. Removing the last passkey may prevent ${username} from signing in.`,
 					confirmText: 'Remove passkey',
 					variant: 'danger'
 				}),
@@ -44,5 +46,21 @@
 <form method="POST" action="?/deletePasskey" use:enhance>
 	<HiddenInput name="passkeyId" value={$form.passkeyId} />
 	<HiddenInput name="confirmation" value={$form.confirmation} />
-	<Button type="submit" variant="danger" loading={$submitting}>Remove passkey</Button>
+	<AdminTooltip content={`Remove passkey registered ${createdAt}`}>
+		<Button
+			type="submit"
+			variant="ghost"
+			class="btn-icon danger-action"
+			aria-label={`Remove passkey registered ${createdAt}`}
+			loading={$submitting}
+		>
+			<Trash2 size={16} aria-hidden="true" />
+		</Button>
+	</AdminTooltip>
 </form>
+
+<style>
+	:global(.danger-action) {
+		color: var(--ns-danger);
+	}
+</style>

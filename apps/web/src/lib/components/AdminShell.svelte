@@ -4,9 +4,9 @@
 	import BrandLockup from '#components/BrandLockup';
 	import AdminNavLinks from '#components/AdminNavLinks';
 	import AdminOrganizationSwitcher from '#components/admin/AdminOrganizationSwitcher.svelte';
+	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import Button from '#components/ui/Button.svelte';
 	import ThemeToggle from '#components/ThemeToggle';
-	import Tooltip from '@nostyle/svelte/components/Tooltip.svelte';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 
 	let {
@@ -60,11 +60,11 @@
 				</Button>
 				<ThemeToggle />
 				<form method="POST" action="/admin/logout">
-					<Tooltip content="End your AuthForest session" position="left">
+					<AdminTooltip content="End your AuthForest session" position="bottom">
 						<Button variant="ghost" class="btn-icon sign-out" aria-label="Sign out" type="submit">
 							<LogOut size={18} aria-hidden="true" />
 						</Button>
-					</Tooltip>
+					</AdminTooltip>
 				</form>
 			</div>
 		</div>
@@ -133,13 +133,6 @@
 		text-transform: uppercase;
 	}
 
-	:global(.admin-header .ns-floating-tooltip) {
-		z-index: 100;
-		max-inline-size: min(12rem, calc(100vw - 1rem));
-		white-space: normal;
-		overflow-wrap: anywhere;
-	}
-
 	.header-actions {
 		display: flex;
 		align-items: center;
@@ -172,6 +165,8 @@
 	}
 
 	.admin-sidebar {
+		display: grid;
+		gap: 0.65rem;
 		position: sticky;
 		inset-block-start: 1.5rem;
 		align-self: start;
@@ -179,7 +174,7 @@
 	}
 
 	.sidebar-label {
-		margin: 0 0 0.8rem 0.75rem;
+		margin: 0.4rem 0 0.15rem 0.75rem;
 	}
 
 	.admin-content {

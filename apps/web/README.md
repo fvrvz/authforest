@@ -22,12 +22,14 @@ Keep `@sveltejs/kit` declared in this workspace's `package.json`: Void detects t
 The administrator console is at `/admin`. It redirects to the active
 organization's overview, which summarizes active memberships, applications, and
 roles. Administrators switch organizations using the NoStyle dropdown in the
-sidebar (or the compact header on small screens). Users, roles, and groups have separate screens at `/admin/users`,
-`/admin/roles`, and `/admin/groups`; group management is explicitly marked as in
-development until group assignment and role/claim behavior are implemented.
-New users
-receive a single-use passkey enrollment link that expires after ten minutes;
-share it privately. Existing password hashes
+sidebar (or the compact header on small screens). Platform administrators can
+create an organization from that dropdown; the creator becomes its initial
+administrator. Users, roles, and groups have separate screens at `/admin/users`,
+`/admin/roles`, and `/admin/groups`; user and role records use searchable
+NoStyle-styled tables, and create/edit/profile forms open in dialogs. Group
+management is explicitly marked as in development until group assignment and
+role/claim behavior are implemented. New users receive a single-use passkey
+enrollment link that expires after ten minutes; share it privately. Existing password hashes
 and secret-based clients are unchanged. Removing a user from an organization
 revokes refresh tokens for that organization's applications but preserves the
 global account and other memberships. Deleting an OAuth client revokes its

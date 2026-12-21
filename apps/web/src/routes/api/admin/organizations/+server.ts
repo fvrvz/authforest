@@ -9,7 +9,10 @@ export const GET: RequestHandler = async ({ cookies, setHeaders }) => {
 
   const organizations = await getAdminOrganizations(identity);
   return Response.json(
-    organizations.map(({ name, slug }) => ({ name, slug })),
+    {
+      organizations: organizations.map(({ name, slug }) => ({ name, slug })),
+      canCreateOrganization: identity.isPlatformAdmin,
+    },
     { headers: { "cache-control": "private, no-store" } },
   );
 };

@@ -2,7 +2,9 @@
 	import { untrack } from 'svelte';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { superForm } from 'sveltekit-superforms';
+	import { Trash2 } from 'lucide-svelte';
 	import Button from '#components/ui/Button.svelte';
+	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
 	import { AdminDeleteRoleSchema } from '#schemas/admin-user.schema';
 	import { withFormData } from '#utils/superforms';
@@ -10,7 +12,7 @@
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { AdminDeleteRoleFormProps } from '#types/admin';
 
-	let { roleId, roleName, formData }: AdminDeleteRoleFormProps = $props();
+	let { roleId, roleName, assignedUsers, formData }: AdminDeleteRoleFormProps = $props();
 	const { confirmations } = getUiServices();
 
 	const deleteRoleForm = superForm(
@@ -23,8 +25,8 @@
 			onSubmit: confirmBeforeSubmit(
 				confirmations,
 				() => ({
-					title: 'Delete role?',
-					message: `Deleting the ${roleName} role cannot be undone. Remove all role assignments first.`,
+					title: `Delete ${roleName}?`,
+					message: `This role has ${assignedUsers} ${assignedUsers === 1 ? 'assignment' : 'assignments'}. Remove all assignments before deletion; this action cannot be undone.`,
 					confirmText: 'Delete role',
 					variant: 'danger'
 				}),
@@ -41,5 +43,21 @@
 <form method="POST" action="?/deleteRole" use:enhance>
 	<HiddenInput name="roleId" value={$form.roleId} />
 	<HiddenInput name="confirmation" value={$form.confirmation} />
-	<Button type="submit" variant="danger" loading={$submitting}>Delete role</Button>
+	<AdminTooltip content={`Delete ${roleName}`}>
+		<Button
+			type="submit"
+			variant="ghost"
+			class="btn-icon danger-action"
+			aria-label={`Delete ${roleName}`}
+			loading={$submitting}
+		>
+			<Trash2 size={16} aria-hidden="true" />
+		</Button>
+	</AdminTooltip>
 </form>
+
+<style>
+	:global(.danger-action) {
+		color: var(--ns-danger);
+	}
+</style>

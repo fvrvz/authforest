@@ -1,22 +1,44 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { valibotClient } from 'sveltekit-superforms/adapters';
-	import { superForm } from 'sveltekit-superforms';
+	import { Pencil, Plus } from 'lucide-svelte';
 	import AdminDeleteRoleForm from '#components/admin/AdminDeleteRoleForm.svelte';
+	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
+	import AdminCreateRoleDialogContent from '#components/admin/AdminCreateRoleDialogContent.svelte';
+	import AdminEditRoleDialogContent from '#components/admin/AdminEditRoleDialogContent.svelte';
+	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import Button from '#components/ui/Button.svelte';
-	import Card from '@nostyle/svelte/components/Card.svelte';
-	import FormField from '#components/form/FormField.svelte';
-	import { AdminCreateRoleSchema } from '#schemas/admin-user.schema';
+	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const createRoleForm = superForm(untrack(() => data.forms.createRole), {
-		validators: valibotClient(AdminCreateRoleSchema),
-		validationMethod: 'onblur'
-	});
-	const { form, enhance, submitting } = createRoleForm;
+	const { dialogs } = getUiServices();
+
+	function openCreateRoleDialog() {
+		dialogs.open({
+			title: 'Create a role',
+			description: 'Add an organization-scoped role for managing application access.',
+			component: AdminCreateRoleDialogContent,
+			props: { formData: data.forms.createRole }
+		});
+	}
+
+	function openEditRoleDialog(role: (typeof data.roles)[number]) {
+		dialogs.open({
+			title: `Edit ${role.name}`,
+			description: 'Update this custom role. Existing assignments are preserved.',
+			component: AdminEditRoleDialogContent,
+			props: { formData: data.forms.updateRole, role }
+		});
+	}
+
+	function roleSearchText(role: (typeof data.roles)[number]) {
+		return [role.name, role.description ?? '', role.assignedUsers].join(' ');
+	}
+
+	function isBuiltInRole(role: (typeof data.roles)[number]) {
+		return role.isSystem || ['admin', 'user'].includes(role.name);
+	}
 </script>
 
 <svelte:head>
@@ -30,43 +52,66 @@
 			eyebrow={data.organization.slug}
 			title="Roles"
 			description="Define organization-level access roles and review where each role is assigned."
-		/>
+		>
+			{#snippet actions()}
+				<Button onclick={openCreateRoleDialog}>
+					<Plus size={17} aria-hidden="true" />
+					Create role
+				</Button>
+			{/snippet}
+		</AdminPageHeading>
 
-		<section class="create-role" aria-labelledby="create-role-title">
-			<h2 id="create-role-title">Create a role</h2>
-			<form method="POST" action="?/createRole" use:enhance>
-				<FormField form={createRoleForm} name="name" label="Role name" maxlength={64} />
-				<FormField form={createRoleForm} name="description" label="Description" maxlength={500} />
-				<Button type="submit" loading={$submitting}>Create role</Button>
-			</form>
-		</section>
-
-		<section class="role-list" aria-labelledby="role-list-title">
-			<h2 id="role-list-title">Organization roles</h2>
-			{#each data.roles as role (role.id)}
-				<Card className="role-card">
-					<div class="role-copy">
-						<div class="role-title">
-							<h3>{role.name}</h3>
-							{#if role.isSystem || ['admin', 'user'].includes(role.name)}
-								<span class="role-badge">Built-in</span>
+		<AdminDataTable
+			caption="Organization roles"
+			rows={data.roles}
+			getRowKey={(role) => role.id}
+			getSearchText={roleSearchText}
+			columnCount={4}
+			emptyMessage="No roles match this search."
+		>
+			{#snippet header()}
+				<tr>
+					<th scope="col">Role</th>
+					<th scope="col">Description</th>
+					<th scope="col">Assignments</th>
+					<th scope="col">Actions</th>
+				</tr>
+			{/snippet}
+			{#snippet row(role)}
+				<tr>
+					<th scope="row">
+						<span class="role-name">{role.name}</span>
+						{#if isBuiltInRole(role)}
+							<span class="role-badge">Built-in</span>
+						{/if}
+					</th>
+					<td>{role.description || 'No description provided.'}</td>
+					<td>{role.assignedUsers}</td>
+					<td>
+						<div class="row-actions" role="group" aria-label={`Actions for ${role.name}`}>
+							{#if !isBuiltInRole(role)}
+								<AdminTooltip content={`Edit ${role.name}`}>
+									<Button
+										variant="ghost"
+										class="btn-icon"
+										aria-label={`Edit ${role.name}`}
+										onclick={() => openEditRoleDialog(role)}
+									>
+										<Pencil size={16} aria-hidden="true" />
+									</Button>
+								</AdminTooltip>
+								<AdminDeleteRoleForm
+									roleId={role.id}
+									roleName={role.name}
+									assignedUsers={role.assignedUsers}
+									formData={data.forms.deleteRole}
+								/>
 							{/if}
 						</div>
-						<p>{role.description || 'No description provided.'}</p>
-						<span class="assignment-count">
-							{role.assignedUsers} {role.assignedUsers === 1 ? 'assignment' : 'assignments'}
-						</span>
-					</div>
-					{#if !role.isSystem && !['admin', 'user'].includes(role.name)}
-						<AdminDeleteRoleForm
-							roleId={role.id}
-							roleName={role.name}
-							formData={data.forms.deleteRole}
-						/>
-					{/if}
-				</Card>
-			{/each}
-		</section>
+					</td>
+				</tr>
+			{/snippet}
+		</AdminDataTable>
 	</main>
 </AdminShell>
 
@@ -75,67 +120,21 @@
 		padding-block-end: 4rem;
 	}
 
-	.create-role,
-	.role-list {
-		margin-block-start: 2rem;
+	.role-name {
+		font-weight: 650;
 	}
 
-	.create-role h2,
-	.role-list h2 {
-		margin-block-end: 1rem;
-		font-size: 1.15rem;
-	}
-
-	.create-role form {
-		display: grid;
-		gap: 0.75rem;
-		max-inline-size: 42rem;
-	}
-
-	.role-list {
-		display: grid;
-		gap: 0.75rem;
-	}
-
-	:global(.role-card) {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 1.1rem 1.25rem;
-	}
-
-	.role-copy {
-		min-inline-size: 0;
-	}
-
-	.role-title {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.6rem;
-	}
-
-	.role-title h3 {
-		margin: 0;
-		font-size: 1rem;
-	}
-
-	.role-copy p {
-		margin: 0.35rem 0;
+	.role-badge {
+		display: block;
+		margin-block-start: 0.2rem;
 		color: var(--ns-muted);
+		font-size: 0.75rem;
 	}
 
-	.role-badge,
-	.assignment-count {
-		color: var(--ns-muted);
-		font-size: 0.8rem;
-	}
-
-	@media (max-width: 36rem) {
-		:global(.role-card) {
-			align-items: flex-start;
-			flex-direction: column;
-		}
+	.row-actions {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		white-space: nowrap;
 	}
 </style>
