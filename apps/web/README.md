@@ -27,6 +27,20 @@ refresh tokens, but already-issued access tokens remain valid until they expire.
 The last administrator passkey cannot be removed until another administrator
 passkey has been registered.
 
+## Multi-tenant rollout
+
+The tenant data foundation is in place, but the console and authorization flows
+are still single-tenant. The migration creates the initial `AuthForest`
+organization and backfills existing users, roles, and OAuth clients into it.
+User identities remain global; organization memberships and tenant-scoped roles
+are stored separately, and existing administrators are also recorded as
+platform administrators. Existing OAuth client IDs, user IDs, credentials,
+sessions, and tokens are left unchanged.
+
+Do not onboard additional organizations until tenant-scoped authorization and
+organization selection are enabled in the console and OIDC flows. Upstream
+OIDC, SAML, SCIM, and tenant-aware audit workflows are later rollout phases.
+
 ## Forms and UI
 
 Put reusable Valibot schemas in `src/schemas`. Server actions should validate

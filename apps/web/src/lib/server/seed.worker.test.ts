@@ -50,9 +50,65 @@ describe("production-like bootstrap seeding", () => {
       email: bootstrapEmail,
       role_name: "admin",
     });
-    await expect(
-      verifyPassword(bootstrapPassword, firstAdmin?.password_hash ?? ""),
-    ).resolves.toBe(true);
+    await expect(verifyPassword(bootstrapPassword, firstAdmin?.password_hash ?? "")).resolves.toBe(
+      true,
+    );
+
+    const tenantAdmin = await env.DB.prepare(
+      `SELECT organizations.slug, organization_memberships.id AS membership_id,
+              organization_roles.name AS organization_role,
+              platform_admins.user_id AS platform_admin_id
+       FROM organization_memberships
+       LEFT JOIN organizations ON organizations.id = organization_memberships.organization_id
+       LEFT JOIN organization_membership_roles
+         ON organization_membership_roles.membership_id = organization_memberships.id
+        AND organization_membership_roles.organization_id = organization_memberships.organization_id
+       LEFT JOIN organization_roles
+         ON organization_roles.id = organization_membership_roles.role_id
+        AND organization_roles.organization_id = organization_membership_roles.organization_id
+       LEFT JOIN platform_admins ON platform_admins.user_id = organization_memberships.user_id
+       WHERE organization_memberships.user_id = ?`,
+    )
+      .bind(firstAdmin?.id)
+      .first<{
+        slug: string;
+        membership_id: string;
+        organization_role: string | null;
+        platform_admin_id: string | null;
+      }>();
+    expect(tenantAdmin).toMatchObject({
+      slug: "authforest",
+      organization_role: "admin",
+      platform_admin_id: firstAdmin?.id,
+    });
+
+    const otherOrganizationId = crypto.randomUUID();
+    const otherRoleId = crypto.randomUUID();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO organizations (id, slug, name) VALUES (?, ?, ?)").bind(
+        otherOrganizationId,
+        `test-${otherOrganizationId}`,
+        "Tenant isolation test",
+      ),
+      env.DB.prepare(
+        "INSERT INTO organization_roles (id, organization_id, name) VALUES (?, ?, ?)",
+      ).bind(otherRoleId, otherOrganizationId, "cross-tenant-test"),
+    ]);
+    try {
+      await expect(
+        env.DB.prepare(
+          `INSERT INTO organization_membership_roles (organization_id, membership_id, role_id)
+           VALUES ('default-authforest', ?, ?)`,
+        )
+          .bind(tenantAdmin?.membership_id, otherRoleId)
+          .run(),
+      ).rejects.toThrow();
+    } finally {
+      await env.DB.prepare("DELETE FROM organization_roles WHERE id = ?").bind(otherRoleId).run();
+      await env.DB.prepare("DELETE FROM organizations WHERE id = ?")
+        .bind(otherOrganizationId)
+        .run();
+    }
 
     const secondResponse = await fetchWorker(authorizationRequest());
     expect(secondResponse.status).toBe(400);

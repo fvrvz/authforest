@@ -3,8 +3,9 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { message, superValidate } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters";
 import { db } from "void/db";
-import { oauthClients, refreshTokens } from "@schema";
+import { oauthClients, organizationClients, refreshTokens } from "@schema";
 import { getAdminSession, requireAdminSession } from "#server/admin-session";
+import { DEFAULT_ORGANIZATION_ID } from "#server/tenancy";
 import { parseClientDetails, parseClientPublicKey } from "#server/services/admin-clients";
 import { parseRegisteredUris } from "#server/oidc-client-config";
 import {
@@ -96,20 +97,37 @@ export const actions: Actions = {
     if (!password && !passkey) {
       return message(form, "Select at least one sign-in method.", { status: 400 });
     }
-    const created = await db
-      .insert(oauthClients)
-      .values({
-        id: crypto.randomUUID(),
-        ...details,
-        clientType,
-        clientPublicJwk: publicJwk,
-        passwordLoginEnabled: password,
-        passkeyLoginEnabled: passkey,
-      })
-      .onConflictDoNothing()
-      .returning({ id: oauthClients.id })
+    const clientRowId = crypto.randomUUID();
+    const [created] = await db.batch([
+      db
+        .insert(oauthClients)
+        .values({
+          id: clientRowId,
+          ...details,
+          clientType,
+          clientPublicJwk: publicJwk,
+          passwordLoginEnabled: password,
+          passkeyLoginEnabled: passkey,
+        })
+        .onConflictDoNothing()
+        .returning({ id: oauthClients.id }),
+      db
+        .insert(organizationClients)
+        .values({
+          clientId: details.clientId,
+          organizationId: DEFAULT_ORGANIZATION_ID,
+        })
+        .onConflictDoNothing(),
+    ]);
+    if (created.length === 0)
+      return message(form, "A client with that ID already exists.", { status: 409 });
+    const assigned = await db
+      .select({ organizationId: organizationClients.organizationId })
+      .from(organizationClients)
+      .where(eq(organizationClients.clientId, details.clientId))
       .get();
-    if (!created) return message(form, "A client with that ID already exists.", { status: 409 });
+    if (assigned?.organizationId !== DEFAULT_ORGANIZATION_ID)
+      error(500, "The application could not be assigned to an organization");
     return message(form, "Application registered.");
   },
   details: async ({ request, cookies, setHeaders }) => {

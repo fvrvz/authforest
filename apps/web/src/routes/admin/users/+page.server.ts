@@ -3,11 +3,27 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { message, superValidate } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters";
 import { db } from "void/db";
-import { passkeyEnrollments, passkeys, refreshTokens, roles, userRoles, users } from "@schema";
+import {
+  organizationMembershipRoles,
+  organizationMemberships,
+  organizationRoles,
+  passkeyEnrollments,
+  passkeys,
+  platformAdmins,
+  refreshTokens,
+  roles,
+  userRoles,
+  users,
+} from "@schema";
 import { getAdminSession, requireAdminSession } from "#server/admin-session";
 import { generateOpaqueToken, hashOpaqueToken, PASSKEY_ONLY_PASSWORD_HASH } from "#server/crypto";
 import { passkeyRelyingParty } from "#server/passkeys";
 import { ensureSeeded } from "#server/seed";
+import {
+  DEFAULT_ORGANIZATION_ID,
+  defaultOrganizationMembershipId,
+  defaultOrganizationRoleId,
+} from "#server/tenancy";
 import {
   AdminCreateRoleSchema,
   AdminCreateUserSchema,
@@ -125,6 +141,7 @@ export const actions: Actions = {
     const origin = passkeyRelyingParty(url.toString()).origin;
     const token = generateOpaqueToken();
     const userId = crypto.randomUUID();
+    const membershipId = defaultOrganizationMembershipId(userId);
     await db.batch([
       db.insert(users).values({
         id: userId,
@@ -137,6 +154,18 @@ export const actions: Actions = {
         updatedBy: admin.id,
       }),
       db.insert(userRoles).values({ userId, roleId: userRole.id }),
+      db.insert(organizationMemberships).values({
+        id: membershipId,
+        organizationId: DEFAULT_ORGANIZATION_ID,
+        userId,
+        createdBy: admin.id,
+        joinedAt: new Date().toISOString(),
+      }),
+      db.insert(organizationMembershipRoles).values({
+        organizationId: DEFAULT_ORGANIZATION_ID,
+        membershipId,
+        roleId: defaultOrganizationRoleId(userRole.id),
+      }),
       db.insert(passkeyEnrollments).values({
         tokenHash: await hashOpaqueToken(token),
         userId,
@@ -245,12 +274,56 @@ export const actions: Actions = {
     const form = await superValidate(request, userRoleAdapter);
     if (!form.valid) return fail(400, { form });
     const { userId, roleId } = form.data;
-    const [user, role] = await Promise.all([
+    const [user, role, membership, organizationRole] = await Promise.all([
       db.select({ id: users.id }).from(users).where(eq(users.id, userId)).get(),
-      db.select({ id: roles.id }).from(roles).where(eq(roles.id, roleId)).get(),
+      db.select({ id: roles.id, name: roles.name }).from(roles).where(eq(roles.id, roleId)).get(),
+      db
+        .select({ id: organizationMemberships.id })
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.userId, userId),
+            eq(organizationMemberships.organizationId, DEFAULT_ORGANIZATION_ID),
+          ),
+        )
+        .get(),
+      db
+        .select({ id: organizationRoles.id })
+        .from(organizationRoles)
+        .where(
+          and(
+            eq(organizationRoles.id, defaultOrganizationRoleId(roleId)),
+            eq(organizationRoles.organizationId, DEFAULT_ORGANIZATION_ID),
+          ),
+        )
+        .get(),
     ]);
-    if (!user || !role) return message(form, "User or role not found.", { status: 404 });
-    await db.insert(userRoles).values({ userId, roleId }).onConflictDoNothing().run();
+    if (!user || !role || !membership || !organizationRole)
+      return message(form, "User or role not found.", { status: 404 });
+    const userRoleAssignment = db
+      .insert(userRoles)
+      .values({ userId, roleId })
+      .onConflictDoNothing();
+    const organizationRoleAssignment = db
+      .insert(organizationMembershipRoles)
+      .values({
+        organizationId: DEFAULT_ORGANIZATION_ID,
+        membershipId: membership.id,
+        roleId: organizationRole.id,
+      })
+      .onConflictDoNothing();
+    if (role.name === "admin") {
+      await db.batch([
+        userRoleAssignment,
+        organizationRoleAssignment,
+        db
+          .insert(platformAdmins)
+          .values({ userId, createdBy: "admin-console" })
+          .onConflictDoNothing(),
+      ]);
+    } else {
+      await db.batch([userRoleAssignment, organizationRoleAssignment]);
+    }
     return message(form, "Role assigned.");
   },
   removeRole: async ({ request, cookies, setHeaders }) => {
@@ -259,29 +332,53 @@ export const actions: Actions = {
     const form = await superValidate(request, userRoleAdapter);
     if (!form.valid) return fail(400, { form });
     const { userId, roleId } = form.data;
-    const role = await db
-      .select({ name: roles.name })
-      .from(roles)
-      .where(eq(roles.id, roleId))
-      .get();
-    if (!role) return message(form, "Role not found.", { status: 404 });
+    const [role, membership] = await Promise.all([
+      db.select({ name: roles.name }).from(roles).where(eq(roles.id, roleId)).get(),
+      db
+        .select({ id: organizationMemberships.id })
+        .from(organizationMemberships)
+        .where(
+          and(
+            eq(organizationMemberships.userId, userId),
+            eq(organizationMemberships.organizationId, DEFAULT_ORGANIZATION_ID),
+          ),
+        )
+        .get(),
+    ]);
+    if (!role || !membership)
+      return message(form, "Role or membership not found.", { status: 404 });
     if (role.name === "admin" && userId === admin.id) {
       return message(form, "You cannot remove your own administrator role.", { status: 400 });
     }
-    const result = await db
-      .delete(userRoles)
-      .where(
-        and(
-          eq(userRoles.userId, userId),
-          eq(userRoles.roleId, roleId),
-          role.name === "admin"
-            ? sql`(SELECT COUNT(*) FROM user_roles JOIN roles ON roles.id = user_roles.role_id WHERE roles.name = 'admin') > 1`
-            : sql`1 = 1`,
-        ),
-      )
-      .returning({ userId: userRoles.userId })
-      .get();
-    if (!result) {
+    const [result] = await db.batch([
+      db
+        .delete(userRoles)
+        .where(
+          and(
+            eq(userRoles.userId, userId),
+            eq(userRoles.roleId, roleId),
+            role.name === "admin"
+              ? sql`(SELECT COUNT(*) FROM user_roles JOIN roles ON roles.id = user_roles.role_id WHERE roles.name = 'admin') > 1`
+              : sql`1 = 1`,
+          ),
+        )
+        .returning({ userId: userRoles.userId }),
+      db
+        .delete(organizationMembershipRoles)
+        .where(
+          and(
+            eq(organizationMembershipRoles.organizationId, DEFAULT_ORGANIZATION_ID),
+            eq(organizationMembershipRoles.membershipId, membership.id),
+            eq(organizationMembershipRoles.roleId, defaultOrganizationRoleId(roleId)),
+            sql`NOT EXISTS (
+              SELECT 1 FROM user_roles
+              WHERE user_roles.user_id = ${userId} AND user_roles.role_id = ${roleId}
+            )`,
+          ),
+        )
+        .returning({ roleId: organizationMembershipRoles.roleId }),
+    ]);
+    if (result.length === 0) {
       return message(
         form,
         "The role could not be removed; at least one administrator is required.",
@@ -289,6 +386,9 @@ export const actions: Actions = {
           status: 400,
         },
       );
+    }
+    if (role.name === "admin") {
+      await db.delete(platformAdmins).where(eq(platformAdmins.userId, userId)).run();
     }
     return message(form, "Role removed.");
   },
@@ -298,10 +398,11 @@ export const actions: Actions = {
     const form = await superValidate(request, createRoleAdapter);
     if (!form.valid) return fail(400, { form });
     const { name, description } = form.data;
+    const roleId = crypto.randomUUID();
     const created = await db
       .insert(roles)
       .values({
-        id: crypto.randomUUID(),
+        id: roleId,
         name,
         description: description.trim(),
       })
@@ -309,6 +410,16 @@ export const actions: Actions = {
       .returning({ id: roles.id })
       .get();
     if (!created) return message(form, "That role already exists.", { status: 409 });
+    await db
+      .insert(organizationRoles)
+      .values({
+        id: defaultOrganizationRoleId(roleId),
+        organizationId: DEFAULT_ORGANIZATION_ID,
+        name,
+        description: description.trim(),
+      })
+      .onConflictDoNothing()
+      .run();
     return message(form, "Role created.");
   },
   deleteRole: async ({ request, cookies, setHeaders }) => {
@@ -333,6 +444,11 @@ export const actions: Actions = {
         and(
           eq(roles.id, roleId),
           sql`NOT EXISTS (SELECT 1 FROM user_roles WHERE user_roles.role_id = ${roleId})`,
+          sql`NOT EXISTS (
+          SELECT 1 FROM organization_membership_roles
+          WHERE organization_membership_roles.organization_id = ${DEFAULT_ORGANIZATION_ID}
+            AND organization_membership_roles.role_id = ${defaultOrganizationRoleId(roleId)}
+        )`,
         ),
       )
       .returning({ id: roles.id })
@@ -341,6 +457,15 @@ export const actions: Actions = {
       return message(form, "Remove all role assignments before deleting this role.", {
         status: 400,
       });
+    await db
+      .delete(organizationRoles)
+      .where(
+        and(
+          eq(organizationRoles.id, defaultOrganizationRoleId(roleId)),
+          eq(organizationRoles.organizationId, DEFAULT_ORGANIZATION_ID),
+        ),
+      )
+      .run();
     return message(form, "Role deleted.");
   },
   deletePasskey: async ({ request, cookies, setHeaders }) => {

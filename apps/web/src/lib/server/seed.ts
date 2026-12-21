@@ -1,10 +1,96 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "void/db";
 import { env } from "void/env";
-import { oauthClients, roles, userRoles, users } from "@schema";
+import {
+  oauthClients,
+  organizationClients,
+  organizationMembershipRoles,
+  organizationMemberships,
+  organizationRoles,
+  organizations,
+  platformAdmins,
+  roles,
+  userRoles,
+  users,
+} from "@schema";
 import { hashPassword, verifyPassword } from "#server/crypto";
+import {
+  DEFAULT_ORGANIZATION_ID,
+  defaultOrganizationMembershipId,
+  defaultOrganizationRoleId,
+} from "#server/tenancy";
 
 let seededPromise: Promise<void> | undefined;
+
+async function ensureDefaultOrganization(): Promise<void> {
+  const organization = await db
+    .select({ id: organizations.id })
+    .from(organizations)
+    .where(eq(organizations.id, DEFAULT_ORGANIZATION_ID))
+    .get();
+  if (!organization) {
+    throw new Error(
+      "The default organization is missing; apply database migrations before startup",
+    );
+  }
+}
+
+async function ensureDefaultOrganizationRoles(): Promise<void> {
+  const missingRoles = await db
+    .select({
+      id: roles.id,
+      name: roles.name,
+      description: roles.description,
+    })
+    .from(roles)
+    .leftJoin(
+      organizationRoles,
+      and(
+        eq(organizationRoles.id, sql<string>`'default-' || ${roles.id}`),
+        eq(organizationRoles.organizationId, DEFAULT_ORGANIZATION_ID),
+      ),
+    )
+    .where(isNull(organizationRoles.id));
+  for (const role of missingRoles) {
+    await db
+      .insert(organizationRoles)
+      .values({
+        id: defaultOrganizationRoleId(role.id),
+        organizationId: DEFAULT_ORGANIZATION_ID,
+        name: role.name,
+        description: role.description,
+        isSystem: role.name === "admin" || role.name === "user",
+      })
+      .onConflictDoNothing()
+      .run();
+  }
+}
+
+async function ensureDefaultOrganizationClient(clientId: string): Promise<void> {
+  const existing = await db
+    .select()
+    .from(organizationClients)
+    .where(eq(organizationClients.clientId, clientId))
+    .get();
+  if (existing && existing.organizationId !== DEFAULT_ORGANIZATION_ID) {
+    throw new Error(`OAuth client ${clientId} is assigned to a different organization`);
+  }
+  if (!existing) {
+    await db
+      .insert(organizationClients)
+      .values({ clientId, organizationId: DEFAULT_ORGANIZATION_ID })
+      .onConflictDoNothing()
+      .run();
+    const assigned = await db
+      .select({ organizationId: organizationClients.organizationId })
+      .from(organizationClients)
+      .where(eq(organizationClients.clientId, clientId))
+      .get();
+    if (assigned?.organizationId !== DEFAULT_ORGANIZATION_ID) {
+      throw new Error(`OAuth client ${clientId} could not be assigned to the default organization`);
+    }
+  }
+}
 
 async function seedClicureLocalClient(): Promise<void> {
   if (!env.SEED_CLICURE_LOCAL_CLIENT) {
@@ -22,7 +108,11 @@ async function seedClicureLocalClient(): Promise<void> {
   const clientId = "clicure-local-dev";
   const redirectUri = "http://localhost:5174/api/auth/callback/authforest";
   const postLogoutRedirectUri = "http://localhost:5174/login";
-  let client = await db.select().from(oauthClients).where(eq(oauthClients.clientId, clientId)).get();
+  let client = await db
+    .select()
+    .from(oauthClients)
+    .where(eq(oauthClients.clientId, clientId))
+    .get();
 
   if (!client) {
     await db
@@ -60,9 +150,12 @@ async function seedClicureLocalClient(): Promise<void> {
       .set({ scopes: [...scopes, ...missingScopes].join(" ") })
       .where(eq(oauthClients.clientId, clientId));
   }
+  await ensureDefaultOrganizationClient(clientId);
 }
 
 async function runSeed(setPhase: (phase: string) => void): Promise<void> {
+  await ensureDefaultOrganization();
+
   setPhase("admin_role");
   let adminRole = await db.select().from(roles).where(eq(roles.name, "admin")).get();
   if (!adminRole) {
@@ -86,6 +179,7 @@ async function runSeed(setPhase: (phase: string) => void): Promise<void> {
       })
       .onConflictDoNothing();
   }
+  await ensureDefaultOrganizationRoles();
 
   setPhase("bootstrap_admin");
   if (env.SEED_DEFAULT_ADMIN) {
@@ -131,10 +225,66 @@ async function runSeed(setPhase: (phase: string) => void): Promise<void> {
       throw new Error("Unable to seed bootstrap admin because the admin role is missing");
     }
 
-    await db
-      .insert(userRoles)
-      .values({ userId: bootstrapAdmin.id, roleId: adminRole.id })
-      .onConflictDoNothing();
+    const membershipId = defaultOrganizationMembershipId(bootstrapAdmin.id);
+    const membershipState = await db
+      .select({
+        hasUserRole: sql<number>`EXISTS (
+          SELECT 1 FROM user_roles
+          WHERE user_roles.user_id = ${bootstrapAdmin.id}
+            AND user_roles.role_id = ${adminRole.id}
+        )`,
+        hasPlatformAdmin: sql<number>`EXISTS (
+          SELECT 1 FROM platform_admins WHERE platform_admins.user_id = ${bootstrapAdmin.id}
+        )`,
+        hasMembership: sql<number>`EXISTS (
+          SELECT 1 FROM organization_memberships
+          WHERE organization_memberships.id = ${membershipId}
+            AND organization_memberships.organization_id = ${DEFAULT_ORGANIZATION_ID}
+        )`,
+        hasOrganizationRole: sql<number>`EXISTS (
+          SELECT 1 FROM organization_membership_roles
+          WHERE organization_membership_roles.organization_id = ${DEFAULT_ORGANIZATION_ID}
+            AND organization_membership_roles.membership_id = ${membershipId}
+            AND organization_membership_roles.role_id = ${defaultOrganizationRoleId(adminRole.id)}
+        )`,
+      })
+      .from(users)
+      .where(eq(users.id, bootstrapAdmin.id))
+      .get();
+    if (!membershipState) {
+      throw new Error("Unable to verify bootstrap admin organization membership");
+    }
+
+    if (Object.values(membershipState).some((exists) => exists === 0)) {
+      await db.batch([
+        db
+          .insert(userRoles)
+          .values({ userId: bootstrapAdmin.id, roleId: adminRole.id })
+          .onConflictDoNothing(),
+        db
+          .insert(platformAdmins)
+          .values({ userId: bootstrapAdmin.id, createdBy: "seed" })
+          .onConflictDoNothing(),
+        db
+          .insert(organizationMemberships)
+          .values({
+            id: membershipId,
+            organizationId: DEFAULT_ORGANIZATION_ID,
+            userId: bootstrapAdmin.id,
+            createdBy: "seed",
+            joinedAt: new Date().toISOString(),
+          })
+          .onConflictDoNothing(),
+        db
+          .insert(organizationMembershipRoles)
+          .values({
+            organizationId: DEFAULT_ORGANIZATION_ID,
+            membershipId,
+            roleId: defaultOrganizationRoleId(adminRole.id),
+          })
+          .onConflictDoNothing(),
+      ]);
+    }
   }
 
   setPhase("admin_panel_client");
@@ -178,6 +328,14 @@ async function runSeed(setPhase: (phase: string) => void): Promise<void> {
         })
         .onConflictDoNothing();
     }
+  }
+  const adminPanelClient = await db
+    .select({ clientId: oauthClients.clientId })
+    .from(oauthClients)
+    .where(eq(oauthClients.clientId, "idp-admin-panel"))
+    .get();
+  if (adminPanelClient) {
+    await ensureDefaultOrganizationClient(adminPanelClient.clientId);
   }
 
   setPhase("clicure_local_client");

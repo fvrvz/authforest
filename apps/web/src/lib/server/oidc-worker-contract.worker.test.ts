@@ -142,6 +142,23 @@ describe("OIDC Worker contract", () => {
     )
       .bind(userId)
       .run();
+    const membershipId = `default-${userId}`;
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO organization_memberships
+         (id, organization_id, user_id, created_by, joined_at)
+         VALUES (?, 'default-authforest', ?, 'worker-test', datetime('now'))`,
+      ).bind(membershipId, userId),
+      env.DB.prepare(
+        `INSERT INTO organization_membership_roles (organization_id, membership_id, role_id)
+         SELECT 'default-authforest', ?, 'default-' || user_roles.role_id
+         FROM user_roles
+         WHERE user_roles.user_id = ?`,
+      ).bind(membershipId, userId),
+      env.DB.prepare(
+        "INSERT INTO platform_admins (user_id, created_by) VALUES (?, 'worker-test')",
+      ).bind(userId),
+    ]);
 
     const loginRequest = formRequest("/admin/login?/password", { username, password });
     loginRequest.headers.set("accept", "text/html");
@@ -185,6 +202,12 @@ describe("OIDC Worker contract", () => {
       .bind(clientId)
       .first<{ client_type: string; password_login_enabled: number }>();
     expect(stored).toMatchObject({ client_type: "public", password_login_enabled: 1 });
+    const clientOrganization = await env.DB.prepare(
+      "SELECT organization_id FROM organization_clients WHERE client_id = ?",
+    )
+      .bind(clientId)
+      .first<{ organization_id: string }>();
+    expect(clientOrganization?.organization_id).toBe("default-authforest");
     const deleteRequest = formRequest("/admin/clients?/delete", {
       clientId,
       confirmation: clientId,
@@ -196,6 +219,12 @@ describe("OIDC Worker contract", () => {
       .bind(clientId)
       .first();
     expect(removed).toBeNull();
+    const removedOrganization = await env.DB.prepare(
+      "SELECT client_id FROM organization_clients WHERE client_id = ?",
+    )
+      .bind(clientId)
+      .first();
+    expect(removedOrganization).toBeNull();
     const generatedRequest = formRequest("/admin/clients?/create", {
       clientId: suggestedId,
       clientName: "Generated ID client",
@@ -253,6 +282,23 @@ describe("OIDC Worker contract", () => {
       .first<{ id: string; password_hash: string }>();
     expect(newUser?.password_hash).toBe("!passkey-only");
     if (!newUser) throw new Error("User creation did not persist");
+    const newUserMembership = await env.DB.prepare(
+      `SELECT organization_memberships.organization_id, organization_roles.name AS role_name
+       FROM organization_memberships
+       JOIN organization_membership_roles
+         ON organization_membership_roles.membership_id = organization_memberships.id
+        AND organization_membership_roles.organization_id = organization_memberships.organization_id
+       JOIN organization_roles
+         ON organization_roles.id = organization_membership_roles.role_id
+        AND organization_roles.organization_id = organization_membership_roles.organization_id
+       WHERE organization_memberships.user_id = ?`,
+    )
+      .bind(newUser.id)
+      .first<{ organization_id: string; role_name: string }>();
+    expect(newUserMembership).toMatchObject({
+      organization_id: "default-authforest",
+      role_name: "user",
+    });
     const enrollment = await env.DB.prepare(
       "SELECT COUNT(*) AS count FROM passkey_enrollments WHERE user_id = ? AND expires_at > ?",
     )
