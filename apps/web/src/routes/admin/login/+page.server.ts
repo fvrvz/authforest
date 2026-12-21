@@ -3,8 +3,14 @@ import { message, superValidate, type SuperValidated } from "sveltekit-superform
 import { valibot } from "sveltekit-superforms/adapters";
 import { LoginSchema, type LoginInput } from "#schemas/auth.schema";
 import { PasskeyCredentialSubmissionSchema } from "#schemas/passkey.schema";
-import { getAdminSession } from "#server/admin-session";
-import { getUserByIdentifier, getUserWithRolesById } from "#server/auth-helpers";
+import {
+  ACTIVE_ORGANIZATION_COOKIE,
+  getAdminIdentityForUser,
+  getAdminOrganizations,
+  getAdminSession,
+  setActiveOrganizationCookie,
+} from "#server/admin-session";
+import { getUserByIdentifier } from "#server/auth-helpers";
 import { consumeLoginRateLimit, consumePasskeyRateLimit } from "#server/auth-rate-limit";
 import { createUiSession } from "#server/auth-state";
 import {
@@ -42,13 +48,16 @@ function clientAddress(address: string | null, url: URL): string {
 }
 
 async function finishLogin(userId: string, cookies: Cookies): Promise<never> {
-  const found = await getUserWithRolesById(userId);
-  if (!found?.roles.includes("admin")) error(403, "Administrator access is required");
+  const identity = await getAdminIdentityForUser(userId);
+  if (!identity) error(403, "Administrator access is required");
+  const organizations = await getAdminOrganizations(identity);
+  if (organizations.length === 0) error(403, "No active organization access is available");
+
   const sessionId = generateOpaqueToken();
   await createUiSession(
     sessionId,
-    found.user.id,
-    found.user.username,
+    identity.user.id,
+    identity.user.username,
     Date.now() + sessionSeconds * 1000,
   );
   cookies.set("af_session", sessionId, {
@@ -58,14 +67,20 @@ async function finishLogin(userId: string, cookies: Cookies): Promise<never> {
     path: "/",
     maxAge: sessionSeconds,
   });
-  redirect(303, "/admin/clients");
+  const [onlyOrganization] = organizations;
+  if (onlyOrganization && organizations.length === 1) {
+    setActiveOrganizationCookie(cookies, onlyOrganization.slug);
+    redirect(303, "/admin/clients");
+  }
+  cookies.delete(ACTIVE_ORGANIZATION_COOKIE, { path: "/admin" });
+  redirect(303, "/admin");
 }
 
 export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => {
   if (request.method === "GET") {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
   }
-  if (await getAdminSession(cookies)) redirect(303, "/admin/clients");
+  if (await getAdminSession(cookies)) redirect(303, "/admin");
   return { adminLoginForm: await superValidate(loginAdapter) };
 };
 

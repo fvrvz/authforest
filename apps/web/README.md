@@ -22,24 +22,35 @@ Keep `@sveltejs/kit` declared in this workspace's `package.json`: Void detects t
 The administrator console is at `/admin`. An administrator can manage OAuth clients,
 users, roles and passkeys there. New users receive a single-use passkey enrollment
 link that expires after ten minutes; share it privately. Existing password hashes
-and secret-based clients are unchanged. Deleting a user or client revokes its
-refresh tokens, but already-issued access tokens remain valid until they expire.
-The last administrator passkey cannot be removed until another administrator
-passkey has been registered.
+and secret-based clients are unchanged. Removing a user from an organization
+revokes refresh tokens for that organization's applications but preserves the
+global account and other memberships. Deleting an OAuth client revokes its
+refresh tokens; already-issued access tokens remain valid until they expire.
+Only platform administrators can edit global profile data or manage existing
+passkeys.
 
 ## Multi-tenant rollout
 
-The tenant data foundation is in place, but the console and authorization flows
-are still single-tenant. The migration creates the initial `AuthForest`
-organization and backfills existing users, roles, and OAuth clients into it.
-User identities remain global; organization memberships and tenant-scoped roles
-are stored separately, and existing administrators are also recorded as
-platform administrators. Existing OAuth client IDs, user IDs, credentials,
-sessions, and tokens are left unchanged.
+The tenant data foundation, organization selection, tenant-scoped admin pages,
+and OIDC membership checks are implemented. The migration creates the initial
+`AuthForest` organization and backfills existing users, roles, and OAuth clients
+into it. User identities remain global; organization memberships and
+tenant-scoped roles are stored separately, and existing administrators are also
+recorded as platform administrators. Existing OAuth client IDs, user IDs,
+credentials, sessions, and tokens are left unchanged.
 
-Do not onboard additional organizations until tenant-scoped authorization and
-organization selection are enabled in the console and OIDC flows. Upstream
-OIDC, SAML, SCIM, and tenant-aware audit workflows are later rollout phases.
+Each admin request validates the selected organization against platform-admin
+access or an active organization-admin membership; the selection cookie is not
+an authorization grant. OAuth clients belong to one organization, and
+authorization-code and refresh-token grants require active membership in that
+organization. OIDC tokens carry organization-scoped role claims, while
+OIDC-authenticated API requests and UserInfo validate current membership.
+
+Do not onboard additional organizations until their provisioning flow, the
+remaining tenant-aware workflows, and the production migration/deployment have
+been reviewed and approved. This code change does not apply migrations or deploy
+Cloudflare resources. Upstream OIDC, SAML, SCIM, and tenant-aware audit workflows
+remain later rollout phases.
 
 ## Forms and UI
 

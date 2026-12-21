@@ -9,6 +9,7 @@ import {
   revokeRefreshTokenFamily,
   rotateRefreshToken,
 } from "#server/refresh-token-state";
+import { getActiveOrganizationMembership } from "#server/tenancy";
 import type { TokenRequestFields } from "#server/oidc-token";
 import {
   getRefreshLifetimeMs,
@@ -22,6 +23,7 @@ export async function handleRefreshTokenGrant(
   request: Request,
   fields: TokenRequestFields,
   client: typeof oauthClients.$inferSelect,
+  organizationId: string,
 ): Promise<Response> {
   if (!fields.refreshToken) {
     return tokenError("invalid_request", 400, "refresh_token is required.");
@@ -70,11 +72,18 @@ export async function handleRefreshTokenGrant(
   if (!user) {
     return tokenError("invalid_grant", 400, "The refresh token is invalid or expired.");
   }
+  const membership = await getActiveOrganizationMembership(user.id, organizationId);
+  if (!membership) {
+    await revokeRefreshTokenFamily(stored.familyId, nowMs);
+    return tokenError("invalid_grant", 400, "The refresh token is invalid or expired.");
+  }
 
   const pair = await signTokenPair(
     user,
     client,
     scopes.join(" "),
+    organizationId,
+    membership.roles,
     authTimeMs,
     undefined,
     resolveIssuer(request.url),

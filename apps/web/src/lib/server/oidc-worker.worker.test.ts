@@ -38,6 +38,9 @@ describe("OIDC Worker integration", () => {
     )
       .bind("worker-client-record", "worker-client", "Worker test client", "public")
       .run();
+    await env.DB.prepare(
+      "INSERT INTO organization_clients (client_id, organization_id) VALUES ('worker-client', 'default-authforest')",
+    ).run();
 
     const response = await fetchWorker(
       new Request("https://identity.example.test/oauth2/revoke", {
@@ -56,9 +59,7 @@ describe("OIDC Worker integration", () => {
   });
 
   it("shows a CSRF-bound confirmation page for logout requests without an ID-token hint", async () => {
-    const response = await fetchWorker(
-      new Request("https://identity.example.test/oauth2/logout"),
-    );
+    const response = await fetchWorker(new Request("https://identity.example.test/oauth2/logout"));
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");

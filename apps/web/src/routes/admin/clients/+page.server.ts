@@ -1,11 +1,15 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { message, superValidate } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters";
 import { db } from "void/db";
 import { oauthClients, organizationClients, refreshTokens } from "@schema";
-import { getAdminSession, requireAdminSession } from "#server/admin-session";
-import { DEFAULT_ORGANIZATION_ID } from "#server/tenancy";
+import {
+  ACTIVE_ORGANIZATION_COOKIE,
+  getAdminOrganizationSession,
+  getAdminSession,
+  requireOrganizationAdminSession,
+} from "#server/admin-session";
 import { parseClientDetails, parseClientPublicKey } from "#server/services/admin-clients";
 import { parseRegisteredUris } from "#server/oidc-client-config";
 import {
@@ -27,7 +31,13 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
   if (request.method === "GET") {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
   }
-  if (!(await getAdminSession(cookies))) redirect(303, "/admin/login");
+  const identity = await getAdminSession(cookies);
+  if (!identity) redirect(303, "/admin/login");
+  const context = await getAdminOrganizationSession(
+    cookies,
+    cookies.get(ACTIVE_ORGANIZATION_COOKIE) ?? "",
+  );
+  if (!context) redirect(303, "/admin");
   const clients = await db
     .select({
       clientId: oauthClients.clientId,
@@ -41,7 +51,9 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
       passwordLoginEnabled: oauthClients.passwordLoginEnabled,
       passkeyLoginEnabled: oauthClients.passkeyLoginEnabled,
     })
-    .from(oauthClients);
+    .from(oauthClients)
+    .innerJoin(organizationClients, eq(organizationClients.clientId, oauthClients.clientId))
+    .where(eq(organizationClients.organizationId, context.organization.id));
   const suggestedClientId = crypto.randomUUID();
   const [registrationForm, detailsForm, methodsForm, publicKeyForm, deleteForm] = await Promise.all(
     [
@@ -61,6 +73,7 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
       publicKey: publicKeyForm,
       deleteClient: deleteForm,
     },
+    organization: context.organization,
     clients: clients.map((client) => {
       const redirectUris = parseRegisteredUris(client.redirectUrisJson);
       const logoutUris = parseRegisteredUris(client.postLogoutRedirectUrisJson);
@@ -74,7 +87,7 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
 export const actions: Actions = {
   create: async ({ request, cookies, setHeaders }) => {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
-    await requireAdminSession(cookies);
+    const admin = await requireOrganizationAdminSession(cookies);
     const form = await superValidate(request, registrationAdapter);
     if (!form.valid) {
       form.data.publicKey = "";
@@ -115,7 +128,7 @@ export const actions: Actions = {
         .insert(organizationClients)
         .values({
           clientId: details.clientId,
-          organizationId: DEFAULT_ORGANIZATION_ID,
+          organizationId: admin.organization.id,
         })
         .onConflictDoNothing(),
     ]);
@@ -126,13 +139,13 @@ export const actions: Actions = {
       .from(organizationClients)
       .where(eq(organizationClients.clientId, details.clientId))
       .get();
-    if (assigned?.organizationId !== DEFAULT_ORGANIZATION_ID)
+    if (assigned?.organizationId !== admin.organization.id)
       error(500, "The application could not be assigned to an organization");
     return message(form, "Application registered.");
   },
   details: async ({ request, cookies, setHeaders }) => {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
-    await requireAdminSession(cookies);
+    const admin = await requireOrganizationAdminSession(cookies);
     const form = await superValidate(request, detailsAdapter);
     if (!form.valid) return fail(400, { form });
     const details = parseClientDetails(form.data);
@@ -144,7 +157,16 @@ export const actions: Actions = {
         ...details,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(oauthClients.clientId, details.clientId))
+      .where(
+        and(
+          eq(oauthClients.clientId, details.clientId),
+          sql`EXISTS (
+            SELECT 1 FROM organization_clients
+            WHERE organization_clients.client_id = oauth_clients.client_id
+              AND organization_clients.organization_id = ${admin.organization.id}
+          )`,
+        ),
+      )
       .returning({ id: oauthClients.id })
       .get();
     if (!updated) return message(form, "Client not found.", { status: 404 });
@@ -152,25 +174,51 @@ export const actions: Actions = {
   },
   delete: async ({ request, cookies, setHeaders }) => {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
-    await requireAdminSession(cookies);
+    const admin = await requireOrganizationAdminSession(cookies);
     const form = await superValidate(request, deleteAdapter);
     if (!form.valid) return fail(400, { form });
     const { clientId, confirmation } = form.data;
     if (confirmation !== clientId)
       return message(form, "Enter the client ID to confirm deletion.", { status: 400 });
     const [, deleted] = await db.batch([
-      db.delete(refreshTokens).where(eq(refreshTokens.clientId, clientId)),
+      db.delete(refreshTokens).where(
+        and(
+          eq(refreshTokens.clientId, clientId),
+          sql`EXISTS (
+              SELECT 1 FROM organization_clients
+              WHERE organization_clients.client_id = refresh_tokens.client_id
+                AND organization_clients.organization_id = ${admin.organization.id}
+            )`,
+        ),
+      ),
       db
         .delete(oauthClients)
-        .where(eq(oauthClients.clientId, clientId))
+        .where(
+          and(
+            eq(oauthClients.clientId, clientId),
+            sql`EXISTS (
+              SELECT 1 FROM organization_clients
+              WHERE organization_clients.client_id = oauth_clients.client_id
+                AND organization_clients.organization_id = ${admin.organization.id}
+            )`,
+          ),
+        )
         .returning({ id: oauthClients.id }),
+      db
+        .delete(organizationClients)
+        .where(
+          and(
+            eq(organizationClients.clientId, clientId),
+            eq(organizationClients.organizationId, admin.organization.id),
+          ),
+        ),
     ]);
     if (deleted.length === 0) return message(form, "Client not found.", { status: 404 });
     return message(form, "Application deleted.");
   },
   update: async ({ request, cookies, setHeaders }) => {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
-    await requireAdminSession(cookies);
+    const admin = await requireOrganizationAdminSession(cookies);
     const form = await superValidate(request, methodsAdapter);
     if (!form.valid) return fail(400, { form });
     const { clientId, password: passwordLoginEnabled, passkey: passkeyLoginEnabled } = form.data;
@@ -184,7 +232,16 @@ export const actions: Actions = {
         passkeyLoginEnabled,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(oauthClients.clientId, clientId))
+      .where(
+        and(
+          eq(oauthClients.clientId, clientId),
+          sql`EXISTS (
+            SELECT 1 FROM organization_clients
+            WHERE organization_clients.client_id = oauth_clients.client_id
+              AND organization_clients.organization_id = ${admin.organization.id}
+          )`,
+        ),
+      )
       .returning({ id: oauthClients.id })
       .get();
     if (!updated) return message(form, "Client not found.", { status: 404 });
@@ -192,7 +249,7 @@ export const actions: Actions = {
   },
   publicKey: async ({ request, cookies, setHeaders }) => {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
-    await requireAdminSession(cookies);
+    const admin = await requireOrganizationAdminSession(cookies);
     const form = await superValidate(request, publicKeyAdapter);
     if (!form.valid) {
       form.data.publicKey = "";
@@ -211,7 +268,17 @@ export const actions: Actions = {
         clientPublicJwk: publicJwk,
         updatedAt: new Date().toISOString(),
       })
-      .where(and(eq(oauthClients.clientId, clientId), eq(oauthClients.clientType, "confidential")))
+      .where(
+        and(
+          eq(oauthClients.clientId, clientId),
+          eq(oauthClients.clientType, "confidential"),
+          sql`EXISTS (
+            SELECT 1 FROM organization_clients
+            WHERE organization_clients.client_id = oauth_clients.client_id
+              AND organization_clients.organization_id = ${admin.organization.id}
+          )`,
+        ),
+      )
       .returning({ id: oauthClients.id })
       .get();
     if (!updated) return message(form, "Confidential client not found.", { status: 404 });

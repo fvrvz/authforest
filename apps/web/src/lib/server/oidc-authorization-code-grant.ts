@@ -8,6 +8,7 @@ import { generateOpaqueToken, verifyPkceS256 } from "#server/crypto";
 import { consumeCodeWithRefreshToken, type NewRefreshToken } from "#server/refresh-token-state";
 import { parseRegisteredUris } from "#server/oidc-client-config";
 import { isSafeRedirectUri } from "#server/oidc-authorize";
+import { getActiveOrganizationMembership } from "#server/tenancy";
 import type { TokenRequestFields } from "#server/oidc-token";
 import {
   getRefreshLifetimeMs,
@@ -21,6 +22,7 @@ export async function handleAuthorizationCodeGrant(
   request: Request,
   fields: TokenRequestFields,
   client: typeof oauthClients.$inferSelect,
+  organizationId: string,
 ): Promise<Response> {
   if (!fields.code || !fields.redirectUri || !fields.codeVerifier) {
     return tokenError(
@@ -60,12 +62,19 @@ export async function handleAuthorizationCodeGrant(
   if (!user) {
     return tokenError("invalid_grant", 400, "The authorization grant is invalid or expired.");
   }
+  const membership = await getActiveOrganizationMembership(user.id, organizationId);
+  if (!membership) {
+    await consumeAuthorizationCode(fields.code, client.clientId, fields.redirectUri);
+    return tokenError("invalid_grant", 400, "The authorization grant is invalid or expired.");
+  }
 
   const issuer = resolveIssuer(request.url);
   const pair = await signTokenPair(
     user,
     client,
     scopes.join(" "),
+    organizationId,
+    membership.roles,
     pendingCode.issuedAtMs,
     pendingCode.nonce || undefined,
     issuer,

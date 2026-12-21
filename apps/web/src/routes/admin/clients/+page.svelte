@@ -42,7 +42,7 @@
 
 <main class="client-management">
 	<BrandLockup />
-	<AdminNav />
+	<AdminNav organizationName={data.organization.name} />
 	<h1>OAuth clients</h1>
 	<p>Register applications and control their sign-in methods.</p>
 	<AccordionGroup>

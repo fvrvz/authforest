@@ -22,14 +22,14 @@ export async function handleOidcTokenRequest(request: Request): Promise<Response
   if (!authentication.ok) {
     return authentication.response;
   }
-  const { client } = authentication;
+  const { client, organizationId } = authentication;
 
   if (!client.grantTypes.split(/\s+/).includes(fields.grantType)) {
     return tokenError("unauthorized_client", 400, "This client is not allowed to use this grant.");
   }
 
   if (fields.grantType === "authorization_code") {
-    return handleAuthorizationCodeGrant(request, fields, client);
+    return handleAuthorizationCodeGrant(request, fields, client, organizationId);
   }
-  return handleRefreshTokenGrant(request, fields, client);
+  return handleRefreshTokenGrant(request, fields, client, organizationId);
 }

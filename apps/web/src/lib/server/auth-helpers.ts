@@ -1,7 +1,16 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "void/db";
 import { env } from "void/env";
-import { roles, userRoles, users } from "@schema";
+import {
+  organizationClients,
+  organizationMembershipRoles,
+  organizationMemberships,
+  organizationRoles,
+  organizations,
+  roles,
+  userRoles,
+  users,
+} from "@schema";
 import {
   InvalidOidcAccessTokenError,
   verifyHs256Jwt,
@@ -20,6 +29,9 @@ export interface AuthenticatedPrincipal {
   readonly avatarUrl: string | null;
   readonly roles: ReadonlyArray<string>;
   readonly jti: string;
+  readonly organizationId?: string;
+  readonly isPlatformAdmin?: boolean;
+  readonly updatedAt?: string;
 }
 
 export function resolveIssuer(reqUrl: string): string {
@@ -161,14 +173,9 @@ export interface OidcAuthenticatedPrincipal {
 export async function authenticateOidcBearer(
   request: Request,
 ): Promise<OidcAuthenticatedPrincipal | null> {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return null;
-  }
-  const token = authHeader.slice(7).trim();
-  if (!token) {
-    return null;
-  }
+  const match = /^Bearer ([^\s]+)$/i.exec(request.headers.get("authorization") ?? "");
+  const token = match?.[1];
+  if (!token || token.length > 8_192) return null;
 
   let payload;
   try {
@@ -184,27 +191,78 @@ export async function authenticateOidcBearer(
     typeof payload.jti !== "string" ||
     typeof payload.sub !== "string" ||
     typeof payload.scope !== "string" ||
+    typeof payload.client_id !== "string" ||
+    typeof payload.org_id !== "string" ||
     (await isAccessTokenRevoked(payload.jti))
   ) {
     return null;
   }
 
-  const found = await getUserWithRolesById(payload.sub);
-  if (!found) {
+  const rows = await db
+    .select({
+      user: users,
+      roleName: organizationRoles.name,
+      isPlatformAdmin: sql<number>`EXISTS (
+        SELECT 1 FROM platform_admins WHERE platform_admins.user_id = users.id
+      )`,
+    })
+    .from(users)
+    .innerJoin(
+      organizationMemberships,
+      and(
+        eq(organizationMemberships.userId, users.id),
+        eq(organizationMemberships.organizationId, payload.org_id),
+        eq(organizationMemberships.status, "active"),
+      ),
+    )
+    .innerJoin(
+      organizationClients,
+      and(
+        eq(organizationClients.organizationId, organizationMemberships.organizationId),
+        eq(organizationClients.clientId, payload.client_id),
+      ),
+    )
+    .innerJoin(
+      organizations,
+      and(
+        eq(organizations.id, organizationMemberships.organizationId),
+        eq(organizations.status, "active"),
+      ),
+    )
+    .leftJoin(
+      organizationMembershipRoles,
+      and(
+        eq(organizationMembershipRoles.membershipId, organizationMemberships.id),
+        eq(organizationMembershipRoles.organizationId, organizationMemberships.organizationId),
+      ),
+    )
+    .leftJoin(
+      organizationRoles,
+      and(
+        eq(organizationRoles.id, organizationMembershipRoles.roleId),
+        eq(organizationRoles.organizationId, organizationMembershipRoles.organizationId),
+      ),
+    )
+    .where(eq(users.id, payload.sub));
+  const first = rows[0];
+  if (!first) {
     return null;
   }
 
   return {
     principal: {
-      userId: found.user.id,
-      username: found.user.username,
-      email: found.user.email,
-      emailVerified: found.user.emailVerified,
-      firstName: found.user.firstName,
-      lastName: found.user.lastName,
-      avatarUrl: found.user.avatarUrl,
-      roles: found.roles,
+      userId: first.user.id,
+      username: first.user.username,
+      email: first.user.email,
+      emailVerified: first.user.emailVerified,
+      firstName: first.user.firstName,
+      lastName: first.user.lastName,
+      avatarUrl: first.user.avatarUrl,
+      roles: rows.flatMap((row) => (row.roleName ? [row.roleName] : [])),
       jti: payload.jti,
+      organizationId: payload.org_id,
+      isPlatformAdmin: first.isPlatformAdmin === 1,
+      updatedAt: first.user.updatedAt,
     },
     scopes: new Set(payload.scope.split(/\s+/).filter(Boolean)),
   };
@@ -243,5 +301,5 @@ export async function authenticateSessionOrBearer(
 }
 
 export function isAdmin(principal: AuthenticatedPrincipal): boolean {
-  return principal.roles.includes("admin");
+  return principal.isPlatformAdmin ?? principal.roles.includes("admin");
 }

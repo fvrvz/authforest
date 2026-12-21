@@ -1,7 +1,7 @@
-import { eq, lte } from "drizzle-orm";
+import { and, eq, lte } from "drizzle-orm";
 import { decodeProtectedHeader, errors, importJWK, jwtVerify, type JWK } from "jose";
 import { db } from "void/db";
-import { clientAssertionJtis, oauthClients } from "@schema";
+import { clientAssertionJtis, oauthClients, organizationClients, organizations } from "@schema";
 import { hashOpaqueToken, verifyPassword } from "#server/crypto";
 import { resolveIssuer } from "#server/auth-helpers";
 import { ensureSeeded } from "#server/seed";
@@ -17,7 +17,11 @@ const noStoreHeaders = {
 };
 
 export type OAuthClientAuthenticationResult =
-  | { readonly ok: true; readonly client: typeof oauthClients.$inferSelect }
+  | {
+      readonly ok: true;
+      readonly client: typeof oauthClients.$inferSelect;
+      readonly organizationId: string;
+    }
   | { readonly ok: false; readonly response: Response };
 
 function hasAuthenticatedClient(
@@ -42,11 +46,16 @@ async function verifyClientAssertion(
 ): Promise<boolean> {
   const parsed: unknown = JSON.parse(publicJwkJson);
   if (
-    typeof parsed !== "object" || parsed === null ||
-    !("kty" in parsed) || parsed.kty !== "EC" ||
-    !("crv" in parsed) || parsed.crv !== "P-256" ||
-    !("x" in parsed) || typeof parsed.x !== "string" ||
-    !("y" in parsed) || typeof parsed.y !== "string" ||
+    typeof parsed !== "object" ||
+    parsed === null ||
+    !("kty" in parsed) ||
+    parsed.kty !== "EC" ||
+    !("crv" in parsed) ||
+    parsed.crv !== "P-256" ||
+    !("x" in parsed) ||
+    typeof parsed.x !== "string" ||
+    !("y" in parsed) ||
+    typeof parsed.y !== "string" ||
     "d" in parsed
   ) {
     throw new Error("OAuth client public key configuration is invalid");
@@ -78,17 +87,28 @@ async function verifyClientAssertion(
   }
   const now = Math.floor(Date.now() / 1000);
   if (
-    typeof claims.jti !== "string" || claims.jti.length === 0 || claims.jti.length > 256 ||
-    typeof claims.iat !== "number" || claims.iat > now + 30 ||
-    typeof claims.exp !== "number" || claims.exp <= now || claims.exp <= claims.iat ||
+    typeof claims.jti !== "string" ||
+    claims.jti.length === 0 ||
+    claims.jti.length > 256 ||
+    typeof claims.iat !== "number" ||
+    claims.iat > now + 30 ||
+    typeof claims.exp !== "number" ||
+    claims.exp <= now ||
+    claims.exp <= claims.iat ||
     claims.exp - claims.iat > 120
-  ) return false;
+  )
+    return false;
 
   const jtiHash = await hashOpaqueToken(`${clientId}\0${claims.jti}`);
-  const inserted = await db.insert(clientAssertionJtis).values({
-    jtiHash,
-    expiresAt: claims.exp + 30,
-  }).onConflictDoNothing().returning({ jtiHash: clientAssertionJtis.jtiHash }).get();
+  const inserted = await db
+    .insert(clientAssertionJtis)
+    .values({
+      jtiHash,
+      expiresAt: claims.exp + 30,
+    })
+    .onConflictDoNothing()
+    .returning({ jtiHash: clientAssertionJtis.jtiHash })
+    .get();
   await db.delete(clientAssertionJtis).where(lte(clientAssertionJtis.expiresAt, now)).run();
   return inserted !== undefined;
 }
@@ -106,7 +126,10 @@ function invalidClient(authenticate: boolean, endpoint: "token" | "revoke"): Res
 
 export async function authenticateOAuthClient(
   request: Request,
-  fields: Pick<TokenRequestFields, "clientId" | "clientSecret" | "clientAssertion" | "clientAssertionType">,
+  fields: Pick<
+    TokenRequestFields,
+    "clientId" | "clientSecret" | "clientAssertion" | "clientAssertionType"
+  >,
   endpoint: "token" | "revoke" = "token",
 ): Promise<OAuthClientAuthenticationResult> {
   const authenticationResult = parseClientAuthentication(
@@ -122,29 +145,40 @@ export async function authenticateOAuthClient(
   const authentication = authenticationResult.value;
 
   await ensureSeeded();
-  const client = await db
-    .select()
+  const clientRecord = await db
+    .select({
+      client: oauthClients,
+      organizationId: organizationClients.organizationId,
+    })
     .from(oauthClients)
-    .where(eq(oauthClients.clientId, authentication.clientId))
+    .innerJoin(organizationClients, eq(organizationClients.clientId, oauthClients.clientId))
+    .innerJoin(organizations, eq(organizations.id, organizationClients.organizationId))
+    .where(
+      and(eq(oauthClients.clientId, authentication.clientId), eq(organizations.status, "active")),
+    )
     .get();
-  if (!client) {
+  if (!clientRecord) {
     return {
       ok: false,
       response: invalidClient(authentication.method === "client_secret_basic", endpoint),
     };
   }
+  const { client, organizationId } = clientRecord;
 
   if (client.clientType === "public") {
     if (authentication.method !== "none") {
       return { ok: false, response: invalidClient(false, endpoint) };
     }
   } else if (authentication.method === "private_key_jwt") {
-    if (!client.clientPublicJwk || !(await verifyClientAssertion(
-      authentication.assertion,
-      client.clientId,
-      client.clientPublicJwk,
-      `${resolveIssuer(request.url)}/oauth2/${endpoint}`,
-    ))) {
+    if (
+      !client.clientPublicJwk ||
+      !(await verifyClientAssertion(
+        authentication.assertion,
+        client.clientId,
+        client.clientPublicJwk,
+        `${resolveIssuer(request.url)}/oauth2/${endpoint}`,
+      ))
+    ) {
       return { ok: false, response: invalidClient(false, endpoint) };
     }
   } else if (
@@ -158,5 +192,5 @@ export async function authenticateOAuthClient(
     };
   }
 
-  return { ok: true, client };
+  return { ok: true, client, organizationId };
 }

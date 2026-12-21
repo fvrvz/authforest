@@ -55,6 +55,8 @@ export async function signTokenPair(
   user: typeof users.$inferSelect,
   client: typeof oauthClients.$inferSelect,
   scope: string,
+  organizationId: string,
+  organizationRoles: ReadonlyArray<string>,
   authTimeMs: number,
   nonce: string | undefined,
   issuer: string,
@@ -78,10 +80,14 @@ export async function signTokenPair(
     sub: user.id,
     client_id: client.clientId,
     scope,
+    org_id: organizationId,
+    org_roles: [...organizationRoles],
   };
-  const idTokenClaims: Record<string, string | boolean | number> = {
+  const idTokenClaims: Record<string, string | boolean | number | string[]> = {
     sub: user.id,
     auth_time: Math.floor(authTimeMs / 1000),
+    org_id: organizationId,
+    org_roles: [...organizationRoles],
   };
   if (nonce) {
     idTokenClaims.nonce = nonce;

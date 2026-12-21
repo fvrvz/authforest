@@ -4,15 +4,21 @@
 	let {
 		onNavigate,
 		orientation = 'horizontal',
+		organizationName,
 	}: {
 		onNavigate?: () => void;
 		orientation?: 'horizontal' | 'vertical';
+		organizationName?: string;
 	} = $props();
 </script>
 
 <nav class:vertical={orientation === 'vertical'} aria-label="Administration">
+	{#if organizationName}
+		<span class="organization-name">{organizationName}</span>
+	{/if}
 	<a href="/admin/clients" onclick={onNavigate}>Applications</a>
 	<a href="/admin/users" onclick={onNavigate}>Users and roles</a>
+	<a href="/admin" onclick={onNavigate}>Switch organization</a>
 	<form method="POST" action="/admin/logout" onsubmit={onNavigate}>
 		<Button type="submit" variant="ghost" size="sm">Sign out</Button>
 	</form>
@@ -30,6 +36,10 @@
 		align-items: stretch;
 		flex-direction: column;
 		gap: 1rem;
+	}
+
+	.organization-name {
+		font-weight: 600;
 	}
 
 	form {

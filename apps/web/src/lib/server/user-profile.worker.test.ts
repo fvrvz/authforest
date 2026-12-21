@@ -47,15 +47,33 @@ function selfProfilePatch(token: string | undefined, payload: unknown): Request 
 }
 
 async function createAccessToken(userId: string): Promise<string> {
-  return withFrameworkRequest(env, () =>
-    signHs256Jwt({ sub: userId }, 600, issuer),
-  );
+  return withFrameworkRequest(env, () => signHs256Jwt({ sub: userId }, 600, issuer));
 }
 
 async function createOidcAccessToken(userId: string, scope: string): Promise<string> {
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO oauth_clients (id, client_id, client_name, client_type)
+       VALUES ('profile-client', 'clicure-local-dev', 'Profile test client', 'public')`,
+    ),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO organization_clients (client_id, organization_id)
+       VALUES ('clicure-local-dev', 'default-authforest')`,
+    ),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO organization_memberships
+       (id, organization_id, user_id, created_by)
+       VALUES (?, 'default-authforest', ?, 'worker-test')`,
+    ).bind(`profile-membership-${userId}`, userId),
+  ]);
   return withFrameworkRequest(env, () =>
     signRs256Jwt(
-      { sub: userId, client_id: "clicure-local-dev", scope },
+      {
+        sub: userId,
+        client_id: "clicure-local-dev",
+        org_id: "default-authforest",
+        scope,
+      },
       600,
       issuer,
       "clicure-local-dev",
@@ -102,9 +120,7 @@ describe("user profile Worker contract", () => {
       },
     });
 
-    const stored = await env.DB.prepare(
-      "SELECT email, email_verified FROM users WHERE id = ?",
-    )
+    const stored = await env.DB.prepare("SELECT email, email_verified FROM users WHERE id = ?")
       .bind(user.id)
       .first<{ email: string; email_verified: number }>();
     expect(stored?.email).toBe(updatedEmail);
@@ -120,14 +136,18 @@ describe("user profile Worker contract", () => {
     const target = await createUser(`target-${suffix}`, `target-${suffix}@example.test`);
     const token = await createAccessToken(actor.id);
 
-    const unauthenticated = await fetchWorker(profilePatch(actor.username, undefined, {
-      firstName: "Unauthenticated",
-    }));
+    const unauthenticated = await fetchWorker(
+      profilePatch(actor.username, undefined, {
+        firstName: "Unauthenticated",
+      }),
+    );
     expect(unauthenticated.status).toBe(401);
 
-    const forbidden = await fetchWorker(profilePatch(target.username, token, {
-      firstName: "Not allowed",
-    }));
+    const forbidden = await fetchWorker(
+      profilePatch(target.username, token, {
+        firstName: "Not allowed",
+      }),
+    );
     expect(forbidden.status).toBe(403);
 
     const stored = await env.DB.prepare("SELECT first_name FROM users WHERE id = ?")
@@ -158,9 +178,11 @@ describe("user profile Worker contract", () => {
       .run();
 
     const token = await createAccessToken(admin.id);
-    const response = await fetchWorker(profilePatch(target.username, token, {
-      firstName: "Updated",
-    }));
+    const response = await fetchWorker(
+      profilePatch(target.username, token, {
+        firstName: "Updated",
+      }),
+    );
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
@@ -178,19 +200,20 @@ describe("user profile Worker contract", () => {
     const user = await createUser(username, `${username}@example.test`);
     const readOnlyToken = await createOidcAccessToken(user.id, "openid profile");
 
-    const forbidden = await fetchWorker(selfProfilePatch(readOnlyToken, {
-      firstName: "Not allowed",
-    }));
+    const forbidden = await fetchWorker(
+      selfProfilePatch(readOnlyToken, {
+        firstName: "Not allowed",
+      }),
+    );
     expect(forbidden.status).toBe(403);
 
-    const writeToken = await createOidcAccessToken(
-      user.id,
-      "openid profile profile:write",
+    const writeToken = await createOidcAccessToken(user.id, "openid profile profile:write");
+    const response = await fetchWorker(
+      selfProfilePatch(writeToken, {
+        firstName: "Ada",
+        lastName: "Lovelace",
+      }),
     );
-    const response = await fetchWorker(selfProfilePatch(writeToken, {
-      firstName: "Ada",
-      lastName: "Lovelace",
-    }));
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({

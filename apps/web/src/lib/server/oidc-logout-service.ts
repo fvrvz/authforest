@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { RequestEvent } from "@sveltejs/kit";
 import { db } from "void/db";
-import { oauthClients } from "@schema";
+import { oauthClients, organizationClients, organizations } from "@schema";
 import { deleteUiSession, getUiSession } from "#server/auth-state";
 import { resolveIssuer } from "#server/auth-helpers";
 import {
@@ -241,18 +241,21 @@ async function validateClientRedirect(
   }
 
   const client = await db
-    .select()
+    .select({ client: oauthClients })
     .from(oauthClients)
-    .where(eq(oauthClients.clientId, clientId))
+    .innerJoin(organizationClients, eq(organizationClients.clientId, oauthClients.clientId))
+    .innerJoin(organizations, eq(organizations.id, organizationClients.organizationId))
+    .where(and(eq(oauthClients.clientId, clientId), eq(organizations.status, "active")))
     .get();
   if (!client) {
     return { ok: false };
   }
+  const clientConfig = client.client;
   if (!redirectUri) {
     return { ok: true };
   }
 
-  const allowedUris = parseRegisteredUris(client.postLogoutRedirectUrisJson);
+  const allowedUris = parseRegisteredUris(clientConfig.postLogoutRedirectUrisJson);
   if (!allowedUris) {
     throw new Error("OAuth client post-logout redirect configuration is invalid");
   }

@@ -5,7 +5,7 @@ import * as v from "valibot";
 import { message, superValidate } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters";
 import { db } from "void/db";
-import { oauthClients, users } from "@schema";
+import { oauthClients, organizationClients, organizations, users } from "@schema";
 import { AuthorizeQuerySchema, RedirectUrisSchema } from "#schemas/oauth.schema";
 import { AuthorizeLoginSchema } from "#schemas/auth.schema";
 import { AuthorizePasskeyVerifySchema } from "#schemas/passkey.schema";
@@ -26,6 +26,7 @@ import {
 } from "#server/crypto";
 import { getUserByIdentifier } from "#server/auth-helpers";
 import { ensureSeeded } from "#server/seed";
+import { getActiveOrganizationMembership } from "#server/tenancy";
 import {
   consumePasskeyChallenge,
   createPasskeyChallenge,
@@ -44,6 +45,7 @@ let dummyPasswordHashPromise: Promise<string> | undefined;
 interface AuthorizationContext {
   readonly clientId: string;
   readonly clientName: string;
+  readonly organizationId: string;
   readonly redirectUri: string;
   readonly scope: string;
   readonly scopes: ReadonlyArray<string>;
@@ -97,14 +99,20 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
 
   await ensureSeeded();
 
-  const client = await db
-    .select()
+  const clientRecord = await db
+    .select({
+      client: oauthClients,
+      organizationId: organizationClients.organizationId,
+    })
     .from(oauthClients)
-    .where(eq(oauthClients.clientId, clientIdParam.value))
+    .innerJoin(organizationClients, eq(organizationClients.clientId, oauthClients.clientId))
+    .innerJoin(organizations, eq(organizations.id, organizationClients.organizationId))
+    .where(and(eq(oauthClients.clientId, clientIdParam.value), eq(organizations.status, "active")))
     .get();
-  if (!client) {
+  if (!clientRecord) {
     error(400, "Unknown client_id");
   }
+  const { client, organizationId } = clientRecord;
 
   const redirectUri = redirectUriParam.value;
   const registeredRedirectUris = safeStoredRedirectUris(client.redirectUrisJson);
@@ -202,6 +210,7 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
   return {
     clientId: client.clientId,
     clientName: client.clientName,
+    organizationId,
     redirectUri,
     scope: scopes.join(" "),
     scopes,
@@ -320,6 +329,13 @@ const authorizeActions = {
       return message(form, "Invalid username or password.", { status: 400 });
     }
 
+    if (!(await getActiveOrganizationMembership(user.id, authorization.organizationId))) {
+      form.data.password = "";
+      return message(form, "Your account does not have access to this organization.", {
+        status: 403,
+      });
+    }
+
     if (needsPasswordRehash(user.passwordHash)) {
       const upgradedHash = await hashPassword(form.data.password);
       const update = await db
@@ -393,6 +409,12 @@ const authorizeActions = {
     if (!user) {
       form.data.credential = "";
       return message(form, "Passkey sign-in could not be completed.", { status: 400 });
+    }
+    if (!(await getActiveOrganizationMembership(user.id, authorization.organizationId))) {
+      form.data.credential = "";
+      return message(form, "Your account does not have access to this organization.", {
+        status: 403,
+      });
     }
     return completeAuthorization(authorization, user, cookies);
   },

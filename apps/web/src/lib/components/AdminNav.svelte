@@ -4,6 +4,7 @@
 	import AdminNavLinks from '#components/AdminNavLinks';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 
+	let { organizationName }: { organizationName?: string } = $props();
 	const { drawers, drawerRequests } = getUiServices();
 	let drawerOpen = $derived($drawerRequests.length > 0);
 
@@ -14,7 +15,7 @@
 
 <div class="admin-nav">
 	<div class="desktop-links">
-		<AdminNavLinks />
+		<AdminNavLinks {organizationName} />
 	</div>
 	<Button
 		class="mobile-menu"

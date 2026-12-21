@@ -23,7 +23,15 @@
 
 	import type { AdminUserCardProps } from '#types/admin';
 
-	let { user, roles, currentAdminId, forms }: AdminUserCardProps = $props();
+	let {
+		user,
+		roles,
+		currentAdminId,
+		organizationName,
+		canManageGlobalProfile,
+		canManagePasskeys,
+		forms
+	}: AdminUserCardProps = $props();
 	const { confirmations } = getUiServices();
 
 	const profileForm = superForm(
@@ -77,9 +85,9 @@
 			onSubmit: confirmBeforeSubmit(
 				confirmations,
 				() => ({
-					title: 'Delete user?',
-					message: `Deleting ${user.username} removes their passkeys and sessions and revokes refresh tokens. This cannot be undone.`,
-					confirmText: 'Delete user',
+					title: 'Remove user from organization?',
+					message: `Removing ${user.username} from ${organizationName} revokes access to its applications and refresh tokens. Their global account and other organization memberships remain.`,
+					confirmText: 'Remove user',
 					variant: 'danger'
 				}),
 				(formData) => {
@@ -102,24 +110,28 @@
 <Card>
 	<h2>{user.username}</h2>
 	<p>{user.email}</p>
-	<AccordionGroup>
-		<AccordionItem title="Edit profile">
-		<form method="POST" action="?/update" use:profileEnhance>
-			<HiddenInput name="userId" value={$profile.userId} />
-			<FormField
-				form={profileForm}
-				name="email"
-				label="Email"
-				type="email"
-				autocomplete="email"
-				maxlength={160}
-			/>
-			<FormField form={profileForm} name="firstName" label="First name" maxlength={80} />
-			<FormField form={profileForm} name="lastName" label="Last name" maxlength={80} />
-			<Button type="submit" loading={$profileSubmitting}>Save profile</Button>
-		</form>
-		</AccordionItem>
-	</AccordionGroup>
+	{#if canManageGlobalProfile}
+		<AccordionGroup>
+			<AccordionItem title="Edit profile">
+				<form method="POST" action="?/update" use:profileEnhance>
+					<HiddenInput name="userId" value={$profile.userId} />
+					<FormField
+						form={profileForm}
+						name="email"
+						label="Email"
+						type="email"
+						autocomplete="email"
+						maxlength={160}
+					/>
+					<FormField form={profileForm} name="firstName" label="First name" maxlength={80} />
+					<FormField form={profileForm} name="lastName" label="Last name" maxlength={80} />
+					<Button type="submit" loading={$profileSubmitting}>Save profile</Button>
+				</form>
+			</AccordionItem>
+		</AccordionGroup>
+	{:else}
+		<p>Global account profile details are managed by platform administrators.</p>
+	{/if}
 
 	<h3>Roles</h3>
 	<ul>
@@ -148,32 +160,39 @@
 		<Button type="submit" loading={$assignmentSubmitting}>Assign role</Button>
 	</form>
 
-	<h3>Passkeys</h3>
-	<p>{user.passkeys.length} registered</p>
-	<form method="POST" action="?/invite" use:inviteEnhance>
-		<HiddenInput name="userId" value={$invite.userId} />
-		<Button type="submit" loading={$inviteSubmitting}>Create enrollment link</Button>
-	</form>
-	{#if user.passkeys.length}
-		<AccordionGroup>
-			{#each user.passkeys as passkey (passkey.id)}
-				<AccordionItem title={`Passkey registered ${passkey.createdAt.slice(0, 10)}`}>
-					<p>Removing the last passkey may prevent this user from signing in.</p>
-					<AdminDeletePasskeyForm passkeyId={passkey.id} formData={forms.deletePasskey} />
-				</AccordionItem>
-			{/each}
-		</AccordionGroup>
+	{#if canManagePasskeys}
+		<h3>Passkeys</h3>
+		<p>{user.passkeys.length} registered</p>
+		<form method="POST" action="?/invite" use:inviteEnhance>
+			<HiddenInput name="userId" value={$invite.userId} />
+			<Button type="submit" loading={$inviteSubmitting}>Create enrollment link</Button>
+		</form>
+		{#if user.passkeys.length}
+			<AccordionGroup>
+				{#each user.passkeys as passkey (passkey.id)}
+					<AccordionItem title={`Passkey registered ${passkey.createdAt.slice(0, 10)}`}>
+						<p>Removing the last platform administrator passkey may prevent platform access.</p>
+						<AdminDeletePasskeyForm passkeyId={passkey.id} formData={forms.deletePasskey} />
+					</AccordionItem>
+				{/each}
+			</AccordionGroup>
+		{/if}
+	{:else}
+		<p>Passkeys are global credentials; only platform administrators can manage them.</p>
 	{/if}
 
 	<AccordionGroup>
-		<AccordionItem title="Delete user">
+		<AccordionItem title="Organization membership">
 			<p>
-				Administrators must be demoted before they can be deleted.
+				This removes the user from {organizationName}; it does not delete their global AuthForest
+				account or memberships in other organizations.
 			</p>
 			<form method="POST" action="?/delete" use:deleteEnhance>
 				<HiddenInput name="userId" value={$deletion.userId} />
 				<HiddenInput name="confirmation" value={$deletion.confirmation} />
-				<Button type="submit" variant="danger" loading={$deleteSubmitting}>Delete user</Button>
+				<Button type="submit" variant="danger" loading={$deleteSubmitting}>
+					Remove from organization
+				</Button>
 			</form>
 		</AccordionItem>
 	</AccordionGroup>

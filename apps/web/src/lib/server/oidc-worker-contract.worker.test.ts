@@ -43,6 +43,16 @@ function formRequest(path: string, fields: Record<string, string>): Request {
   });
 }
 
+function cookieHeader(response: Response, names: ReadonlyArray<string>): string {
+  const setCookie = response.headers.get("set-cookie") ?? "";
+  return names
+    .flatMap((name) => {
+      const value = new RegExp(`(?:^|,\\s*)${name}=([^;,]*)`).exec(setCookie)?.[1];
+      return value === undefined ? [] : [`${name}=${value}`];
+    })
+    .join("; ");
+}
+
 async function createCodeChallenge(verifier: string): Promise<string> {
   const digest = new Uint8Array(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
@@ -90,6 +100,11 @@ describe("OIDC Worker contract", () => {
         "authorization_code",
       )
       .run();
+    await env.DB.prepare(
+      "INSERT INTO organization_clients (client_id, organization_id) VALUES (?, 'default-authforest')",
+    )
+      .bind(clientId)
+      .run();
     const params = new URLSearchParams({
       client_id: clientId,
       redirect_uri: redirectUri,
@@ -122,6 +137,205 @@ describe("OIDC Worker contract", () => {
     expect(admin.headers.get("location")).toBe("/admin/login");
     const unauthorized = await fetchWorker(formRequest("/admin/clients?/create", {}));
     expect(unauthorized.status).toBe(403);
+  });
+
+  it("scopes organization administration and verifies the selected organization on each request", async () => {
+    const suffix = crypto.randomUUID();
+    const userId = `tenant-admin-${suffix}`;
+    const username = `tenant-admin-${suffix}`;
+    const password = `tenant-password-${suffix}`;
+    const organizationA = {
+      id: `tenant-a-${suffix}`,
+      slug: `tenant-a-${suffix}`,
+      name: `Tenant A ${suffix}`,
+      roleId: `tenant-a-admin-${suffix}`,
+      membershipId: `tenant-a-membership-${suffix}`,
+      clientId: `tenant-a-client-${suffix}`,
+    };
+    const organizationB = {
+      id: `tenant-b-${suffix}`,
+      slug: `tenant-b-${suffix}`,
+      name: `Tenant B ${suffix}`,
+      roleId: `tenant-b-admin-${suffix}`,
+      membershipId: `tenant-b-membership-${suffix}`,
+      clientId: `tenant-b-client-${suffix}`,
+    };
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO users (id, username, email, password_hash) VALUES (?, ?, ?, ?)",
+      ).bind(userId, username, `${username}@example.test`, await hashPassword(password)),
+      ...[organizationA, organizationB].flatMap((organization) => [
+        env.DB.prepare(
+          "INSERT INTO organizations (id, slug, name, status) VALUES (?, ?, ?, 'active')",
+        ).bind(organization.id, organization.slug, organization.name),
+        env.DB.prepare(
+          "INSERT INTO organization_roles (id, organization_id, name) VALUES (?, ?, 'admin')",
+        ).bind(organization.roleId, organization.id),
+        env.DB.prepare(
+          `INSERT INTO organization_memberships (id, organization_id, user_id, created_by)
+           VALUES (?, ?, ?, 'worker-test')`,
+        ).bind(organization.membershipId, organization.id, userId),
+        env.DB.prepare(
+          `INSERT INTO organization_membership_roles (organization_id, membership_id, role_id)
+           VALUES (?, ?, ?)`,
+        ).bind(organization.id, organization.membershipId, organization.roleId),
+        env.DB.prepare(
+          `INSERT INTO oauth_clients (id, client_id, client_name, client_type)
+           VALUES (?, ?, ?, 'public')`,
+        ).bind(`client-record-${organization.id}`, organization.clientId, organization.name),
+        env.DB.prepare(
+          "INSERT INTO organization_clients (client_id, organization_id) VALUES (?, ?)",
+        ).bind(organization.clientId, organization.id),
+      ]),
+    ]);
+    const loginRequest = formRequest("/admin/login?/password", { username, password });
+    loginRequest.headers.set("accept", "text/html");
+    const login = await fetchWorker(loginRequest);
+    expect(login.status).toBe(303);
+    expect(login.headers.get("location")).toBe("/admin");
+    const sessionCookie = cookieHeader(login, ["af_session"]);
+    if (!sessionCookie) throw new Error("Missing tenant administrator session cookie");
+
+    const selector = await fetchWorker(
+      new Request(`${issuer}/admin`, { headers: { cookie: sessionCookie } }),
+    );
+    expect(selector.status).toBe(200);
+    const selectorHtml = await selector.text();
+    expect(selectorHtml).toContain(organizationA.name);
+    expect(selectorHtml).toContain(organizationB.name);
+
+    const selected = await fetchWorker(
+      new Request(`${issuer}/admin/${organizationB.slug}`, {
+        headers: { cookie: sessionCookie },
+        redirect: "manual",
+      }),
+    );
+    expect(selected.status).toBe(303);
+    expect(selected.headers.get("location")).toBe("/admin/clients");
+    const activeCookie = selected.headers.get("set-cookie")?.split(";", 1)[0];
+    if (!activeCookie) throw new Error("Missing selected organization cookie");
+    const tenantBCookies = `${sessionCookie}; ${activeCookie}`;
+
+    const clientsPage = await fetchWorker(
+      new Request(`${issuer}/admin/clients`, { headers: { cookie: tenantBCookies } }),
+    );
+    expect(clientsPage.status).toBe(200);
+    const clientsHtml = await clientsPage.text();
+    expect(clientsHtml).toContain(organizationB.name);
+    expect(clientsHtml).not.toContain(organizationA.clientId);
+
+    const globalProfileUpdate = formRequest("/admin/users?/update", {
+      userId,
+      email: `changed-${username}@example.test`,
+      firstName: "Changed",
+      lastName: "Profile",
+    });
+    globalProfileUpdate.headers.set("cookie", tenantBCookies);
+    expect((await fetchWorker(globalProfileUpdate)).status).toBe(403);
+
+    const globalCredentialInvite = formRequest("/admin/users?/invite", { userId });
+    globalCredentialInvite.headers.set("cookie", tenantBCookies);
+    expect((await fetchWorker(globalCredentialInvite)).status).toBe(403);
+
+    const crossTenantDelete = formRequest("/admin/clients?/delete", {
+      clientId: organizationA.clientId,
+      confirmation: organizationA.clientId,
+    });
+    crossTenantDelete.headers.set("cookie", tenantBCookies);
+    crossTenantDelete.headers.set("accept", "text/html");
+    expect((await fetchWorker(crossTenantDelete)).status).toBe(404);
+    expect(
+      await env.DB.prepare("SELECT client_id FROM oauth_clients WHERE client_id = ?")
+        .bind(organizationA.clientId)
+        .first(),
+    ).not.toBeNull();
+
+    const forgedOrganization = await fetchWorker(
+      new Request(`${issuer}/admin/clients`, {
+        headers: { cookie: `${sessionCookie}; af_organization=not-authorized` },
+        redirect: "manual",
+      }),
+    );
+    expect(forgedOrganization.status).toBe(303);
+    expect(forgedOrganization.headers.get("location")).toBe("/admin");
+
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM organizations WHERE id = ?").bind(organizationA.id),
+      env.DB.prepare("DELETE FROM organizations WHERE id = ?").bind(organizationB.id),
+      env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId),
+    ]);
+  });
+
+  it("rejects authorization-code exchange without active membership in the client organization", async () => {
+    const suffix = crypto.randomUUID();
+    const clientId = `membership-client-${suffix}`;
+    const userId = `membership-user-${suffix}`;
+    const username = `membership-user-${suffix}`;
+    const redirectUri = "https://app.example.test/callback";
+    const code = `membership-code-${suffix}`;
+    const verifier = "m".repeat(43);
+    const challenge = await createCodeChallenge(verifier);
+    const now = new Date();
+
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO users (id, username, email, password_hash) VALUES (?, ?, ?, 'unused')",
+      ).bind(userId, username, `${username}@example.test`),
+      env.DB.prepare(
+        `INSERT INTO oauth_clients
+         (id, client_id, client_name, client_type, redirect_uris_json, scopes, grant_types)
+         VALUES (?, ?, 'Membership test', 'public', ?, 'openid', 'authorization_code')`,
+      ).bind(`membership-record-${suffix}`, clientId, JSON.stringify([redirectUri])),
+      env.DB.prepare(
+        "INSERT INTO organization_clients (client_id, organization_id) VALUES (?, 'default-authforest')",
+      ).bind(clientId),
+      env.DB.prepare(
+        `INSERT INTO authorization_codes (
+           code_hash, client_id, user_id, username, redirect_uri, scope, nonce,
+           code_challenge, code_challenge_method, issued_at, expires_at
+         ) VALUES (?, ?, ?, ?, ?, 'openid', '', ?, 'S256', ?, ?)`,
+      ).bind(
+        await hashOpaqueToken(code),
+        clientId,
+        userId,
+        username,
+        redirectUri,
+        challenge,
+        now.toISOString(),
+        new Date(now.getTime() + 5 * 60_000).toISOString(),
+      ),
+    ]);
+
+    const exchange = () =>
+      fetchWorker(
+        formRequest("/oauth2/token", {
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: redirectUri,
+          code_verifier: verifier,
+          client_id: clientId,
+        }),
+      );
+    const denied = await exchange();
+    expect(denied.status).toBe(400);
+    await expect(denied.json()).resolves.toMatchObject({ error: "invalid_grant" });
+
+    const membershipId = `membership-${suffix}`;
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO organization_memberships
+         (id, organization_id, user_id, created_by)
+         VALUES (?, 'default-authforest', ?, 'worker-test')`,
+      ).bind(membershipId, userId),
+      env.DB.prepare(
+        `INSERT INTO organization_membership_roles (organization_id, membership_id, role_id)
+         SELECT 'default-authforest', ?, id FROM organization_roles
+         WHERE organization_id = 'default-authforest' AND name = 'user'`,
+      ).bind(membershipId),
+    ]);
+    const replay = await exchange();
+    expect(replay.status).toBe(400);
+    await expect(replay.json()).resolves.toMatchObject({ error: "invalid_grant" });
   });
 
   it("allows administrators to sign in directly and protects the management page", async () => {
@@ -164,17 +378,28 @@ describe("OIDC Worker contract", () => {
     loginRequest.headers.set("accept", "text/html");
     const login = await fetchWorker(loginRequest);
     expect(login.status).toBe(303);
-    expect(login.headers.get("location")).toBe("/admin/clients");
-    const cookie = login.headers.get("set-cookie");
+    expect(["/admin", "/admin/clients"]).toContain(login.headers.get("location"));
+    const sessionCookie = cookieHeader(login, ["af_session"]);
+    const organizationSelection = await fetchWorker(
+      new Request(`${issuer}/admin/authforest`, {
+        headers: { cookie: sessionCookie },
+        redirect: "manual",
+      }),
+    );
+    expect(organizationSelection.status).toBe(303);
+    expect(organizationSelection.headers.get("location")).toBe("/admin/clients");
+    const activeOrganizationCookie = cookieHeader(organizationSelection, ["af_organization"]);
+    const cookie = `${sessionCookie}; ${activeOrganizationCookie}`;
     expect(cookie).toContain("af_session=");
+    expect(cookie).toContain("af_organization=authforest");
     if (!cookie) throw new Error("Missing admin session cookie");
     const crossOrigin = formRequest("/admin/clients?/create", {});
-    crossOrigin.headers.set("cookie", cookie.split(";", 1)[0] ?? "");
+    crossOrigin.headers.set("cookie", cookie);
     crossOrigin.headers.set("origin", "https://other.example.test");
     expect((await fetchWorker(crossOrigin)).status).toBe(403);
     const page = await fetchWorker(
       new Request(`${issuer}/admin/clients`, {
-        headers: { cookie: cookie.split(";", 1)[0] ?? "" },
+        headers: { cookie },
       }),
     );
     expect(page.status).toBe(200);
@@ -192,7 +417,7 @@ describe("OIDC Worker contract", () => {
       scopes: "openid profile email",
       password: "on",
     });
-    createRequest.headers.set("cookie", cookie.split(";", 1)[0] ?? "");
+    createRequest.headers.set("cookie", cookie);
     createRequest.headers.set("accept", "text/html");
     const created = await fetchWorker(createRequest);
     expect(created.status, "create client").toBe(200);
@@ -212,7 +437,7 @@ describe("OIDC Worker contract", () => {
       clientId,
       confirmation: clientId,
     });
-    deleteRequest.headers.set("cookie", cookie.split(";", 1)[0] ?? "");
+    deleteRequest.headers.set("cookie", cookie);
     deleteRequest.headers.set("accept", "text/html");
     expect((await fetchWorker(deleteRequest)).status, "delete client").toBe(200);
     const removed = await env.DB.prepare("SELECT client_id FROM oauth_clients WHERE client_id = ?")
@@ -234,7 +459,7 @@ describe("OIDC Worker contract", () => {
       scopes: "openid",
       passkey: "on",
     });
-    generatedRequest.headers.set("cookie", cookie.split(";", 1)[0] ?? "");
+    generatedRequest.headers.set("cookie", cookie);
     generatedRequest.headers.set("accept", "text/html");
     expect((await fetchWorker(generatedRequest)).status).toBe(200);
     expect(
@@ -252,7 +477,7 @@ describe("OIDC Worker contract", () => {
       scopes: "openid",
       passkey: "on",
     });
-    invalidRequest.headers.set("cookie", cookie.split(";", 1)[0] ?? "");
+    invalidRequest.headers.set("cookie", cookie);
     invalidRequest.headers.set("accept", "text/html");
     const invalidResponse = await fetchWorker(invalidRequest);
     expect(invalidResponse.status).toBe(400);
@@ -263,7 +488,7 @@ describe("OIDC Worker contract", () => {
 
     const adminAction = (action: string, fields: Record<string, string>) => {
       const request = formRequest(`/admin/users?/${action}`, fields);
-      request.headers.set("cookie", cookie.split(";", 1)[0] ?? "");
+      request.headers.set("cookie", cookie);
       request.headers.set("accept", "text/html");
       return fetchWorker(request);
     };
@@ -390,9 +615,9 @@ describe("OIDC Worker contract", () => {
     const registrationReplay = formRequest("/passkeys/enroll?/verify", { credential });
     registrationReplay.headers.set("cookie", `${enrollmentCookie}; ${registrationCookie}`);
     expect((await fetchWorker(registrationReplay)).status).toBe(400);
-    const adminRole = await env.DB.prepare("SELECT id FROM roles WHERE name = 'admin'").first<{
-      id: string;
-    }>();
+    const adminRole = await env.DB.prepare(
+      "SELECT id FROM organization_roles WHERE organization_id = 'default-authforest' AND name = 'admin'",
+    ).first<{ id: string }>();
     if (!adminRole) throw new Error("Administrator role missing");
     expect((await adminAction("removeRole", { userId, roleId: adminRole.id })).status).toBe(400);
     expect(
@@ -480,6 +705,11 @@ describe("OIDC Worker contract", () => {
         "authorization_code refresh_token",
         JSON.stringify(await exportJWK(clientKeys.publicKey)),
       )
+      .run();
+    await env.DB.prepare(
+      "INSERT INTO organization_clients (client_id, organization_id) VALUES (?, 'default-authforest')",
+    )
+      .bind(passkeyClientId)
       .run();
     const oauthParams = new URLSearchParams({
       client_id: passkeyClientId,
@@ -578,6 +808,13 @@ describe("OIDC Worker contract", () => {
     ).toBe(200);
     expect(
       await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(newUser.id).first(),
+    ).not.toBeNull();
+    expect(
+      await env.DB.prepare(
+        "SELECT id FROM organization_memberships WHERE user_id = ? AND organization_id = 'default-authforest'",
+      )
+        .bind(newUser.id)
+        .first(),
     ).toBeNull();
     const revokedRefresh = await fetchWorker(
       formRequest("/oauth2/token", {
@@ -599,6 +836,11 @@ describe("OIDC Worker contract", () => {
        VALUES (?, ?, ?, ?, ?)`,
     )
       .bind(suffix, clientId, "Assertion test", "confidential", JSON.stringify(publicJwk))
+      .run();
+    await env.DB.prepare(
+      "INSERT INTO organization_clients (client_id, organization_id) VALUES (?, 'default-authforest')",
+    )
+      .bind(clientId)
       .run();
 
     const makeAssertion = (audience: string) =>
@@ -693,6 +935,19 @@ describe("OIDC Worker contract", () => {
     )
       .bind(userId, username, email, "unused-worker-test-hash", 0, "Ada", "Lovelace")
       .run();
+    const membershipId = `worker-membership-${suffix}`;
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO organization_memberships
+         (id, organization_id, user_id, created_by, joined_at)
+         VALUES (?, 'default-authforest', ?, 'worker-test', datetime('now'))`,
+      ).bind(membershipId, userId),
+      env.DB.prepare(
+        `INSERT INTO organization_membership_roles (organization_id, membership_id, role_id)
+         SELECT 'default-authforest', ?, id FROM organization_roles
+         WHERE organization_id = 'default-authforest' AND name = 'user'`,
+      ).bind(membershipId),
+    ]);
 
     await env.DB.prepare(
       `INSERT INTO oauth_clients (
@@ -711,6 +966,11 @@ describe("OIDC Worker contract", () => {
         scope,
         "authorization_code refresh_token",
       )
+      .run();
+    await env.DB.prepare(
+      "INSERT INTO organization_clients (client_id, organization_id) VALUES (?, 'default-authforest')",
+    )
+      .bind(clientId)
       .run();
 
     await env.DB.prepare(
@@ -775,11 +1035,13 @@ describe("OIDC Worker contract", () => {
     });
     expect(idTokenClaims).toMatchObject({
       sub: userId,
+      org_id: "default-authforest",
       nonce,
       email,
       email_verified: false,
       given_name: "Ada",
       family_name: "Lovelace",
+      org_roles: ["user"],
       token_use: "id",
     });
 
@@ -791,6 +1053,7 @@ describe("OIDC Worker contract", () => {
     expect(userInfoResponse.status).toBe(200);
     await expect(userInfoResponse.json()).resolves.toMatchObject({
       sub: userId,
+      org_id: "default-authforest",
       name: "Ada Lovelace",
       email,
       email_verified: false,

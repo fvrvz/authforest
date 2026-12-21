@@ -29,6 +29,9 @@ export type AdminUserCardProps = {
   user: AdminUser;
   roles: AdminRole[];
   currentAdminId: string;
+  organizationName: string;
+  canManageGlobalProfile: boolean;
+  canManagePasskeys: boolean;
   forms: {
     updateUser: SuperValidated<AdminUpdateUserProfileInput>;
     userRole: SuperValidated<AdminUserRoleInput>;

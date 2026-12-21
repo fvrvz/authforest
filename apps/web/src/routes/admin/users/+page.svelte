@@ -59,7 +59,7 @@
 
 <main class="management">
 	<BrandLockup />
-	<AdminNav />
+	<AdminNav organizationName={data.organization.name} />
 	<h1>Users and roles</h1>
 	<AccordionGroup>
 		<AccordionItem
@@ -82,6 +82,9 @@
 			{user}
 			roles={data.roles}
 			currentAdminId={data.currentAdminId}
+			organizationName={data.organization.name}
+			canManageGlobalProfile={data.isPlatformAdmin}
+			canManagePasskeys={data.isPlatformAdmin}
 			forms={data.forms}
 		/>
 	{/each}
