@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as v from "valibot";
 import { LoginSchema } from "#schemas/auth.schema";
+import { AdminClientRegistrationSchema } from "#schemas/admin-client.schema";
+import { AdminCreateUserSchema, AdminCreateRoleSchema } from "#schemas/admin-user.schema";
 import { AuthorizeQuerySchema, RegisterClientSchema } from "#schemas/oauth.schema";
+import {
+  AuthorizePasskeyVerifySchema,
+  PasskeyRegistrationOptionsSchema,
+} from "#schemas/passkey.schema";
 import { UpdateUserProfileSchema } from "#schemas/user.schema";
 
 describe("shared Valibot schemas", () => {
@@ -80,5 +86,65 @@ describe("shared Valibot schemas", () => {
     const result = v.safeParse(UpdateUserProfileSchema, { DOB: "1906-02-29" });
 
     expect(result.success).toBe(false);
+  });
+
+  it("accepts passkey-first admin users without a password", () => {
+    const result = v.safeParse(AdminCreateUserSchema, {
+      username: "new-user",
+      email: "new-user@example.com",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.output).toMatchObject({
+        username: "new-user",
+        email: "new-user@example.com",
+        firstName: "",
+        lastName: "",
+      });
+    }
+  });
+
+  it("applies secure OAuth client form defaults and validates role names", () => {
+    const client = v.safeParse(AdminClientRegistrationSchema, {
+      clientId: "clicure-production",
+      clientName: "CliCure",
+      clientType: "public",
+      publicKey: "",
+      redirectUris: "https://desk.example.com/callback",
+      logoutUris: "",
+      scopes: "openid profile email",
+    });
+    const role = v.safeParse(AdminCreateRoleSchema, { name: "support" });
+    const invalidRole = v.safeParse(AdminCreateRoleSchema, { name: "A" });
+
+    expect(client.success).toBe(true);
+    if (client.success) {
+      expect(client.output).toMatchObject({ password: true, passkey: false, refresh: false });
+    }
+    expect(role.success).toBe(true);
+    expect(invalidRole.success).toBe(false);
+  });
+
+  it("validates WebAuthn consent and registration options", () => {
+    const verify = v.safeParse(AuthorizePasskeyVerifySchema, {
+      credential: JSON.stringify({ id: "credential" }),
+      consent: "true",
+    });
+    const rejectedConsent = v.safeParse(AuthorizePasskeyVerifySchema, {
+      credential: JSON.stringify({ id: "credential" }),
+      consent: "false",
+    });
+    const registration = v.safeParse(PasskeyRegistrationOptionsSchema, {
+      challenge: "challenge",
+      rp: { id: "example.com", name: "AuthForest" },
+      user: { id: "user", name: "new-user", displayName: "New User" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+      excludeCredentials: [{ id: "credential", type: "public-key", transports: ["internal"] }],
+    });
+
+    expect(verify.success).toBe(true);
+    expect(rejectedConsent.success).toBe(false);
+    expect(registration.success).toBe(true);
   });
 });

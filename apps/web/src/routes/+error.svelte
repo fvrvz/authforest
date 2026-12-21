@@ -26,7 +26,7 @@
 		{#if !isNotFound && page.error?.requestId}
 			<p class="error-reference">Reference: <code>{page.error.requestId}</code></p>
 		{/if}
-		<a class="error-home" href="/">
+		<a class="error-home btn btn-ghost" href="/">
 			<ArrowLeft size={16} aria-hidden="true" />
 			Return to AuthForest
 		</a>
@@ -86,6 +86,9 @@
 		align-items: center;
 		gap: 0.55rem;
 		margin-block-start: 0.5rem;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
 		color: var(--ns-primary);
 		font-weight: 700;
 		text-decoration-thickness: 1px;

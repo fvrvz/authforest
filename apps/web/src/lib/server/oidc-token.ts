@@ -7,6 +7,8 @@ const TOKEN_REQUEST_FIELDS = [
   "code_verifier",
   "client_id",
   "client_secret",
+  "client_assertion",
+  "client_assertion_type",
   "scope",
   "token",
   "token_type_hint",
@@ -20,6 +22,8 @@ export interface TokenRequestFields {
   readonly codeVerifier?: string;
   readonly clientId?: string;
   readonly clientSecret?: string;
+  readonly clientAssertion?: string;
+  readonly clientAssertionType?: string;
   readonly scope?: string;
   readonly token?: string;
   readonly tokenTypeHint?: string;
@@ -38,6 +42,7 @@ export type ClientAuthentication =
       readonly clientId: string;
       readonly clientSecret: string;
     }
+  | { readonly method: "private_key_jwt"; readonly clientId: string; readonly assertion: string }
   | { readonly method: "none"; readonly clientId: string };
 
 export async function readTokenRequestForm(
@@ -114,6 +119,8 @@ export async function readTokenRequestForm(
       codeVerifier: fields.code_verifier,
       clientId: fields.client_id,
       clientSecret: fields.client_secret,
+      clientAssertion: fields.client_assertion,
+      clientAssertionType: fields.client_assertion_type,
       scope: fields.scope,
       token: fields.token,
       tokenTypeHint: fields.token_type_hint,
@@ -123,8 +130,30 @@ export async function readTokenRequestForm(
 
 export function parseClientAuthentication(
   authorizationHeader: string | null,
-  requestFields: Pick<TokenRequestFields, "clientId" | "clientSecret">,
+  requestFields: Pick<
+    TokenRequestFields,
+    "clientId" | "clientSecret" | "clientAssertion" | "clientAssertionType"
+  >,
 ): ParseResult<ClientAuthentication> {
+  if (requestFields.clientAssertion !== undefined || requestFields.clientAssertionType !== undefined) {
+    if (
+      authorizationHeader !== null ||
+      requestFields.clientSecret !== undefined ||
+      !requestFields.clientId ||
+      !requestFields.clientAssertion ||
+      requestFields.clientAssertionType !== "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
+    ) {
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      value: {
+        method: "private_key_jwt",
+        clientId: requestFields.clientId,
+        assertion: requestFields.clientAssertion,
+      },
+    };
+  }
   if (authorizationHeader !== null) {
     if (requestFields.clientId !== undefined || requestFields.clientSecret !== undefined) {
       return { ok: false };
@@ -211,6 +240,10 @@ function maxFieldLength(field: (typeof TOKEN_REQUEST_FIELDS)[number]): number {
       return 256;
     case "client_secret":
       return 4096;
+    case "client_assertion":
+      return 4096;
+    case "client_assertion_type":
+      return 128;
     case "scope":
       return 1024;
     case "token":

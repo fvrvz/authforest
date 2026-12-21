@@ -5,29 +5,68 @@
     "compatibility_date": "2026-03-24",
     "compatibility_flags": [
       "nodejs_compat"
-    ]
+    ],
+    "secrets": {
+      "required": [
+        "JWT_SECRET"
+      ]
+    },
+    "observability": {
+      "enabled": true,
+      "logs": {
+        "enabled": true,
+        "head_sampling_rate": 1
+      },
+      "traces": {
+        "enabled": true,
+        "head_sampling_rate": 0.01
+      }
+    }
   },
   "resolved": {
-    "account_id": "db09948bc7789d7b214dec80088b2391",
-    "compatibility_date": "2026-03-24",
     "name": "authforest",
+    "compatibility_date": "2026-03-24",
     "compatibility_flags": [
       "nodejs_compat",
       "nodejs_als"
     ],
+    "observability": {
+      "enabled": true,
+      "logs": {
+        "enabled": true,
+        "head_sampling_rate": 1
+      },
+      "traces": {
+        "enabled": true,
+        "head_sampling_rate": 0.01
+      }
+    },
+    "account_id": "db09948bc7789d7b214dec80088b2391",
     "d1_databases": [
       {
         "binding": "DB",
-        "database_name": "default",
-        "database_id": "local"
+        "database_name": "authforest-db",
+        "database_id": "a1f97a0d-9af8-4495-902c-d910340d5506",
+        "migrations_dir": "./db/migrations"
       }
     ],
     "kv_namespaces": [
       {
         "binding": "KV",
-        "id": "local"
+        "id": "7cb61b17a54e4db3b3d1b285057d14f2"
+      }
+    ],
+    "secrets": {
+      "required": [
+        "JWT_SECRET"
+      ]
+    },
+    "routes": [
+      {
+        "pattern": "authforest.fayso.org",
+        "custom_domain": true
       }
     ]
   },
-  "text": "{\n  \"account_id\": \"db09948bc7789d7b214dec80088b2391\",\n  \"compatibility_date\": \"2026-03-24\",\n  \"name\": \"authforest\",\n  \"compatibility_flags\": [\n    \"nodejs_compat\",\n    \"nodejs_als\"\n  ],\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"default\",\n      \"database_id\": \"local\"\n    }\n  ],\n  \"kv_namespaces\": [\n    {\n      \"binding\": \"KV\",\n      \"id\": \"local\"\n    }\n  ]\n}\n"
+  "text": "// void:published-traffic:v1:eyJ3b3JrZXJzX2RldiI6ZmFsc2UsInByZXZpZXdfdXJscyI6ZmFsc2UsInJvdXRlcyI6W3sicGF0dGVybiI6ImF1dGhmb3Jlc3QuZmF5c28ub3JnIiwiY3VzdG9tX2RvbWFpbiI6dHJ1ZX1dfQ\n{\n  \"name\": \"authforest\",\n  \"compatibility_date\": \"2026-03-24\",\n  \"compatibility_flags\": [\n    \"nodejs_compat\",\n    \"nodejs_als\"\n  ],\n  \"observability\": {\n    \"enabled\": true,\n    \"logs\": {\n      \"enabled\": true,\n      \"head_sampling_rate\": 1\n    },\n    \"traces\": {\n      \"enabled\": true,\n      \"head_sampling_rate\": 0.01\n    }\n  },\n  \"account_id\": \"db09948bc7789d7b214dec80088b2391\",\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"authforest-db\",\n      \"database_id\": \"a1f97a0d-9af8-4495-902c-d910340d5506\",\n      \"migrations_dir\": \"./db/migrations\"\n    }\n  ],\n  \"kv_namespaces\": [\n    {\n      \"binding\": \"KV\",\n      \"id\": \"7cb61b17a54e4db3b3d1b285057d14f2\"\n    }\n  ],\n  \"secrets\": {\n    \"required\": [\n      \"JWT_SECRET\"\n    ]\n  },\n  \"routes\": [\n    {\n      \"pattern\": \"authforest.fayso.org\",\n      \"custom_domain\": true\n    }\n  ]\n}\n"
 }

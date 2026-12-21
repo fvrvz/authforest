@@ -54,6 +54,13 @@ export const oauthClients = sqliteTable("oauth_clients", {
   clientType: text("client_type", { enum: ["public", "confidential"] })
     .notNull()
     .default("confidential"),
+  passwordLoginEnabled: integer("password_login_enabled", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  passkeyLoginEnabled: integer("passkey_login_enabled", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  clientPublicJwk: text("client_public_jwk"),
   redirectUrisJson: text("redirect_uris_json").notNull().default("[]"),
   postLogoutRedirectUrisJson: text("post_logout_redirect_uris_json").notNull().default("[]"),
   scopes: text("scopes").notNull().default("openid profile email"),
@@ -147,4 +154,35 @@ export const passwordResetTokens = sqliteTable("password_reset_tokens", {
   createdAt: text("created_at")
     .notNull()
     .default(sql`(datetime('now'))`),
+});
+
+export const passkeys = sqliteTable("passkeys", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  publicKey: text("public_key").notNull(),
+  counter: integer("counter").notNull(),
+  transportsJson: text("transports_json").notNull().default("[]"),
+  deviceType: text("device_type").notNull(),
+  backedUp: integer("backed_up", { mode: "boolean" }).notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const passkeyEnrollments = sqliteTable("passkey_enrollments", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
+});
+
+export const passkeyChallenges = sqliteTable("passkey_challenges", {
+  sessionHash: text("session_hash").primaryKey(),
+  challenge: text("challenge").notNull(),
+  purpose: text("purpose", { enum: ["registration", "authentication"] }).notNull(),
+  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+  contextHash: text("context_hash").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+});
+
+export const clientAssertionJtis = sqliteTable("client_assertion_jtis", {
+  jtiHash: text("jti_hash").primaryKey(),
+  expiresAt: integer("expires_at").notNull(),
 });

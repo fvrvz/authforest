@@ -3,9 +3,10 @@
 	import { Menu, X } from 'lucide-svelte';
 	import BrandLockup from '#components/BrandLockup';
 	import ThemeToggle from '#components/ThemeToggle';
+	import Button from '#components/ui/Button.svelte';
 
 	let menuOpen = $state(false);
-	let menuButton: HTMLButtonElement | undefined;
+	let menuButton: HTMLButtonElement | undefined = $state();
 
 	onMount(() => {
 		const desktopQuery = window.matchMedia('(min-width: 48.001rem)');
@@ -30,10 +31,10 @@
 <header class="site-header">
 	<div class="site-header-inner">
 		<BrandLockup />
-		<button
-			bind:this={menuButton}
+		<Button
+			bind:element={menuButton}
+			variant="ghost"
 			class="menu-toggle"
-			type="button"
 			aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
 			aria-expanded={menuOpen}
 			aria-controls="site-navigation"
@@ -44,11 +45,12 @@
 			{:else}
 				<Menu size={21} aria-hidden="true" />
 			{/if}
-		</button>
+		</Button>
 		<nav id="site-navigation" aria-label="Main navigation" class:open={menuOpen}>
 			<a href="/#principles" onclick={() => (menuOpen = false)}>Our approach</a>
 			<a href="/#how-it-works" onclick={() => (menuOpen = false)}>Getting started</a>
 			<a href="/docs" onclick={() => (menuOpen = false)}>Documentation</a>
+			<a href="/admin" onclick={() => (menuOpen = false)}>Admin</a>
 			<ThemeToggle />
 		</nav>
 	</div>
@@ -74,7 +76,7 @@
 		padding: 0.8rem clamp(1.25rem, 5vw, 3rem);
 	}
 
-	.menu-toggle {
+	:global(.menu-toggle) {
 		display: none;
 		inline-size: 2.75rem;
 		block-size: 2.75rem;
@@ -117,7 +119,7 @@
 			padding-block: 0.65rem;
 		}
 
-		.menu-toggle {
+		:global(.menu-toggle) {
 			display: inline-flex;
 		}
 

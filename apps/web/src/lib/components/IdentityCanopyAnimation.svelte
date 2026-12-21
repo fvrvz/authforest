@@ -3,6 +3,7 @@
 	import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 	import { gsap } from 'gsap';
 	import authForestMark from '#lib/assets/favicon.svg';
+	import Button from '#components/ui/Button.svelte';
 	import { onMount } from 'svelte';
 
 	gsap.registerPlugin(MotionPathPlugin);
@@ -234,9 +235,9 @@
 	</div>
 
 	{#if !reducedMotion}
-		<button
+		<Button
+			variant="ghost"
 			class="motion-toggle"
-			type="button"
 			aria-label={isPlaying ? 'Pause identity animation' : 'Play identity animation'}
 			onclick={toggleMotion}
 		>
@@ -245,7 +246,7 @@
 			{:else}
 				<Play size={15} strokeWidth={2} aria-hidden="true" />
 			{/if}
-		</button>
+		</Button>
 	{/if}
 
 	<figcaption>
@@ -601,7 +602,7 @@
 		translate: -50% 0;
 	}
 
-	.motion-toggle {
+	:global(.motion-toggle) {
 		position: absolute;
 		z-index: 6;
 		inset-block-start: 8%;
@@ -622,13 +623,13 @@
 			color 160ms ease;
 	}
 
-	.motion-toggle:hover {
+	:global(.motion-toggle:hover) {
 		border-color: rgb(218 255 228 / 55%);
 		background: rgb(26 72 46 / 92%);
 		color: #fff;
 	}
 
-	.motion-toggle:focus-visible {
+	:global(.motion-toggle:focus-visible) {
 		outline: 2px solid #d5ffe2;
 		outline-offset: 3px;
 	}
@@ -731,7 +732,7 @@
 			font-size: 0.55rem;
 		}
 
-		.motion-toggle {
+		:global(.motion-toggle) {
 			inset-block-start: 9%;
 			inset-inline-end: 9%;
 			inline-size: 2rem;

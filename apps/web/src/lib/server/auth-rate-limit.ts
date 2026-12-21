@@ -100,3 +100,16 @@ export async function consumeLoginRateLimit(
     retryAfterSeconds: Math.max(0, ...limitedResults.map((result) => result.retryAfterSeconds)),
   };
 }
+
+export async function consumePasskeyRateLimit(clientAddress: string | null): Promise<RateLimitResult> {
+  if (typeof clientAddress !== "string" || !clientAddress.trim()) {
+    throw new Error("Passkey rate limiting requires a client address");
+  }
+  const nowMs = Date.now();
+  const result = await consumeBucket(
+    { key: `passkey-address:${clientAddress.trim()}`, limit: ADDRESS_ATTEMPT_LIMIT },
+    nowMs,
+  );
+  await db.delete(authLoginRateLimits).where(lte(authLoginRateLimits.expiresAt, nowMs)).run();
+  return result;
+}

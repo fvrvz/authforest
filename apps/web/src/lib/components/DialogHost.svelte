@@ -4,11 +4,9 @@
 
 	const { dialogs, dialogRequests } = getUiServices();
 	let requests = $derived($dialogRequests);
+	let activeRequest = $derived(requests[0]);
 </script>
 
-{#each requests as request (request.id)}
-	<DialogServiceItem
-		{request}
-		onClose={(id) => dialogs.close(id)}
-	/>
-{/each}
+{#if activeRequest}
+	<DialogServiceItem request={activeRequest} onClose={(id) => dialogs.close(id)} />
+{/if}

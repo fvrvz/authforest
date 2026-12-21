@@ -1,185 +1,184 @@
 .authorize-page {
-	display: grid;
-	grid-template-columns: minmax(15rem, 0.75fr) minmax(0, 1fr);
-	gap: clamp(2rem, 7vw, 6rem);
-	min-block-size: 100dvh;
-	align-items: center;
-	max-inline-size: 68rem;
-	margin-inline: auto;
-	padding: clamp(1.25rem, 5vw, 4rem);
+  display: grid;
+  grid-template-columns: minmax(15rem, 0.75fr) minmax(0, 1fr);
+  gap: clamp(2rem, 7vw, 6rem);
+  min-block-size: 100dvh;
+  align-items: center;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 4rem);
 }
 
 .authorize-context {
-	display: flex;
-	min-block-size: min(38rem, 78dvh);
-	flex-direction: column;
-	justify-content: space-between;
-	padding-block: 0.5rem;
+  display: flex;
+  min-block-size: min(38rem, 78dvh);
+  flex-direction: column;
+  justify-content: space-between;
+  padding-block: 0.5rem;
 }
 
 .auth-brand-row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .context-copy {
-	max-inline-size: 24rem;
+  max-inline-size: 24rem;
 }
 
 .context-copy > .badge {
-	margin-block-end: 1.4rem;
+  margin-block-end: 1.4rem;
 }
 
 .context-title {
-	margin: 0;
-	font-size: clamp(2.5rem, 5vw, 4.6rem);
-	font-weight: 650;
-	letter-spacing: -0.075em;
-	line-height: 0.98;
+  margin: 0;
+  font-size: clamp(2.5rem, 5vw, 4.6rem);
+  font-weight: 650;
+  letter-spacing: -0.075em;
+  line-height: 0.98;
 }
 
 .context-copy > p:last-child {
-	max-inline-size: 21rem;
-	margin: 1.1rem 0 0;
-	color: var(--ns-muted);
-	font-size: 1rem;
-	line-height: 1.7;
+  max-inline-size: 21rem;
+  margin: 1.1rem 0 0;
+  color: var(--ns-muted);
+  font-size: 1rem;
+  line-height: 1.7;
 }
 
 .context-footnote {
-	max-inline-size: 23rem;
-	margin: 2rem 0 0;
-	color: var(--ns-muted);
-	font-size: 0.8rem;
-	line-height: 1.6;
+  max-inline-size: 23rem;
+  margin: 2rem 0 0;
+  color: var(--ns-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
 }
 
 .authorize-card {
-	display: grid;
-	gap: 1.35rem;
-	padding: clamp(1.2rem, 3vw, 2rem);
-	box-shadow: var(--ns-shadow-md);
+  display: grid;
+  gap: 1.35rem;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  box-shadow: var(--ns-shadow-md);
 }
 
 .authorize-heading .section-kicker {
-	margin: 0 0 0.65rem;
-	color: var(--ns-primary);
-	font-size: 0.72rem;
-	font-weight: 750;
-	letter-spacing: 0.09em;
-	text-transform: uppercase;
+  margin: 0 0 0.65rem;
+  color: var(--ns-primary);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 
 .authorize-heading h1 {
-	margin: 0;
-	font-size: clamp(1.6rem, 3vw, 2.2rem);
-	letter-spacing: -0.055em;
-	line-height: 1.1;
-	overflow-wrap: anywhere;
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .authorize-heading > p:last-child {
-	margin: 0.75rem 0 0;
-	color: var(--ns-muted);
-	font-size: 0.9rem;
-	line-height: 1.55;
+  margin: 0.75rem 0 0;
+  color: var(--ns-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
 }
 
 .authorize-card form {
-	display: grid;
-	gap: 1rem;
+  display: grid;
+  gap: 1rem;
 }
 
 .password-field {
-	position: relative;
+  position: relative;
 }
 
 .password-field input {
-	padding-inline-end: 4.5rem;
+  padding-inline-end: 4.5rem;
 }
 
 .password-toggle {
-	position: absolute;
-	inset-block-end: 0.45rem;
-	inset-inline-end: 0.55rem;
-	min-block-size: 2rem;
-	padding-inline: 0.5rem;
-	border: 0;
-	border-radius: var(--ns-radius-sm);
-	background: transparent;
-	color: var(--ns-primary);
-	cursor: pointer;
-	font-size: 0.75rem;
-	font-weight: 700;
+  position: absolute;
+  inset-block-end: 0.45rem;
+  inset-inline-end: 0.55rem;
+  min-block-size: 2rem;
+  padding-inline: 0.5rem;
+  border: 0;
+  border-radius: var(--ns-radius-sm);
+  background: transparent;
+  color: var(--ns-primary);
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .consent-check {
-	display: flex;
-	align-items: flex-start;
-	gap: 0.7rem;
-	color: var(--ns-muted);
-	font-size: 0.82rem;
-	line-height: 1.55;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  color: var(--ns-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
 }
 
 .consent-check input {
-	inline-size: 1rem;
-	block-size: 1rem;
-	flex: 0 0 auto;
-	margin-block-start: 0.15rem;
-	accent-color: var(--ns-primary);
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: 0 0 auto;
+  margin-block-start: 0.15rem;
+  accent-color: var(--ns-primary);
 }
 
 .consent-check strong {
-	color: var(--ns-text);
+  color: var(--ns-text);
 }
 
 .authorize-card form .btn {
-	min-block-size: 3rem;
-	gap: 0.65rem;
-	font-weight: 700;
+  min-block-size: 3rem;
+  gap: 0.65rem;
+  font-weight: 700;
 }
 
-.form-message {
-	margin: 0;
-	padding: 0.8rem 0.9rem;
-	border: 1px solid color-mix(in srgb, var(--ns-danger) 35%, transparent);
-	border-radius: var(--ns-radius-md);
-	background: color-mix(in srgb, var(--ns-danger) 9%, var(--ns-surface));
-	color: var(--ns-danger);
-	font-size: 0.82rem;
-	line-height: 1.5;
+.authorize-card .alert {
+  padding: 0.8rem 0.9rem;
+  border-color: color-mix(in srgb, var(--ns-danger) 35%, transparent);
+  border-radius: var(--ns-radius-md);
+  background: color-mix(in srgb, var(--ns-danger) 9%, var(--ns-surface));
+  color: var(--ns-danger);
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
 .authorize-safety {
-	margin: 0;
-	padding-block-start: 1rem;
-	border-block-start: 1px solid var(--ns-border);
-	color: var(--ns-muted);
-	font-size: 0.76rem;
-	line-height: 1.55;
+  margin: 0;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--ns-border);
+  color: var(--ns-muted);
+  font-size: 0.76rem;
+  line-height: 1.55;
 }
 
 @media (max-width: 54rem) {
-	.authorize-page {
-		grid-template-columns: minmax(0, 1fr);
-		align-content: center;
-		max-inline-size: 39rem;
-		gap: 1.5rem;
-	}
+  .authorize-page {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    max-inline-size: 39rem;
+    gap: 1.5rem;
+  }
 
-	.authorize-context {
-		min-block-size: auto;
-		gap: 1.5rem;
-	}
+  .authorize-context {
+    min-block-size: auto;
+    gap: 1.5rem;
+  }
 
-	.context-copy {
-		display: none;
-	}
+  .context-copy {
+    display: none;
+  }
 
-	.context-footnote {
-		display: none;
-	}
+  .context-footnote {
+    display: none;
+  }
 }

@@ -1,0 +1,202 @@
+import { and, eq } from "drizzle-orm";
+import { error, fail, redirect } from "@sveltejs/kit";
+import { message, superValidate } from "sveltekit-superforms";
+import { valibot } from "sveltekit-superforms/adapters";
+import { db } from "void/db";
+import { oauthClients, refreshTokens } from "@schema";
+import { getAdminSession, requireAdminSession } from "#server/admin-session";
+import { parseClientDetails, parseClientPublicKey } from "#server/services/admin-clients";
+import { parseRegisteredUris } from "#server/oidc-client-config";
+import {
+  AdminClientDeleteSchema,
+  AdminClientDetailsSchema,
+  AdminClientMethodsSchema,
+  AdminClientPublicKeySchema,
+  AdminClientRegistrationSchema,
+} from "#schemas/admin-client.schema";
+import type { Actions, PageServerLoad } from "./$types";
+
+const registrationAdapter = valibot(AdminClientRegistrationSchema);
+const detailsAdapter = valibot(AdminClientDetailsSchema);
+const methodsAdapter = valibot(AdminClientMethodsSchema);
+const publicKeyAdapter = valibot(AdminClientPublicKeySchema);
+const deleteAdapter = valibot(AdminClientDeleteSchema);
+
+export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => {
+  if (request.method === "GET") {
+    setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+  }
+  if (!(await getAdminSession(cookies))) redirect(303, "/admin/login");
+  const clients = await db
+    .select({
+      clientId: oauthClients.clientId,
+      clientName: oauthClients.clientName,
+      clientType: oauthClients.clientType,
+      clientPublicJwk: oauthClients.clientPublicJwk,
+      redirectUrisJson: oauthClients.redirectUrisJson,
+      postLogoutRedirectUrisJson: oauthClients.postLogoutRedirectUrisJson,
+      scopes: oauthClients.scopes,
+      grantTypes: oauthClients.grantTypes,
+      passwordLoginEnabled: oauthClients.passwordLoginEnabled,
+      passkeyLoginEnabled: oauthClients.passkeyLoginEnabled,
+    })
+    .from(oauthClients);
+  const suggestedClientId = crypto.randomUUID();
+  const [registrationForm, detailsForm, methodsForm, publicKeyForm, deleteForm] = await Promise.all(
+    [
+      superValidate(registrationAdapter, { id: "admin-client-register" }),
+      superValidate(detailsAdapter, { id: "admin-client-details" }),
+      superValidate(methodsAdapter, { id: "admin-client-methods" }),
+      superValidate(publicKeyAdapter, { id: "admin-client-public-key" }),
+      superValidate(deleteAdapter, { id: "admin-client-delete" }),
+    ],
+  );
+  registrationForm.data.clientId = suggestedClientId;
+  return {
+    forms: {
+      registration: registrationForm,
+      details: detailsForm,
+      methods: methodsForm,
+      publicKey: publicKeyForm,
+      deleteClient: deleteForm,
+    },
+    clients: clients.map((client) => {
+      const redirectUris = parseRegisteredUris(client.redirectUrisJson);
+      const logoutUris = parseRegisteredUris(client.postLogoutRedirectUrisJson);
+      if (!redirectUris || !logoutUris)
+        error(500, "OAuth client redirect URI configuration is invalid");
+      return { ...client, redirectUris, logoutUris };
+    }),
+  };
+};
+
+export const actions: Actions = {
+  create: async ({ request, cookies, setHeaders }) => {
+    setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+    await requireAdminSession(cookies);
+    const form = await superValidate(request, registrationAdapter);
+    if (!form.valid) {
+      form.data.publicKey = "";
+      return fail(400, { form });
+    }
+    const { clientType, password, passkey } = form.data;
+    const publicJwk =
+      clientType === "confidential" ? await parseClientPublicKey(form.data.publicKey) : null;
+    const details = parseClientDetails(form.data);
+    form.data.publicKey = "";
+    if (!details)
+      return message(form, "Check the client ID, name, redirect URLs and scopes.", { status: 400 });
+    if (clientType === "confidential" && !publicJwk) {
+      return message(
+        form,
+        "Confidential clients require a valid ES256 public JWK, not a private key.",
+        { status: 400 },
+      );
+    }
+    if (!password && !passkey) {
+      return message(form, "Select at least one sign-in method.", { status: 400 });
+    }
+    const created = await db
+      .insert(oauthClients)
+      .values({
+        id: crypto.randomUUID(),
+        ...details,
+        clientType,
+        clientPublicJwk: publicJwk,
+        passwordLoginEnabled: password,
+        passkeyLoginEnabled: passkey,
+      })
+      .onConflictDoNothing()
+      .returning({ id: oauthClients.id })
+      .get();
+    if (!created) return message(form, "A client with that ID already exists.", { status: 409 });
+    return message(form, "Application registered.");
+  },
+  details: async ({ request, cookies, setHeaders }) => {
+    setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+    await requireAdminSession(cookies);
+    const form = await superValidate(request, detailsAdapter);
+    if (!form.valid) return fail(400, { form });
+    const details = parseClientDetails(form.data);
+    if (!details)
+      return message(form, "Check the client name, redirect URLs and scopes.", { status: 400 });
+    const updated = await db
+      .update(oauthClients)
+      .set({
+        ...details,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(oauthClients.clientId, details.clientId))
+      .returning({ id: oauthClients.id })
+      .get();
+    if (!updated) return message(form, "Client not found.", { status: 404 });
+    return message(form, "Application settings saved.");
+  },
+  delete: async ({ request, cookies, setHeaders }) => {
+    setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+    await requireAdminSession(cookies);
+    const form = await superValidate(request, deleteAdapter);
+    if (!form.valid) return fail(400, { form });
+    const { clientId, confirmation } = form.data;
+    if (confirmation !== clientId)
+      return message(form, "Enter the client ID to confirm deletion.", { status: 400 });
+    const [, deleted] = await db.batch([
+      db.delete(refreshTokens).where(eq(refreshTokens.clientId, clientId)),
+      db
+        .delete(oauthClients)
+        .where(eq(oauthClients.clientId, clientId))
+        .returning({ id: oauthClients.id }),
+    ]);
+    if (deleted.length === 0) return message(form, "Client not found.", { status: 404 });
+    return message(form, "Application deleted.");
+  },
+  update: async ({ request, cookies, setHeaders }) => {
+    setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+    await requireAdminSession(cookies);
+    const form = await superValidate(request, methodsAdapter);
+    if (!form.valid) return fail(400, { form });
+    const { clientId, password: passwordLoginEnabled, passkey: passkeyLoginEnabled } = form.data;
+    if (!passwordLoginEnabled && !passkeyLoginEnabled) {
+      return message(form, "Select at least one sign-in method.", { status: 400 });
+    }
+    const updated = await db
+      .update(oauthClients)
+      .set({
+        passwordLoginEnabled,
+        passkeyLoginEnabled,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(oauthClients.clientId, clientId))
+      .returning({ id: oauthClients.id })
+      .get();
+    if (!updated) return message(form, "Client not found.", { status: 404 });
+    return message(form, "Sign-in methods saved.");
+  },
+  publicKey: async ({ request, cookies, setHeaders }) => {
+    setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+    await requireAdminSession(cookies);
+    const form = await superValidate(request, publicKeyAdapter);
+    if (!form.valid) {
+      form.data.publicKey = "";
+      return fail(400, { form });
+    }
+    const { clientId } = form.data;
+    const publicJwk = await parseClientPublicKey(form.data.publicKey);
+    form.data.publicKey = "";
+    if (!publicJwk)
+      return message(form, "Provide a valid ES256 public JWK, never a private key.", {
+        status: 400,
+      });
+    const updated = await db
+      .update(oauthClients)
+      .set({
+        clientPublicJwk: publicJwk,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(and(eq(oauthClients.clientId, clientId), eq(oauthClients.clientType, "confidential")))
+      .returning({ id: oauthClients.id })
+      .get();
+    if (!updated) return message(form, "Confidential client not found.", { status: 404 });
+    return message(form, "Public key saved.");
+  },
+};

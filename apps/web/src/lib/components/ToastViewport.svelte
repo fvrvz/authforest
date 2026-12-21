@@ -2,6 +2,7 @@
 	import { X } from 'lucide-svelte';
 	import Toast from '@nostyle/svelte/components/Toast.svelte';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
+	import Button from '#components/ui/Button.svelte';
 
 	const { toasts: toastService, toastState } = getUiServices();
 	let visibleToasts = $derived($toastState.toasts);
@@ -15,14 +16,14 @@
 					<p>{toast.description}</p>
 				{/if}
 			</Toast>
-			<button
-				class="btn btn-ghost btn-icon dismiss-toast"
-				type="button"
+			<Button
+				variant="ghost"
+				class="btn-icon dismiss-toast"
 				aria-label={`Dismiss notification: ${toast.title}`}
 				onclick={() => toastService.dismiss(toast.id)}
 			>
 				<X size={16} aria-hidden="true" />
-			</button>
+			</Button>
 		</div>
 	{/each}
 </div>
@@ -55,7 +56,7 @@
 		line-height: 1.45;
 	}
 
-	.dismiss-toast {
+	:global(.dismiss-toast) {
 		position: absolute;
 		inset-block-start: 0.55rem;
 		inset-inline-end: 0.55rem;

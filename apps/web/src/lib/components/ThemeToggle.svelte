@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { Moon, Sun } from 'lucide-svelte';
 	import { getThemeService } from '#lib/ui/theme-context.ts';
+	import Button from '#components/ui/Button.svelte';
 
 	const theme = getThemeService();
 	const themeState = theme.state;
 	let isDark = $derived($themeState.resolvedMode === 'dark');
 </script>
 
-<button
-	class="btn btn-ghost btn-icon theme-toggle"
-	type="button"
+<Button
+	variant="ghost"
+	class="btn-icon theme-toggle"
 	aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
 	title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
 	onclick={() => theme.service.toggleMode()}
@@ -19,10 +20,10 @@
 	{:else}
 		<Moon size={18} aria-hidden="true" />
 	{/if}
-</button>
+</Button>
 
 <style>
-	.theme-toggle {
+	:global(.theme-toggle) {
 		inline-size: 2.75rem;
 		block-size: 2.75rem;
 		min-inline-size: 2.75rem;

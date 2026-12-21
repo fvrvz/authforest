@@ -67,11 +67,11 @@
 					hands.
 				</p>
 				<div class="hero-actions">
-					<a class="button button-primary" href="#principles">
+					<a class="button button-primary btn btn-primary" href="#principles">
 						Meet AuthForest
 						<ArrowRight size={17} aria-hidden="true" />
 					</a>
-					<a class="button button-secondary" href="/docs">Read the documentation</a>
+					<a class="button button-secondary btn btn-secondary" href="/docs">Read the documentation</a>
 				</div>
 				<p class="release-note">
 					<span class="release-dot" aria-hidden="true"></span>

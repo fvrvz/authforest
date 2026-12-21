@@ -62,7 +62,8 @@ async function seedClicureLocalClient(): Promise<void> {
   }
 }
 
-async function runSeed(): Promise<void> {
+async function runSeed(setPhase: (phase: string) => void): Promise<void> {
+  setPhase("admin_role");
   let adminRole = await db.select().from(roles).where(eq(roles.name, "admin")).get();
   if (!adminRole) {
     const id = crypto.randomUUID();
@@ -73,6 +74,7 @@ async function runSeed(): Promise<void> {
     adminRole = await db.select().from(roles).where(eq(roles.name, "admin")).get();
   }
 
+  setPhase("user_role");
   const userRole = await db.select().from(roles).where(eq(roles.name, "user")).get();
   if (!userRole) {
     await db
@@ -85,6 +87,7 @@ async function runSeed(): Promise<void> {
       .onConflictDoNothing();
   }
 
+  setPhase("bootstrap_admin");
   if (env.SEED_DEFAULT_ADMIN) {
     const username = env.BOOTSTRAP_ADMIN_USERNAME;
     const email = env.BOOTSTRAP_ADMIN_EMAIL;
@@ -134,6 +137,7 @@ async function runSeed(): Promise<void> {
       .onConflictDoNothing();
   }
 
+  setPhase("admin_panel_client");
   const existingClient = await db
     .select()
     .from(oauthClients)
@@ -141,34 +145,60 @@ async function runSeed(): Promise<void> {
     .get();
 
   if (!existingClient) {
-    const redirectUris = env.ADMIN_PANEL_REDIRECT_URIS.split(",")
-      .map((u) => u.trim())
-      .filter((u) => u.length > 0);
-    await db
-      .insert(oauthClients)
-      .values({
-        id: crypto.randomUUID(),
-        clientId: "idp-admin-panel",
-        clientSecretHash: "",
-        clientName: "AuthForest Admin Console",
-        clientType: "public",
-        redirectUrisJson: JSON.stringify(redirectUris),
-        scopes: "openid profile email",
-        grantTypes: "authorization_code refresh_token",
-        accessTokenExpiryMinutes: 15,
-        refreshTokenExpiryHours: 2,
-        idTokenExpiryMinutes: 15,
-      })
-      .onConflictDoNothing();
+    const redirectUrisValue = env.ADMIN_PANEL_REDIRECT_URIS;
+    if (typeof redirectUrisValue !== "string" || !redirectUrisValue.trim()) {
+      if (import.meta.env.DEV) {
+        throw new Error("ADMIN_PANEL_REDIRECT_URIS is required to seed the admin panel client");
+      }
+      console.warn(
+        JSON.stringify({
+          event: "app.seed_skipped",
+          reason: "admin_panel_redirect_uris_not_configured",
+        }),
+      );
+    } else {
+      const redirectUris = redirectUrisValue
+        .split(",")
+        .map((u) => u.trim())
+        .filter((u) => u.length > 0);
+      await db
+        .insert(oauthClients)
+        .values({
+          id: crypto.randomUUID(),
+          clientId: "idp-admin-panel",
+          clientSecretHash: "",
+          clientName: "AuthForest Admin Console",
+          clientType: "public",
+          redirectUrisJson: JSON.stringify(redirectUris),
+          scopes: "openid profile email",
+          grantTypes: "authorization_code refresh_token",
+          accessTokenExpiryMinutes: 15,
+          refreshTokenExpiryHours: 2,
+          idTokenExpiryMinutes: 15,
+        })
+        .onConflictDoNothing();
+    }
   }
 
+  setPhase("clicure_local_client");
   await seedClicureLocalClient();
 }
 
 export async function ensureSeeded(): Promise<void> {
   if (!seededPromise) {
-    seededPromise = runSeed().catch((error: unknown) => {
+    let phase = "start";
+    seededPromise = runSeed((nextPhase) => {
+      phase = nextPhase;
+    }).catch((error: unknown) => {
       seededPromise = undefined;
+      console.error(
+        JSON.stringify({
+          event: "app.seed_failed",
+          phase,
+          errorType: error instanceof Error ? error.name : typeof error,
+          errorMessage: error instanceof TypeError ? error.message : undefined,
+        }),
+      );
       throw error;
     });
   }

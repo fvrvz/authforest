@@ -2,6 +2,7 @@
 	import { ArrowUpRight, CircleAlert } from 'lucide-svelte';
 	import SiteFooter from '#components/SiteFooter';
 	import SiteHeader from '#components/SiteHeader';
+	import Alert from '@nostyle/svelte/components/Alert.svelte';
 	import './docs.css';
 
 	const supportedFlows = [
@@ -38,13 +39,15 @@
 			</p>
 		</header>
 
-		<aside class="preview-callout" aria-label="Development status">
-			<CircleAlert size={20} aria-hidden="true" />
-			<p>
-				<strong>Development preview.</strong>
-				AuthForest is not ready for production traffic or real user accounts.
-			</p>
-		</aside>
+		<div class="preview-callout">
+			<Alert variant="warning">
+				<CircleAlert size={20} aria-hidden="true" />
+				<p>
+					<strong>Development preview.</strong>
+					AuthForest is not ready for production traffic or real user accounts.
+				</p>
+			</Alert>
+		</div>
 
 		<div class="docs-layout">
 			<nav class="docs-nav" aria-label="On this page">
@@ -79,7 +82,7 @@
 						document. Use discovery instead of copying endpoint URLs into client configuration.
 					</p>
 					<a
-						class="discovery-link"
+						class="discovery-link btn btn-outline"
 						href="/.well-known/openid-configuration"
 						aria-label="Open local OpenID Connect discovery document"
 					>

@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { error, fail, redirect } from "@sveltejs/kit";
+import { error, fail, redirect, type Cookies } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import * as v from "valibot";
 import { message, superValidate } from "sveltekit-superforms";
@@ -8,7 +8,8 @@ import { db } from "void/db";
 import { oauthClients, users } from "@schema";
 import { AuthorizeQuerySchema, RedirectUrisSchema } from "#schemas/oauth.schema";
 import { AuthorizeLoginSchema } from "#schemas/auth.schema";
-import { consumeLoginRateLimit } from "#server/auth-rate-limit";
+import { AuthorizePasskeyVerifySchema } from "#schemas/passkey.schema";
+import { consumeLoginRateLimit, consumePasskeyRateLimit } from "#server/auth-rate-limit";
 import { createUiSession, storeAuthorizationCode } from "#server/auth-state";
 import {
   buildAuthorizationCodeRedirect,
@@ -20,12 +21,20 @@ import {
   generateOpaqueToken,
   hashPassword,
   needsPasswordRehash,
+  PASSKEY_ONLY_PASSWORD_HASH,
   verifyPassword,
 } from "#server/crypto";
 import { getUserByIdentifier } from "#server/auth-helpers";
 import { ensureSeeded } from "#server/seed";
+import {
+  consumePasskeyChallenge,
+  createPasskeyChallenge,
+  createPasskeyLoginOptions,
+  verifyPasskeyLogin,
+} from "#server/passkeys";
 
 const loginAdapter = valibot(AuthorizeLoginSchema);
+const passkeyVerifyAdapter = valibot(AuthorizePasskeyVerifySchema);
 const authorizationCodeLifetimeMs = 5 * 60 * 1000;
 const uiSessionLifetimeSeconds = 12 * 60 * 60;
 const uiSessionLifetimeMs = uiSessionLifetimeSeconds * 1000;
@@ -42,6 +51,8 @@ interface AuthorizationContext {
   readonly nonce?: string;
   readonly codeChallenge?: string;
   readonly codeChallengeMethod?: string;
+  readonly passwordLoginEnabled: boolean;
+  readonly passkeyLoginEnabled: boolean;
 }
 
 function oauthErrorRedirect(
@@ -198,7 +209,53 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     nonce: request.nonce,
     codeChallenge: request.codeChallenge,
     codeChallengeMethod: request.codeChallengeMethod,
+    passwordLoginEnabled: client.passwordLoginEnabled,
+    passkeyLoginEnabled: client.passkeyLoginEnabled,
   };
+}
+
+function challengeContext(url: URL): string {
+  const context = new URL(url);
+  context.searchParams.delete("/passkeyOptions");
+  context.searchParams.delete("/passkeyVerify");
+  return context.toString();
+}
+
+async function completeAuthorization(
+  authorization: AuthorizationContext,
+  user: { id: string; username: string },
+  cookies: Cookies,
+): Promise<never> {
+  const nowMs = Date.now();
+  const code = generateOpaqueToken();
+  await storeAuthorizationCode({
+    code,
+    clientId: authorization.clientId,
+    userId: user.id,
+    username: user.username,
+    redirectUri: authorization.redirectUri,
+    scope: authorization.scope,
+    nonce: authorization.nonce ?? "",
+    codeChallenge: authorization.codeChallenge ?? "",
+    codeChallengeMethod: authorization.codeChallengeMethod ?? "",
+    expiresAtMs: nowMs + authorizationCodeLifetimeMs,
+  });
+  const sessionId = generateOpaqueToken();
+  await createUiSession(sessionId, user.id, user.username, nowMs + uiSessionLifetimeMs);
+  cookies.set("af_session", sessionId, {
+    httpOnly: true,
+    secure: !import.meta.env.DEV,
+    sameSite: "lax",
+    path: "/",
+    maxAge: uiSessionLifetimeSeconds,
+  });
+  redirect(
+    303,
+    buildAuthorizationCodeRedirect(authorization.redirectUri, code, authorization.state),
+    {
+      external: true,
+    },
+  );
 }
 
 async function getDummyPasswordHash(): Promise<string> {
@@ -222,13 +279,17 @@ export const load: PageServerLoad = async ({ url, request, setHeaders }) => {
     form,
     clientName: authorization.clientName,
     scopes: authorization.scopes,
+    passwordLoginEnabled: authorization.passwordLoginEnabled,
+    passkeyLoginEnabled: authorization.passkeyLoginEnabled,
   };
 };
 
-export const actions: Actions = {
-  default: async ({ request, url, cookies, getClientAddress, setHeaders }) => {
+const authorizeActions = {
+  password: async ({ request, url, cookies, getClientAddress, setHeaders }) => {
     setHeaders({ "cache-control": "no-store", pragma: "no-cache" });
     const authorization = await getAuthorizationContext(url);
+    if (!authorization.passwordLoginEnabled)
+      error(403, "Password sign-in is disabled for this client");
     const form = await superValidate(request, loginAdapter);
     if (!form.valid) {
       form.data.password = "";
@@ -251,9 +312,10 @@ export const actions: Actions = {
     }
 
     const user = await getUserByIdentifier(form.data.username);
-    const passwordHash = user?.passwordHash ?? (await getDummyPasswordHash());
+    const hasPassword = user && user.passwordHash !== PASSKEY_ONLY_PASSWORD_HASH;
+    const passwordHash = hasPassword ? user.passwordHash : await getDummyPasswordHash();
     const passwordMatches = await verifyPassword(form.data.password, passwordHash);
-    if (!user || !passwordMatches) {
+    if (!user || !hasPassword || !passwordMatches) {
       form.data.password = "";
       return message(form, "Invalid username or password.", { status: 400 });
     }
@@ -276,35 +338,73 @@ export const actions: Actions = {
       }
     }
 
-    const nowMs = Date.now();
-    const code = generateOpaqueToken();
-    await storeAuthorizationCode({
-      code,
-      clientId: authorization.clientId,
-      userId: user.id,
-      username: user.username,
-      redirectUri: authorization.redirectUri,
-      scope: authorization.scope,
-      nonce: authorization.nonce ?? "",
-      codeChallenge: authorization.codeChallenge ?? "",
-      codeChallengeMethod: authorization.codeChallengeMethod ?? "",
-      expiresAtMs: nowMs + authorizationCodeLifetimeMs,
-    });
-
-    const sessionId = generateOpaqueToken();
-    await createUiSession(sessionId, user.id, user.username, nowMs + uiSessionLifetimeMs);
-    cookies.set("af_session", sessionId, {
+    return completeAuthorization(authorization, user, cookies);
+  },
+  passkeyOptions: async ({ url, cookies, getClientAddress, setHeaders }) => {
+    setHeaders({ "cache-control": "no-store", pragma: "no-cache" });
+    const authorization = await getAuthorizationContext(url);
+    if (!authorization.passkeyLoginEnabled)
+      error(403, "Passkey sign-in is disabled for this client");
+    const limit = await consumePasskeyRateLimit(getClientAddress());
+    if (limit.limited)
+      return fail(429, { passkeyError: "Too many sign-in attempts. Try again later." });
+    const options = await createPasskeyLoginOptions(url.toString());
+    const session = await createPasskeyChallenge(
+      "authentication",
+      options.challenge,
+      challengeContext(url),
+    );
+    cookies.set("af_passkey_login", session, {
       httpOnly: true,
       secure: !import.meta.env.DEV,
-      sameSite: "lax",
-      path: "/",
-      maxAge: uiSessionLifetimeSeconds,
+      sameSite: "strict",
+      path: "/oauth2/authorize",
+      maxAge: 300,
     });
-
-    redirect(
-      303,
-      buildAuthorizationCodeRedirect(authorization.redirectUri, code, authorization.state),
-      { external: true },
+    return { options };
+  },
+  passkeyVerify: async ({ request, url, cookies, setHeaders }) => {
+    setHeaders({ "cache-control": "no-store", pragma: "no-cache" });
+    const authorization = await getAuthorizationContext(url);
+    if (!authorization.passkeyLoginEnabled)
+      error(403, "Passkey sign-in is disabled for this client");
+    const form = await superValidate(request, passkeyVerifyAdapter);
+    if (!form.valid) {
+      form.data.credential = "";
+      return fail(400, { form });
+    }
+    const session = cookies.get("af_passkey_login");
+    const { credential: response } = form.data;
+    if (!session) {
+      form.data.credential = "";
+      return message(form, "Passkey sign-in could not be completed.", { status: 400 });
+    }
+    cookies.delete("af_passkey_login", { path: "/oauth2/authorize" });
+    const challenge = await consumePasskeyChallenge(
+      session,
+      "authentication",
+      challengeContext(url),
     );
+    if (!challenge) {
+      form.data.credential = "";
+      return message(form, "Passkey sign-in expired. Try again.", { status: 400 });
+    }
+    const user = await verifyPasskeyLogin(response, challenge.challenge, url.toString());
+    if (!user) {
+      form.data.credential = "";
+      return message(form, "Passkey sign-in could not be completed.", { status: 400 });
+    }
+    return completeAuthorization(authorization, user, cookies);
+  },
+} satisfies Actions;
+
+export const actions: Actions = {
+  default: async (event) => {
+    const form = await event.request.clone().formData();
+    const action = form.get("_action");
+    if (action === "passkeyOptions") return authorizeActions.passkeyOptions(event);
+    if (action === "passkeyVerify") return authorizeActions.passkeyVerify(event);
+    if (action !== null) return fail(400, { error: "Unknown authorization action." });
+    return authorizeActions.password(event);
   },
 };

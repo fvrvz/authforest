@@ -32,6 +32,7 @@
     "@nostyle/svelte": "^0.1.1",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.1",
+    "formsnap": "2.1.0",
     "jose": "^6.3.1",
     "lucide-svelte": "^0.563.0",
     "sveltekit-superforms": "^3.1.0",

@@ -8,7 +8,11 @@
     "#schemas/*": "./src/schemas/*.ts",
     "#server/*": "./src/lib/server/*.ts",
     "#api/*": "./src/lib/api/*.ts",
+    "#components/admin/*.svelte": "./src/lib/components/admin/*.svelte",
+    "#components/form/*.svelte": "./src/lib/components/form/*.svelte",
+    "#components/ui/*.svelte": "./src/lib/components/ui/*.svelte",
     "#components/*": "./src/lib/components/*.svelte",
+    "#types/*": "./src/lib/types/*.ts",
     "#utils/*": "./src/lib/utils/*.ts"
   },
   "scripts": {
@@ -24,10 +28,12 @@
     "lint": "vp lint",
     "format": "vp fmt"
   },
+  "dependencies": {
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "gsap": "^3.15.1"
+  },
   "devDependencies": {
     "@sveltejs/kit": "^3.2.0"
-  },
-  "dependencies": {
-    "gsap": "^3.15.1"
   }
 }
