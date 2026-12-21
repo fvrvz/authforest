@@ -2,7 +2,6 @@
 	import { page } from '$app/state';
 	import {
 		AppWindow,
-		Building2,
 		LayoutDashboard,
 		ShieldCheck,
 		Shield,
@@ -23,8 +22,7 @@
 		{ href: '/admin/users', label: 'Users', icon: UserRound },
 		{ href: '/admin/roles', label: 'Roles', icon: Shield },
 		{ href: '/admin/groups', label: 'Groups', icon: UsersRound },
-		{ href: '/admin/authentication-policy', label: 'Sign-in policy', icon: ShieldCheck },
-		{ href: '/admin', label: 'Switch organization', icon: Building2 }
+		{ href: '/admin/authentication-policy', label: 'Sign-in policy', icon: ShieldCheck }
 	];
 
 	function isCurrentPage(href: string) {

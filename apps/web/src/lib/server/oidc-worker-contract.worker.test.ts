@@ -222,17 +222,18 @@ describe("OIDC Worker contract", () => {
     loginRequest.headers.set("accept", "text/html");
     const login = await fetchWorker(loginRequest);
     expect(login.status).toBe(303);
-    expect(login.headers.get("location")).toBe("/admin");
+    expect(login.headers.get("location")).toBe("/admin/overview");
     const sessionCookie = cookieHeader(login, ["af_session"]);
     if (!sessionCookie) throw new Error("Missing tenant administrator session cookie");
 
     const selector = await fetchWorker(
-      new Request(`${issuer}/admin`, { headers: { cookie: sessionCookie } }),
+      new Request(`${issuer}/admin`, {
+        headers: { cookie: sessionCookie },
+        redirect: "manual",
+      }),
     );
-    expect(selector.status).toBe(200);
-    const selectorHtml = await selector.text();
-    expect(selectorHtml).toContain(organizationA.name);
-    expect(selectorHtml).toContain(organizationB.name);
+    expect(selector.status).toBe(303);
+    expect(selector.headers.get("location")).toBe("/admin/overview");
 
     const selected = await fetchWorker(
       new Request(`${issuer}/admin/${organizationB.slug}`, {
@@ -429,9 +430,14 @@ describe("OIDC Worker contract", () => {
 
     const loginRequest = formRequest("/admin/login?/password", { username, password });
     loginRequest.headers.set("accept", "text/html");
+    const unauthenticatedOptions = await fetchWorker(
+      new Request(`${issuer}/api/admin/organizations`),
+    );
+    expect(unauthenticatedOptions.status).toBe(401);
+
     const login = await fetchWorker(loginRequest);
     expect(login.status).toBe(303);
-    expect(["/admin", "/admin/overview"]).toContain(login.headers.get("location"));
+    expect(login.headers.get("location")).toBe("/admin/overview");
     const sessionCookie = cookieHeader(login, ["af_session"]);
     const organizationSelection = await fetchWorker(
       new Request(`${issuer}/admin/authforest`, {
@@ -448,12 +454,19 @@ describe("OIDC Worker contract", () => {
     if (!cookie) throw new Error("Missing admin session cookie");
 
     const switchPage = await fetchWorker(
-      new Request(`${issuer}/admin`, { headers: { cookie } }),
+      new Request(`${issuer}/admin`, { headers: { cookie }, redirect: "manual" }),
     );
-    expect(switchPage.status).toBe(200);
-    const switchPageHtml = await switchPage.text();
-    expect(switchPageHtml).toContain("Switch organization");
-    expect(switchPageHtml).toContain("Currently managing");
+    expect(switchPage.status).toBe(303);
+    expect(switchPage.headers.get("location")).toBe("/admin/overview");
+
+    const organizationOptions = await fetchWorker(
+      new Request(`${issuer}/api/admin/organizations`, { headers: { cookie } }),
+    );
+    expect(organizationOptions.status).toBe(200);
+    await expect(organizationOptions.json()).resolves.toContainEqual({
+      name: "AuthForest",
+      slug: "authforest",
+    });
 
     const usersPage = await fetchWorker(
       new Request(`${issuer}/admin/users`, { headers: { cookie } }),

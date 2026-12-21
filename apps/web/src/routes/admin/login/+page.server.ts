@@ -67,13 +67,13 @@ async function finishLogin(userId: string, cookies: Cookies): Promise<never> {
     path: "/",
     maxAge: sessionSeconds,
   });
-  const [onlyOrganization] = organizations;
-  if (onlyOrganization && organizations.length === 1) {
-    setActiveOrganizationCookie(cookies, onlyOrganization.slug);
-    redirect(303, "/admin/overview");
-  }
-  cookies.delete(ACTIVE_ORGANIZATION_COOKIE, { path: "/admin" });
-  redirect(303, "/admin");
+  const activeOrganization = organizations.find(
+    ({ slug }) => slug === cookies.get(ACTIVE_ORGANIZATION_COOKIE),
+  );
+  const defaultOrganization = activeOrganization ?? organizations[0];
+  if (!defaultOrganization) error(403, "No active organization access is available");
+  setActiveOrganizationCookie(cookies, defaultOrganization.slug);
+  redirect(303, "/admin/overview");
 }
 
 export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => {

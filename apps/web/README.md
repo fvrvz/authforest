@@ -19,9 +19,10 @@ Keep `@sveltejs/kit` declared in this workspace's `package.json`: Void detects t
 
 ## Administration and passkeys
 
-The administrator console is at `/admin`. Administrators select an organization
-and land on its overview, which summarizes active memberships, applications, and
-roles. Users, roles, and groups have separate screens at `/admin/users`,
+The administrator console is at `/admin`. It redirects to the active
+organization's overview, which summarizes active memberships, applications, and
+roles. Administrators switch organizations using the NoStyle dropdown in the
+sidebar (or the compact header on small screens). Users, roles, and groups have separate screens at `/admin/users`,
 `/admin/roles`, and `/admin/groups`; group management is explicitly marked as in
 development until group assignment and role/claim behavior are implemented.
 New users
@@ -32,11 +33,10 @@ revokes refresh tokens for that organization's applications but preserves the
 global account and other memberships. Deleting an OAuth client revokes its
 refresh tokens; already-issued access tokens remain valid until they expire.
 The responsive admin shell shares the landing page's AuthForest branding,
-IDP-organization context, theme control, and icon-based navigation. The
-organization switch screen remains available even when only one organization
-is accessible, and explains that additional organization access must be
-granted. Organizations are AuthForest identity-provider tenants; applications
-such as Clicure are registered inside an organization. Applications
+IDP-organization context, theme control, and icon-based navigation. If only one
+organization is accessible, the dropdown explains that no other organizations
+are available. Organizations are AuthForest identity-provider tenants;
+applications such as Clicure are registered inside an organization. Applications
 are registered at `/admin/clients/new` and configured on their own detail page
 at `/admin/clients/{clientId}`. Deletion requires typing `DELETE {clientId}` in
 a confirmation dialog.

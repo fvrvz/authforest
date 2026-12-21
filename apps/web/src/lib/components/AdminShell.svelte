@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import BrandLockup from '#components/BrandLockup';
 	import AdminNavLinks from '#components/AdminNavLinks';
+	import AdminOrganizationSwitcher from '#components/admin/AdminOrganizationSwitcher.svelte';
 	import Button from '#components/ui/Button.svelte';
 	import ThemeToggle from '#components/ThemeToggle';
 	import Tooltip from '@nostyle/svelte/components/Tooltip.svelte';
@@ -10,9 +11,11 @@
 
 	let {
 		organizationName,
+		organizationSlug,
 		children
 	}: {
 		organizationName: string;
+		organizationSlug: string;
 		children: Snippet;
 	} = $props();
 
@@ -35,6 +38,13 @@
 			<div class="organization-context">
 				<span class="context-label">IDP organization</span>
 				<strong>{organizationName}</strong>
+			</div>
+			<div class="mobile-organization-switcher">
+				<AdminOrganizationSwitcher
+					{organizationName}
+					{organizationSlug}
+					compact
+				/>
 			</div>
 			<div class="header-actions">
 				<Button
@@ -62,6 +72,7 @@
 
 	<div class="admin-workspace">
 		<aside class="admin-sidebar">
+			<AdminOrganizationSwitcher {organizationName} {organizationSlug} />
 			<p class="sidebar-label">Workspace</p>
 			<AdminNavLinks orientation="vertical" />
 		</aside>
@@ -99,6 +110,12 @@
 		gap: 0.1rem;
 		padding-inline-start: clamp(1rem, 3vw, 2rem);
 		border-inline-start: 1px solid var(--ns-border);
+	}
+
+	.mobile-organization-switcher {
+		display: none;
+		min-inline-size: 0;
+		margin-inline-start: auto;
 	}
 
 	.organization-context strong {
@@ -174,6 +191,14 @@
 			min-block-size: 4.5rem;
 		}
 
+		.organization-context {
+			display: none;
+		}
+
+		.mobile-organization-switcher {
+			display: block;
+		}
+
 		:global(.mobile-menu) {
 			display: inline-flex;
 		}
@@ -192,10 +217,6 @@
 		.header-inner {
 			width: min(100% - 1.5rem, 76rem);
 			gap: 0.5rem;
-		}
-
-		.organization-context {
-			display: none;
 		}
 
 		.header-actions {

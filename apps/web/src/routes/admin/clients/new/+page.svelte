@@ -38,7 +38,7 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<AdminShell organizationName={data.organization.name}>
+<AdminShell organizationName={data.organization.name} organizationSlug={data.organization.slug}>
 	<main class="registration-page">
 		<AdminPageHeading
 			eyebrow={data.organization.slug}

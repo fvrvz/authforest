@@ -3,6 +3,7 @@ import {
   ACTIVE_ORGANIZATION_COOKIE,
   getAdminOrganizations,
   getAdminSession,
+  setActiveOrganizationCookie,
 } from "#server/admin-session";
 import type { PageServerLoad } from "./$types";
 
@@ -16,9 +17,11 @@ export const load: PageServerLoad = async ({ cookies, request, setHeaders }) => 
   const organizations = await getAdminOrganizations(identity);
   if (organizations.length === 0) error(403, "No active organization access is available");
 
-  return {
-    organizations,
-    activeOrganizationSlug: cookies.get(ACTIVE_ORGANIZATION_COOKIE) ?? null,
-    isPlatformAdmin: identity.isPlatformAdmin,
-  };
+  const activeOrganization = organizations.find(
+    ({ slug }) => slug === cookies.get(ACTIVE_ORGANIZATION_COOKIE),
+  );
+  const defaultOrganization = activeOrganization ?? organizations[0];
+  if (!defaultOrganization) error(403, "No active organization access is available");
+  setActiveOrganizationCookie(cookies, defaultOrganization.slug);
+  redirect(303, "/admin/overview");
 };
