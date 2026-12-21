@@ -1,0 +1,202 @@
+<script lang="ts">
+	import { LogOut, Menu } from 'lucide-svelte';
+	import type { Snippet } from 'svelte';
+	import BrandLockup from '#components/BrandLockup';
+	import AdminNavLinks from '#components/AdminNavLinks';
+	import Button from '#components/ui/Button.svelte';
+	import ThemeToggle from '#components/ThemeToggle';
+	import Tooltip from '@nostyle/svelte/components/Tooltip.svelte';
+	import { getUiServices } from '#lib/ui/ui-services.ts';
+
+	let {
+		organizationName,
+		children
+	}: {
+		organizationName: string;
+		children: Snippet;
+	} = $props();
+
+	const { drawers, drawerRequests } = getUiServices();
+	let drawerOpen = $derived($drawerRequests.length > 0);
+
+	function openDrawer() {
+		drawers.open({
+			title: 'Administration',
+			description: organizationName,
+			side: 'left'
+		});
+	}
+</script>
+
+<div class="admin-shell">
+	<header class="admin-header">
+		<div class="header-inner">
+			<BrandLockup />
+			<div class="organization-context">
+				<span class="context-label">Organization</span>
+				<strong>{organizationName}</strong>
+			</div>
+			<div class="header-actions">
+				<Button
+					class="mobile-menu"
+					variant="secondary"
+					aria-label="Open administration menu"
+					aria-haspopup="dialog"
+					aria-expanded={drawerOpen}
+					onclick={openDrawer}
+				>
+					<Menu size={18} aria-hidden="true" />
+					<span>Menu</span>
+				</Button>
+				<ThemeToggle />
+				<form method="POST" action="/admin/logout">
+					<Tooltip content="End your AuthForest session">
+						<Button variant="ghost" class="btn-icon sign-out" aria-label="Sign out" type="submit">
+							<LogOut size={18} aria-hidden="true" />
+						</Button>
+					</Tooltip>
+				</form>
+			</div>
+		</div>
+	</header>
+
+	<div class="admin-workspace">
+		<aside class="admin-sidebar">
+			<p class="sidebar-label">Workspace</p>
+			<AdminNavLinks orientation="vertical" />
+		</aside>
+		<div class="admin-content">
+			{@render children()}
+		</div>
+	</div>
+</div>
+
+<style>
+	.admin-shell {
+		min-block-size: 100dvh;
+		color: var(--ns-text);
+	}
+
+	.admin-header {
+		position: relative;
+		z-index: 20;
+		border-block-end: 1px solid var(--ns-border);
+		background: var(--ns-bg);
+	}
+
+	.header-inner {
+		display: flex;
+		width: min(100% - 2rem, 76rem);
+		min-block-size: 5rem;
+		align-items: center;
+		gap: clamp(1rem, 3vw, 2.5rem);
+		margin-inline: auto;
+	}
+
+	.organization-context {
+		display: grid;
+		min-inline-size: 0;
+		gap: 0.1rem;
+		padding-inline-start: clamp(1rem, 3vw, 2rem);
+		border-inline-start: 1px solid var(--ns-border);
+	}
+
+	.organization-context strong {
+		overflow-wrap: anywhere;
+		font-size: 0.88rem;
+		font-weight: 650;
+	}
+
+	.context-label,
+	.sidebar-label {
+		color: var(--ns-muted);
+		font-size: 0.68rem;
+		font-weight: 700;
+		letter-spacing: 0.09em;
+		text-transform: uppercase;
+	}
+
+	.header-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-inline-start: auto;
+	}
+
+	.header-actions form {
+		margin: 0;
+	}
+
+	:global(.sign-out) {
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
+	}
+
+	:global(.mobile-menu) {
+		display: none;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.admin-workspace {
+		display: grid;
+		width: min(100% - 2rem, 76rem);
+		grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+		gap: clamp(1.5rem, 4vw, 3.5rem);
+		margin-inline: auto;
+		padding-block: clamp(2rem, 4vw, 3rem) 5rem;
+	}
+
+	.admin-sidebar {
+		position: sticky;
+		inset-block-start: 1.5rem;
+		align-self: start;
+		padding-inline-end: 1rem;
+	}
+
+	.sidebar-label {
+		margin: 0 0 0.8rem 0.75rem;
+	}
+
+	.admin-content {
+		min-inline-size: 0;
+	}
+
+	@media (max-width: 48rem) {
+		.header-inner {
+			min-block-size: 4.5rem;
+		}
+
+		:global(.mobile-menu) {
+			display: inline-flex;
+		}
+
+		.admin-workspace {
+			display: block;
+			padding-block-start: 2rem;
+		}
+
+		.admin-sidebar {
+			display: none;
+		}
+	}
+
+	@media (max-width: 36rem) {
+		.header-inner {
+			width: min(100% - 1.5rem, 76rem);
+			gap: 0.5rem;
+		}
+
+		.organization-context {
+			display: none;
+		}
+
+		.header-actions {
+			gap: 0.2rem;
+		}
+
+		.admin-workspace {
+			width: min(100% - 1.5rem, 76rem);
+		}
+	}
+</style>

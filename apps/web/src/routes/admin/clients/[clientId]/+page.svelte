@@ -1,0 +1,435 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { valibotClient } from 'sveltekit-superforms/adapters';
+	import { superForm } from 'sveltekit-superforms';
+	import { ArrowLeft, KeyRound, ShieldCheck, Trash2 } from 'lucide-svelte';
+	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Card from '@nostyle/svelte/components/Card.svelte';
+	import Button from '#components/ui/Button.svelte';
+	import HiddenInput from '#components/ui/HiddenInput.svelte';
+	import FormField from '#components/form/FormField.svelte';
+	import FormTextareaField from '#components/form/FormTextareaField.svelte';
+	import FormUriListField from '#components/form/FormUriListField.svelte';
+	import FormCheckboxField from '#components/form/FormCheckboxField.svelte';
+	import AdminPageHeading from '#components/AdminPageHeading';
+	import AdminShell from '#components/AdminShell';
+	import {
+		AdminClientDeleteSchema,
+		AdminClientDetailsSchema,
+		AdminClientMethodsSchema,
+		AdminClientPublicKeySchema
+	} from '#schemas/admin-client.schema';
+	import { withFormData } from '#utils/superforms';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const deletePhrase = $derived(`DELETE ${data.client.clientId}`);
+
+	const detailsForm = superForm(
+		untrack(() =>
+			withFormData(data.forms.details, `admin-client-details-${data.client.clientId}`, {
+				clientId: data.client.clientId,
+				clientName: data.client.clientName,
+				redirectUris: data.client.redirectUris.join('\n'),
+				logoutUris: data.client.logoutUris.join('\n'),
+				scopes: data.client.scopes,
+				refresh: data.client.grantTypes.split(/\s+/).includes('refresh_token')
+			})
+		),
+		{ validators: valibotClient(AdminClientDetailsSchema), validationMethod: 'onblur' }
+	);
+	const { form: details, enhance: detailsEnhance, submitting: detailsSubmitting } = detailsForm;
+
+	const methodsForm = superForm(
+		untrack(() =>
+			withFormData(data.forms.methods, `admin-client-methods-${data.client.clientId}`, {
+				clientId: data.client.clientId,
+				password: data.client.passwordLoginEnabled,
+				passkey: data.client.passkeyLoginEnabled
+			})
+		),
+		{ validators: valibotClient(AdminClientMethodsSchema), validationMethod: 'onsubmit' }
+	);
+	const { form: methods, enhance: methodsEnhance, submitting: methodsSubmitting } = methodsForm;
+
+	const publicKeyForm = superForm(
+		untrack(() =>
+			withFormData(data.forms.publicKey, `admin-client-public-key-${data.client.clientId}`, {
+				clientId: data.client.clientId,
+				publicKey: ''
+			})
+		),
+		{ validators: valibotClient(AdminClientPublicKeySchema), validationMethod: 'onblur' }
+	);
+	const {
+		form: publicKey,
+		enhance: publicKeyEnhance,
+		submitting: publicKeySubmitting
+	} = publicKeyForm;
+
+	const deleteClientForm = superForm(
+		untrack(() =>
+			withFormData(data.forms.deleteClient, `admin-client-delete-${data.client.clientId}`, {
+				clientId: data.client.clientId,
+				confirmation: ''
+			})
+		),
+		{ validators: valibotClient(AdminClientDeleteSchema), validationMethod: 'onsubmit' }
+	);
+	const {
+		form: deletion,
+		enhance: deleteEnhance,
+		submitting: deleteSubmitting
+	} = deleteClientForm;
+
+	let deleteDialog: HTMLDialogElement;
+
+	function openDeleteDialog() {
+		if (!deleteDialog.open) deleteDialog.showModal();
+	}
+
+	function closeDeleteDialog() {
+		deleteDialog.close();
+	}
+</script>
+
+<svelte:head>
+	<title>{data.client.clientName} settings — AuthForest</title>
+	<meta name="robots" content="noindex, nofollow" />
+</svelte:head>
+
+<AdminShell organizationName={data.organization.name}>
+	<main class="application-settings">
+		<AdminPageHeading
+			eyebrow={data.organization.slug}
+			title={data.client.clientName}
+			description="Configure this application's identity, sign-in methods, and client authentication."
+		>
+			{#snippet actions()}
+				<a class="back-link" href="/admin/clients">
+					<ArrowLeft size={17} aria-hidden="true" />
+					Applications
+				</a>
+			{/snippet}
+		</AdminPageHeading>
+
+		{#if data.created}
+			<Alert variant="success">Application registered. Review its settings below.</Alert>
+		{/if}
+
+		<section class="settings-section" aria-labelledby="application-details-title">
+			<div class="section-heading">
+				<div class="section-icon">
+					<KeyRound size={19} aria-hidden="true" />
+				</div>
+				<div>
+					<h2 id="application-details-title">Application details</h2>
+					<p>Identifiers, redirect destinations, and requested permissions.</p>
+				</div>
+			</div>
+
+			<div class="client-id-row">
+				<span>Client ID</span>
+				<code>{data.client.clientId}</code>
+			</div>
+
+			<form class="settings-form" method="POST" action="?/details" use:detailsEnhance>
+				<HiddenInput name="clientId" value={$details.clientId} />
+				<FormField
+					form={detailsForm}
+					name="clientName"
+					label="Application name"
+					minlength={2}
+					maxlength={120}
+				/>
+				<FormUriListField
+					form={detailsForm}
+					id={`client-${data.client.clientId}-redirect-uris`}
+					name="redirectUris"
+					label="Redirect URL"
+					description="Where AuthForest sends users after sign-in. Use the exact callback URL configured in the application."
+					required
+				/>
+				<FormUriListField
+					form={detailsForm}
+					id={`client-${data.client.clientId}-logout-uris`}
+					name="logoutUris"
+					label="Post-logout URL"
+					description="Allowed destinations after sign-out. Leave blank if the application has no post-logout redirect."
+				/>
+				<FormField
+					form={detailsForm}
+					name="scopes"
+					label="Scopes"
+					description="Only allow the permissions this application needs."
+					maxlength={1024}
+				/>
+				<FormCheckboxField
+					form={detailsForm}
+					name="refresh"
+					label="Allow refresh tokens"
+					description="Required for the offline_access scope."
+				/>
+				<div class="form-actions">
+					<Button type="submit" loading={$detailsSubmitting}>Save application details</Button>
+				</div>
+			</form>
+		</section>
+
+		<section class="settings-section" aria-labelledby="sign-in-methods-title">
+			<div class="section-heading">
+				<div class="section-icon">
+					<ShieldCheck size={19} aria-hidden="true" />
+				</div>
+				<div>
+					<h2 id="sign-in-methods-title">Allowed sign-in methods</h2>
+					<p>These methods are also constrained by the organization-wide sign-in policy.</p>
+				</div>
+			</div>
+			<form class="settings-form" method="POST" action="?/update" use:methodsEnhance>
+				<HiddenInput name="clientId" value={$methods.clientId} />
+				<FormCheckboxField form={methodsForm} name="passkey" label="Passkeys" />
+				<FormCheckboxField form={methodsForm} name="password" label="Passwords" />
+				<div class="form-actions">
+					<Button type="submit" loading={$methodsSubmitting}>Save sign-in methods</Button>
+				</div>
+			</form>
+		</section>
+
+		{#if data.client.clientType === 'confidential'}
+			<section class="settings-section" aria-labelledby="client-authentication-title">
+				<div class="section-heading">
+					<div class="section-icon">
+						<KeyRound size={19} aria-hidden="true" />
+					</div>
+					<div>
+						<h2 id="client-authentication-title">Client authentication</h2>
+						<p>
+							{data.client.publicKeyConfigured
+								? 'Public-key authentication is enabled.'
+								: 'Client-secret authentication is enabled.'}
+							Saving a public key disables client-secret authentication.
+						</p>
+					</div>
+				</div>
+				<form class="settings-form" method="POST" action="?/publicKey" use:publicKeyEnhance>
+					<HiddenInput name="clientId" value={$publicKey.clientId} />
+					<FormTextareaField
+						form={publicKeyForm}
+						name="publicKey"
+						label="ES256 public JWK"
+						description="Paste only the public half of the application's P-256 key pair. Keep the private key in the application's secret store."
+						required
+						maxlength={4096}
+					/>
+					<div class="form-actions">
+						<Button type="submit" loading={$publicKeySubmitting}>Save public key</Button>
+					</div>
+				</form>
+			</section>
+		{/if}
+
+		<Card className="danger-zone">
+			<div>
+				<h2>Delete application</h2>
+				<p>
+					This permanently removes the application and revokes its refresh tokens. This action
+					cannot be undone.
+				</p>
+			</div>
+			<Button variant="danger" onclick={openDeleteDialog}>
+				<Trash2 size={17} aria-hidden="true" />
+				Delete application
+			</Button>
+		</Card>
+
+		<dialog
+			bind:this={deleteDialog}
+			class="ns-dialog application-delete-dialog"
+			aria-labelledby="delete-application-title"
+			aria-describedby="delete-application-description"
+		>
+			<h2 id="delete-application-title">Delete {data.client.clientName}?</h2>
+			<p id="delete-application-description">
+				This permanently removes the application and revokes its refresh tokens. To continue, type
+				<code>{deletePhrase}</code> below.
+			</p>
+			<form class="delete-form" method="POST" action="?/delete" use:deleteEnhance>
+				<HiddenInput name="clientId" value={$deletion.clientId} />
+				<FormField
+					form={deleteClientForm}
+					name="confirmation"
+					label="Confirmation phrase"
+					description={`Type ${deletePhrase} exactly as shown.`}
+					autocomplete="off"
+					autocapitalize="characters"
+					spellcheck={false}
+					maxlength={135}
+				/>
+				<div class="dialog-actions">
+					<Button variant="secondary" autofocus onclick={closeDeleteDialog}>Cancel</Button>
+					<Button
+						type="submit"
+						variant="danger"
+						disabled={$deletion.confirmation !== deletePhrase}
+						loading={$deleteSubmitting}
+					>
+						Delete application
+					</Button>
+				</div>
+			</form>
+		</dialog>
+	</main>
+</AdminShell>
+
+<style>
+	.application-settings {
+		display: grid;
+		gap: 1rem;
+		width: 100%;
+		padding-block-end: 4rem;
+	}
+
+	.back-link {
+		display: inline-flex;
+		min-block-size: 2.75rem;
+		align-items: center;
+		gap: 0.5rem;
+		color: var(--ns-primary);
+		font-size: 0.88rem;
+		font-weight: 650;
+		text-decoration: none;
+	}
+
+	.back-link:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.settings-section {
+		display: grid;
+		gap: 1.25rem;
+		padding: clamp(1.1rem, 3vw, 1.6rem);
+		border: 1px solid var(--ns-border);
+		border-radius: var(--ns-radius-lg);
+		background: var(--ns-surface);
+	}
+
+	.section-heading {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.85rem;
+	}
+
+	.section-icon {
+		display: grid;
+		inline-size: 2.5rem;
+		block-size: 2.5rem;
+		flex: 0 0 auto;
+		place-items: center;
+		border-radius: var(--ns-radius-md);
+		background: var(--ns-primary-soft);
+		color: var(--ns-primary);
+	}
+
+	.section-heading h2,
+	:global(.danger-zone h2) {
+		margin: 0;
+		font-size: 1.05rem;
+		font-weight: 680;
+		letter-spacing: -0.025em;
+	}
+
+	.section-heading p,
+	:global(.danger-zone p) {
+		margin: 0.4rem 0 0;
+		color: var(--ns-muted);
+		font-size: 0.85rem;
+		line-height: 1.55;
+	}
+
+	.client-id-row {
+		display: grid;
+		gap: 0.35rem;
+		padding: 0.85rem 1rem;
+		border-radius: var(--ns-radius-md);
+		background: var(--ns-surface-alt);
+	}
+
+	.client-id-row span {
+		color: var(--ns-muted);
+		font-size: 0.73rem;
+		font-weight: 650;
+		text-transform: uppercase;
+	}
+
+	.client-id-row code {
+		overflow-wrap: anywhere;
+		font-size: 0.85rem;
+	}
+
+	.settings-form,
+	.delete-form {
+		display: grid;
+		gap: 1.15rem;
+	}
+
+	.form-actions {
+		display: flex;
+		justify-content: flex-end;
+	}
+
+	:global(.danger-zone) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.25rem;
+		padding: clamp(1.1rem, 3vw, 1.6rem);
+		border-color: color-mix(in srgb, var(--ns-danger) 45%, var(--ns-border));
+	}
+
+	.application-delete-dialog {
+		inline-size: min(34rem, calc(100dvw - 2rem));
+		max-block-size: calc(100dvh - 2rem);
+		overflow: auto;
+		padding: clamp(1.2rem, 4vw, 1.75rem);
+	}
+
+	.application-delete-dialog:modal {
+		overscroll-behavior: contain;
+	}
+
+	.application-delete-dialog::backdrop {
+		overflow: hidden;
+		overscroll-behavior: contain;
+		background: rgb(10 18 13 / 48%);
+	}
+
+	.application-delete-dialog > h2 {
+		margin: 0;
+		font-size: 1.25rem;
+		letter-spacing: -0.035em;
+	}
+
+	.application-delete-dialog > p {
+		margin: 0.8rem 0 1.25rem;
+		color: var(--ns-muted);
+		font-size: 0.9rem;
+		line-height: 1.6;
+	}
+
+	.application-delete-dialog code {
+		overflow-wrap: anywhere;
+		color: var(--ns-text);
+		font-weight: 650;
+	}
+
+	.dialog-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.65rem;
+		margin-block-start: 0.5rem;
+	}
+</style>

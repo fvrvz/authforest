@@ -28,6 +28,11 @@ and secret-based clients are unchanged. Removing a user from an organization
 revokes refresh tokens for that organization's applications but preserves the
 global account and other memberships. Deleting an OAuth client revokes its
 refresh tokens; already-issued access tokens remain valid until they expire.
+The responsive admin shell shares the landing page's AuthForest branding,
+organization context, theme control, and icon-based navigation. Applications
+are registered at `/admin/clients/new` and configured on their own detail page
+at `/admin/clients/{clientId}`. Deletion requires typing `DELETE {clientId}` in
+a confirmation dialog.
 Only platform administrators can edit global profile data or manage existing
 passkeys. Organization authentication policies can restrict password/passkey
 sign-in and require verified email. They do not alter per-client access- or

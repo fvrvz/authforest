@@ -4,8 +4,8 @@
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import Alert from '@nostyle/svelte/components/Alert.svelte';
 	import Button from '#components/ui/Button.svelte';
-	import BrandLockup from '#components/BrandLockup';
-	import AdminNav from '#components/AdminNav';
+	import AdminPageHeading from '#components/AdminPageHeading';
+	import AdminShell from '#components/AdminShell';
 	import FormCheckboxField from '#components/form/FormCheckboxField.svelte';
 	import { AdminAuthPolicySchema } from '#schemas/admin-auth-policy.schema';
 	import type { PageProps } from './$types';
@@ -23,18 +23,13 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
+<AdminShell organizationName={data.organization.name}>
 <main class="policy-page">
-	<BrandLockup />
-	<AdminNav organizationName={data.organization.name} />
-
-	<header>
-		<p class="eyebrow">{data.organization.slug}</p>
-		<h1>Authentication policy</h1>
-		<p>
-			These settings apply when members sign in to this organization’s applications. They do not
-			change administrator-console sign-in.
-		</p>
-	</header>
+	<AdminPageHeading
+		eyebrow={data.organization.slug}
+		title="Sign-in policy"
+		description="These settings apply when members sign in to this organization’s applications. They do not change administrator-console sign-in."
+	/>
 
 	<form method="POST" action="?/save" use:enhance aria-labelledby="policy-title">
 		<h2 id="policy-title">Sign-in requirements</h2>
@@ -69,27 +64,13 @@
 		<Button type="submit" loading={$submitting}>Save authentication policy</Button>
 	</form>
 </main>
+</AdminShell>
 
 <style>
 	.policy-page {
-		width: min(100% - 2rem, 48rem);
-		margin-inline: auto;
-		padding-block: 2rem 4rem;
-	}
-
-	header {
-		margin-block: 2rem;
-	}
-
-	.eyebrow {
-		margin-block-end: 0.5rem;
-		color: var(--ns-muted);
-		font-size: 0.8rem;
-	}
-
-	header > p:last-child {
-		color: var(--ns-muted);
-		line-height: 1.55;
+		width: 100%;
+		margin: 0;
+		padding-block-end: 4rem;
 	}
 
 	form {
@@ -101,7 +82,6 @@
 		background: var(--ns-surface);
 	}
 
-	h1,
 	h2 {
 		margin-block-start: 0;
 	}

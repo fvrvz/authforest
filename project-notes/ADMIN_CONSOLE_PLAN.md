@@ -19,6 +19,8 @@
 - `/admin/overview` summarizes active memberships, applications, and roles with one aggregate D1 query.
 - `/admin/authentication-policy` controls password/passkey allowance and verified-email requirements. A method must be enabled by both the client and organization. Verified email is enforced before authorization-code issuance. MFA is not yet available; authorization fails closed if the stored MFA requirement is enabled.
 - Organization selection and single-organization login land on the overview.
+- Authenticated organization pages share a responsive branded shell with organization context, active icon navigation, a mobile drawer, theme control, and icon-based sign-out with NoStyle tooltips.
+- Application management is split into `/admin/clients` (lightweight list), `/admin/clients/new` (registration), and `/admin/clients/[clientId]` (settings). Deletion uses a modal requiring the exact phrase `DELETE <clientId>` and remains organization-scoped server-side.
 
 ## Important not-yet-supported behavior
 

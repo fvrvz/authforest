@@ -49,7 +49,7 @@ export const AdminClientPublicKeySchema = v.object({
 
 export const AdminClientDeleteSchema = v.object({
   clientId,
-  confirmation: v.pipe(v.string(), v.minLength(1), v.maxLength(128)),
+  confirmation: v.pipe(v.string(), v.minLength(1), v.maxLength(135)),
 });
 
 export type AdminClientRegistrationInput = v.InferOutput<typeof AdminClientRegistrationSchema>;

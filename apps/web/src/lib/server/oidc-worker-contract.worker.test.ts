@@ -165,7 +165,7 @@ describe("OIDC Worker contract", () => {
     );
     expect(overview.status).toBe(303);
     expect(overview.headers.get("location")).toBe("/admin/login");
-    const unauthorized = await fetchWorker(formRequest("/admin/clients?/create", {}));
+    const unauthorized = await fetchWorker(formRequest("/admin/clients/new?/create", {}));
     expect(unauthorized.status).toBe(403);
   });
 
@@ -280,10 +280,20 @@ describe("OIDC Worker contract", () => {
     globalCredentialInvite.headers.set("cookie", tenantBCookies);
     expect((await fetchWorker(globalCredentialInvite)).status).toBe(403);
 
-    const crossTenantDelete = formRequest("/admin/clients?/delete", {
+    const crossTenantDetail = await fetchWorker(
+      new Request(`${issuer}/admin/clients/${encodeURIComponent(organizationA.clientId)}`, {
+        headers: { cookie: tenantBCookies },
+      }),
+    );
+    expect(crossTenantDetail.status).toBe(404);
+
+    const crossTenantDelete = formRequest(
+      `/admin/clients/${encodeURIComponent(organizationA.clientId)}?/delete`,
+      {
       clientId: organizationA.clientId,
-      confirmation: organizationA.clientId,
-    });
+        confirmation: `DELETE ${organizationA.clientId}`,
+      },
+    );
     crossTenantDelete.headers.set("cookie", tenantBCookies);
     crossTenantDelete.headers.set("accept", "text/html");
     expect((await fetchWorker(crossTenantDelete)).status).toBe(404);
@@ -468,12 +478,12 @@ describe("OIDC Worker contract", () => {
     invalidPolicy.headers.set("accept", "text/html");
     expect((await fetchWorker(invalidPolicy)).status).toBe(400);
 
-    const crossOrigin = formRequest("/admin/clients?/create", {});
+    const crossOrigin = formRequest("/admin/clients/new?/create", {});
     crossOrigin.headers.set("cookie", cookie);
     crossOrigin.headers.set("origin", "https://other.example.test");
     expect((await fetchWorker(crossOrigin)).status).toBe(403);
     const page = await fetchWorker(
-      new Request(`${issuer}/admin/clients`, {
+      new Request(`${issuer}/admin/clients/new`, {
         headers: { cookie },
       }),
     );
@@ -483,7 +493,7 @@ describe("OIDC Worker contract", () => {
     expect(suggestedId).toMatch(/^[a-zA-Z0-9._~-]+$/);
     if (!suggestedId) throw new Error("Missing suggested client ID");
     const clientId = `admin-created-${suffix}`;
-    const createRequest = formRequest("/admin/clients?/create", {
+    const createRequest = formRequest("/admin/clients/new?/create", {
       clientId,
       clientName: "Admin-created client",
       clientType: "public",
@@ -495,13 +505,40 @@ describe("OIDC Worker contract", () => {
     createRequest.headers.set("cookie", cookie);
     createRequest.headers.set("accept", "text/html");
     const created = await fetchWorker(createRequest);
-    expect(created.status, "create client").toBe(200);
+    expect(created.status, "create client").toBe(303);
+    expect(created.headers.get("location")).toBe(
+      `/admin/clients/${encodeURIComponent(clientId)}?created=1`,
+    );
+    const applicationSettings = await fetchWorker(
+      new Request(`${issuer}/admin/clients/${encodeURIComponent(clientId)}`, {
+        headers: { cookie },
+      }),
+    );
+    expect(applicationSettings.status).toBe(200);
+    expect(await applicationSettings.text()).toContain("Application details");
+    const saveApplication = formRequest(
+      `/admin/clients/${encodeURIComponent(clientId)}?/details`,
+      {
+        clientId,
+        clientName: "Admin-created client updated",
+        redirectUris: "http://localhost:5174/api/auth/callback/authforest",
+        logoutUris: "http://localhost:5174/login",
+        scopes: "openid profile email",
+      },
+    );
+    saveApplication.headers.set("cookie", cookie);
+    saveApplication.headers.set("accept", "text/html");
+    expect((await fetchWorker(saveApplication)).status).toBe(200);
     const stored = await env.DB.prepare(
-      "SELECT client_type, password_login_enabled FROM oauth_clients WHERE client_id = ?",
+      "SELECT client_type, password_login_enabled, client_name FROM oauth_clients WHERE client_id = ?",
     )
       .bind(clientId)
-      .first<{ client_type: string; password_login_enabled: number }>();
-    expect(stored).toMatchObject({ client_type: "public", password_login_enabled: 1 });
+      .first<{ client_type: string; password_login_enabled: number; client_name: string }>();
+    expect(stored).toMatchObject({
+      client_type: "public",
+      password_login_enabled: 1,
+      client_name: "Admin-created client updated",
+    });
     const clientOrganization = await env.DB.prepare(
       "SELECT organization_id FROM organization_clients WHERE client_id = ?",
     )
@@ -549,13 +586,21 @@ describe("OIDC Worker contract", () => {
       ),
     ]);
 
-    const deleteRequest = formRequest("/admin/clients?/delete", {
+    const wrongDeleteRequest = formRequest(`/admin/clients/${encodeURIComponent(clientId)}?/delete`, {
       clientId,
       confirmation: clientId,
     });
+    wrongDeleteRequest.headers.set("cookie", cookie);
+    wrongDeleteRequest.headers.set("accept", "text/html");
+    expect((await fetchWorker(wrongDeleteRequest)).status, "reject unconfirmed delete").toBe(400);
+
+    const deleteRequest = formRequest(`/admin/clients/${encodeURIComponent(clientId)}?/delete`, {
+      clientId,
+      confirmation: `DELETE ${clientId}`,
+    });
     deleteRequest.headers.set("cookie", cookie);
     deleteRequest.headers.set("accept", "text/html");
-    expect((await fetchWorker(deleteRequest)).status, "delete client").toBe(200);
+    expect((await fetchWorker(deleteRequest)).status, "delete client").toBe(303);
     const removed = await env.DB.prepare("SELECT client_id FROM oauth_clients WHERE client_id = ?")
       .bind(clientId)
       .first();
@@ -566,7 +611,7 @@ describe("OIDC Worker contract", () => {
       .bind(clientId)
       .first();
     expect(removedOrganization).toBeNull();
-    const generatedRequest = formRequest("/admin/clients?/create", {
+    const generatedRequest = formRequest("/admin/clients/new?/create", {
       clientId: suggestedId,
       clientName: "Generated ID client",
       clientType: "public",
@@ -577,13 +622,13 @@ describe("OIDC Worker contract", () => {
     });
     generatedRequest.headers.set("cookie", cookie);
     generatedRequest.headers.set("accept", "text/html");
-    expect((await fetchWorker(generatedRequest)).status).toBe(200);
+    expect((await fetchWorker(generatedRequest)).status).toBe(303);
     expect(
       await env.DB.prepare("SELECT client_id FROM oauth_clients WHERE client_id = ?")
         .bind(suggestedId)
         .first(),
     ).not.toBeNull();
-    const invalidRequest = formRequest("/admin/clients?/create", {
+    const invalidRequest = formRequest("/admin/clients/new?/create", {
       clientId: `custom-${suffix}`,
       clientName: "Preserved name",
       clientType: "confidential",

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import BrandLockup from '#components/BrandLockup';
-	import AdminNav from '#components/AdminNav';
+	import AdminPageHeading from '#components/AdminPageHeading';
+	import AdminShell from '#components/AdminShell';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import type { PageProps } from './$types';
 
@@ -18,15 +18,13 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
+<AdminShell organizationName={data.organization.name}>
 <main class="overview">
-	<BrandLockup />
-	<AdminNav organizationName={data.organization.name} />
-
-	<header class="page-heading">
-		<p class="eyebrow">{data.organization.slug}</p>
-		<h1>Organization overview</h1>
-		<p>A quick view of the people, applications, and access roles in this organization.</p>
-	</header>
+	<AdminPageHeading
+		eyebrow={data.organization.slug}
+		title="Organization overview"
+		description="A quick view of the people, applications, and access roles in this organization."
+	/>
 
 	<section class="metrics" aria-labelledby="metrics-title">
 		<h2 id="metrics-title">Organization at a glance</h2>
@@ -58,34 +56,19 @@
 		</nav>
 	</section>
 </main>
+</AdminShell>
 
 <style>
 	.overview {
-		width: min(100% - 2rem, 64rem);
-		margin-inline: auto;
-		padding-block: 2rem 4rem;
+		width: 100%;
+		margin: 0;
+		padding-block-end: 4rem;
 	}
 
-	.page-heading {
-		margin-block: 2rem 3rem;
-	}
-
-	.eyebrow {
-		margin-block-end: 0.5rem;
-		color: var(--ns-muted);
-		font-size: 0.8rem;
-	}
-
-	h1,
 	h2,
 	h3,
 	p {
 		margin-block-start: 0;
-	}
-
-	.page-heading > p:last-child {
-		color: var(--ns-muted);
-		line-height: 1.55;
 	}
 
 	:global(.management-card p) {

@@ -2,8 +2,8 @@
 	import { untrack } from 'svelte';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { superForm } from 'sveltekit-superforms';
-	import BrandLockup from '#components/BrandLockup';
-	import AdminNav from '#components/AdminNav';
+	import AdminShell from '#components/AdminShell';
+	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminUserCard from '#components/admin/AdminUserCard.svelte';
 	import AdminDeleteRoleForm from '#components/admin/AdminDeleteRoleForm.svelte';
 	import EnrollmentLinkDialogContent from '#components/admin/EnrollmentLinkDialogContent.svelte';
@@ -57,10 +57,13 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
+<AdminShell organizationName={data.organization.name}>
 <main class="management">
-	<BrandLockup />
-	<AdminNav organizationName={data.organization.name} />
-	<h1>Users and roles</h1>
+	<AdminPageHeading
+		eyebrow={data.organization.slug}
+		title="People and roles"
+		description="Manage organization memberships, assigned roles, and passkey-first enrollment."
+	/>
 	<AccordionGroup>
 		<AccordionItem
 			title="Create a passkey-first user"
@@ -114,9 +117,10 @@
 		{/each}
 	</section>
 </main>
+</AdminShell>
 
 <style>
-	.management { max-width: 48rem; margin: 3rem auto; padding: 1.5rem; }
+	.management { width: 100%; margin: 0; padding-block-end: 4rem; }
 	form { display: grid; gap: 0.75rem; margin-block: 1rem; }
 	:global(.ns-accordion) { margin-block: 1rem; }
 </style>

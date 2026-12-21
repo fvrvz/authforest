@@ -1,11 +1,5 @@
 import type { SuperValidated } from "sveltekit-superforms";
 import type {
-  AdminClientDeleteInput,
-  AdminClientDetailsInput,
-  AdminClientMethodsInput,
-  AdminClientPublicKeyInput,
-} from "#schemas/admin-client.schema";
-import type {
   AdminDeletePasskeyInput,
   AdminDeleteUserInput,
   AdminInviteUserInput,
@@ -38,29 +32,6 @@ export type AdminUserCardProps = {
     inviteUser: SuperValidated<AdminInviteUserInput>;
     deleteUser: SuperValidated<AdminDeleteUserInput>;
     deletePasskey: SuperValidated<AdminDeletePasskeyInput>;
-  };
-};
-
-export type AdminClient = {
-  clientId: string;
-  clientName: string;
-  clientType: "public" | "confidential";
-  clientPublicJwk: string | null;
-  redirectUris: string[];
-  logoutUris: string[];
-  scopes: string;
-  grantTypes: string;
-  passwordLoginEnabled: boolean;
-  passkeyLoginEnabled: boolean;
-};
-
-export type AdminClientCardProps = {
-  client: AdminClient;
-  forms: {
-    details: SuperValidated<AdminClientDetailsInput>;
-    methods: SuperValidated<AdminClientMethodsInput>;
-    publicKey: SuperValidated<AdminClientPublicKeyInput>;
-    deleteClient: SuperValidated<AdminClientDeleteInput>;
   };
 };
 
