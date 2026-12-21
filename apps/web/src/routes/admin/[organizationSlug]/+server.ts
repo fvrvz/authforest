@@ -14,5 +14,5 @@ export const GET: RequestHandler = async ({ cookies, params }) => {
   }
 
   setActiveOrganizationCookie(cookies, context.organization.slug);
-  redirect(303, "/admin/clients");
+  redirect(303, "/admin/overview");
 };

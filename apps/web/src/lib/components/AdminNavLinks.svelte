@@ -16,6 +16,7 @@
 	{#if organizationName}
 		<span class="organization-name">{organizationName}</span>
 	{/if}
+	<a href="/admin/overview" onclick={onNavigate}>Overview</a>
 	<a href="/admin/clients" onclick={onNavigate}>Applications</a>
 	<a href="/admin/users" onclick={onNavigate}>Users and roles</a>
 	<a href="/admin" onclick={onNavigate}>Switch organization</a>

@@ -70,7 +70,7 @@ async function finishLogin(userId: string, cookies: Cookies): Promise<never> {
   const [onlyOrganization] = organizations;
   if (onlyOrganization && organizations.length === 1) {
     setActiveOrganizationCookie(cookies, onlyOrganization.slug);
-    redirect(303, "/admin/clients");
+    redirect(303, "/admin/overview");
   }
   cookies.delete(ACTIVE_ORGANIZATION_COOKIE, { path: "/admin" });
   redirect(303, "/admin");

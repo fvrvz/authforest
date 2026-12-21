@@ -19,9 +19,11 @@ Keep `@sveltejs/kit` declared in this workspace's `package.json`: Void detects t
 
 ## Administration and passkeys
 
-The administrator console is at `/admin`. An administrator can manage OAuth clients,
-users, roles and passkeys there. New users receive a single-use passkey enrollment
-link that expires after ten minutes; share it privately. Existing password hashes
+The administrator console is at `/admin`. Administrators select an organization
+and land on its overview, which summarizes active memberships, applications, and
+roles. They can manage OAuth clients, users, roles and passkeys there. New users
+receive a single-use passkey enrollment link that expires after ten minutes;
+share it privately. Existing password hashes
 and secret-based clients are unchanged. Removing a user from an organization
 revokes refresh tokens for that organization's applications but preserves the
 global account and other memberships. Deleting an OAuth client revokes its

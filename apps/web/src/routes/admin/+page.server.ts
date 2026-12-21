@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ cookies, request, setHeaders }) => 
   const [onlyOrganization] = organizations;
   if (onlyOrganization && organizations.length === 1) {
     setActiveOrganizationCookie(cookies, onlyOrganization.slug);
-    redirect(303, "/admin/clients");
+    redirect(303, "/admin/overview");
   }
 
   return {

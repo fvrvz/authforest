@@ -135,6 +135,11 @@ describe("OIDC Worker contract", () => {
     const admin = await fetchWorker(new Request(`${issuer}/admin/clients`, { redirect: "manual" }));
     expect(admin.status).toBe(303);
     expect(admin.headers.get("location")).toBe("/admin/login");
+    const overview = await fetchWorker(
+      new Request(`${issuer}/admin/overview`, { redirect: "manual" }),
+    );
+    expect(overview.status).toBe(303);
+    expect(overview.headers.get("location")).toBe("/admin/login");
     const unauthorized = await fetchWorker(formRequest("/admin/clients?/create", {}));
     expect(unauthorized.status).toBe(403);
   });
@@ -211,10 +216,23 @@ describe("OIDC Worker contract", () => {
       }),
     );
     expect(selected.status).toBe(303);
-    expect(selected.headers.get("location")).toBe("/admin/clients");
+    expect(selected.headers.get("location")).toBe("/admin/overview");
     const activeCookie = selected.headers.get("set-cookie")?.split(";", 1)[0];
     if (!activeCookie) throw new Error("Missing selected organization cookie");
     const tenantBCookies = `${sessionCookie}; ${activeCookie}`;
+
+    const overviewPage = await fetchWorker(
+      new Request(`${issuer}/admin/overview`, { headers: { cookie: tenantBCookies } }),
+    );
+    expect(overviewPage.status).toBe(200);
+    const overviewHtml = await overviewPage.text();
+    expect(overviewHtml).toContain(organizationB.name);
+    expect(overviewHtml).toContain("Organization overview");
+    const metricValues = Array.from(
+      overviewHtml.matchAll(/class="metric-value[^"]*">(\d+)<\/p>/g),
+      ([, value]) => value,
+    );
+    expect(metricValues).toEqual(["1", "1", "1"]);
 
     const clientsPage = await fetchWorker(
       new Request(`${issuer}/admin/clients`, { headers: { cookie: tenantBCookies } }),
@@ -378,7 +396,7 @@ describe("OIDC Worker contract", () => {
     loginRequest.headers.set("accept", "text/html");
     const login = await fetchWorker(loginRequest);
     expect(login.status).toBe(303);
-    expect(["/admin", "/admin/clients"]).toContain(login.headers.get("location"));
+    expect(["/admin", "/admin/overview"]).toContain(login.headers.get("location"));
     const sessionCookie = cookieHeader(login, ["af_session"]);
     const organizationSelection = await fetchWorker(
       new Request(`${issuer}/admin/authforest`, {
@@ -387,7 +405,7 @@ describe("OIDC Worker contract", () => {
       }),
     );
     expect(organizationSelection.status).toBe(303);
-    expect(organizationSelection.headers.get("location")).toBe("/admin/clients");
+    expect(organizationSelection.headers.get("location")).toBe("/admin/overview");
     const activeOrganizationCookie = cookieHeader(organizationSelection, ["af_organization"]);
     const cookie = `${sessionCookie}; ${activeOrganizationCookie}`;
     expect(cookie).toContain("af_session=");
@@ -684,7 +702,7 @@ describe("OIDC Worker contract", () => {
     passkeyLogin.headers.set("accept", "text/html");
     const passkeyLoginResult = await fetchWorker(passkeyLogin);
     expect(passkeyLoginResult.status, "passkey admin login").toBe(303);
-    expect(passkeyLoginResult.headers.get("location")).toBe("/admin/clients");
+    expect(passkeyLoginResult.headers.get("location")).toBe("/admin/overview");
 
     const passkeyClientId = `passkey-client-${suffix}`;
     const redirectUri = "https://clicure.example.test/callback";
