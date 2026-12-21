@@ -1,0 +1,55 @@
+# AuthForest Admin Console and IDP Plan
+
+## Status and working agreements
+
+- Status: in progress; not production-ready.
+- Branch: `feat/v2-void-svelte`, pushed through `e3dfd03` (`feat: enforce tenant authentication policies`).
+- Completed commits: `3ae3531` (tenant data foundation), `730ce0a` (tenant-scoped authorization), `9a90f62` (organization overview), `e3dfd03` (authentication policies).
+- Deliver one coherent slice at a time; validate, commit, and push it before starting the next.
+- Do not deploy, migrate, or change Cloudflare production resources without explicit approval.
+- Omit the Copilot co-author trailer from commits.
+- Preserve the untracked `apps/.web-stage/` snapshot; it is unrelated to the active application.
+
+## Implemented
+
+- Multi-tenant schema: organizations, memberships, tenant roles, client mappings, organization policies, audit-event storage, and platform admins.
+- Organization selection and request-time authorization. The `af_organization` cookie is only a selector; every admin request revalidates tenant access.
+- Tenant-scoped client and people/role administration. Global profile and existing passkey management remain platform-admin-only.
+- OIDC authorization, code exchange, refresh, UserInfo, claims, and logout enforce the client-to-organization mapping and active membership.
+- `/admin/overview` summarizes active memberships, applications, and roles with one aggregate D1 query.
+- `/admin/authentication-policy` controls password/passkey allowance and verified-email requirements. A method must be enabled by both the client and organization. Verified email is enforced before authorization-code issuance. MFA is not yet available; authorization fails closed if the stored MFA requirement is enabled.
+- Organization selection and single-organization login land on the overview.
+
+## Important not-yet-supported behavior
+
+- Groups and organization provisioning are not implemented. Tables exist for organization groups and memberships, but there is no group admin workflow or group-to-role mapping. Define the group claim/API contract before emitting group claims in OIDC tokens.
+- The authorize flow creates an `af_session` cookie but does not reuse it for later OAuth requests. SSO session reuse is not implemented.
+- Refresh-token families currently have sliding expiry on rotation. Do not expose `session_lifetime_hours` as an organization setting until SSO reuse and an absolute session/token-family boundary are designed and tested. Keep per-client access- and refresh-token expiry behavior unchanged in the meantime.
+- Tenant-aware audit/session governance is not implemented despite the schema foundation.
+- No production Cloudflare migration, resource change, or deployment has been run.
+
+## Remaining sequence
+
+1. **Groups and organization provisioning**
+   - Add tenant-scoped group create/update/delete and membership management.
+   - Define how group memberships map to roles and/or claims before promising authorization behavior to clients.
+   - Add platform-admin organization provisioning; initialize default roles and auth-policy rows and safely assign the initial organization admin.
+   - Test cross-tenant read/write denial and initialization defaults.
+2. **Session and audit governance**
+   - Add tenant-scoped session/token revocation and an audit log.
+   - Use bounded pagination, minimal metadata, explicit retention, and D1-aware cleanup.
+3. **Upstream OIDC federation**
+   - Tenant-configured external providers; state, nonce, PKCE, safe callbacks, and protected client credentials.
+4. **SAML identity provider**
+   - Tenant-scoped AuthForest-issued SAML SSO, metadata/signing, assertion boundaries, and conformance tests.
+5. **Inbound SCIM 2.0**
+   - Per-tenant credentials, authorization, idempotency, rate/size limits, and protocol tests.
+6. **Production readiness**
+   - Finish v1 API compatibility, SSO/session boundaries, abuse controls, negative/concurrency OIDC tests, CliCure/BillEase end-to-end verification, data migration/rollback rehearsal, and release gates.
+
+## Validation and conventions
+
+- Use the globally installed `vp` CLI; for the web app run `vp -C apps/web run check`, `vp -C apps/web run test:worker`, and `vp -C apps/web run lint`.
+- Latest admin-slice validation: Svelte/TypeScript check has 0 diagnostics; Worker integration suite passes 15 tests across four files. Lint has one pre-existing unused-catch warning in untouched `src/lib/server/passkeys.ts:132`. The last unit suite result was 40 tests across nine files and was not rerun for these admin slices.
+- Worker tests use local D1 and `remoteBindings: false`; they do not prove production bindings/deployments or full relying-party flows.
+- Follow `MEMORY.md` for verified architecture invariants and `AUTHFOREST_V2_PLAN.md` for the broader migration and release plan.
