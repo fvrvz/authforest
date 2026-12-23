@@ -12,6 +12,7 @@
 	import InfoTip from '#components/ui/InfoTip.svelte';
 	import Tabs, { type TabItem } from '#components/ui/Tabs.svelte';
 	import FormField from '#components/form/FormField.svelte';
+	import FormScopeChipsField from '#components/form/FormScopeChipsField.svelte';
 	import FormTextareaField from '#components/form/FormTextareaField.svelte';
 	import FormUriListField from '#components/form/FormUriListField.svelte';
 	import FormCheckboxField from '#components/form/FormCheckboxField.svelte';
@@ -258,12 +259,11 @@
 								label="Post-logout URL"
 								tooltip="Allowed destinations after sign-out. Leave blank if the application has no post-logout redirect."
 							/>
-							<FormField
+							<FormScopeChipsField
 								form={detailsForm}
 								name="scopes"
 								label="Scopes"
-								tooltip="Space-separated OAuth/OIDC scopes this application may request (e.g. openid profile email offline_access profile:write)."
-								maxlength={1024}
+								tooltip="Space-separated OAuth/OIDC scopes this application may request. openid is always required."
 							/>
 							<FormCheckboxField
 								form={detailsForm}

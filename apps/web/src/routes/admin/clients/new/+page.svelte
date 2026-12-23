@@ -5,6 +5,7 @@
 	import { ArrowLeft } from 'lucide-svelte';
 	import Button from '#components/ui/Button.svelte';
 	import FormField from '#components/form/FormField.svelte';
+	import FormScopeChipsField from '#components/form/FormScopeChipsField.svelte';
 	import FormTextareaField from '#components/form/FormTextareaField.svelte';
 	import FormUriListField from '#components/form/FormUriListField.svelte';
 	import FormSelectField from '#components/form/FormSelectField.svelte';
@@ -116,12 +117,11 @@
 					<h2 id="sign-in-title">Sign-in and permissions</h2>
 					<p>Only enable the methods and permissions the application needs.</p>
 				</div>
-				<FormField
+				<FormScopeChipsField
 					form={registrationForm}
 					name="scopes"
 					label="Scopes"
-					description="Space-separated permissions. openid is required; offline_access permits refresh tokens."
-					maxlength={1024}
+					tooltip="Select permissions this application may request. openid is required; offline_access permits refresh tokens."
 				/>
 				<FormCheckboxField
 					form={registrationForm}
