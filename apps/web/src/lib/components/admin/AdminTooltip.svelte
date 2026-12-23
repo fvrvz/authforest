@@ -25,7 +25,17 @@
 <style>
 	.admin-tooltip {
 		display: inline-flex;
+		align-items: center;
 		vertical-align: middle;
+		line-height: 0;
+	}
+
+	:global(.admin-tooltip .ns-tooltip-anchor),
+	:global(.admin-tooltip .ns-tooltip-anchor > span:first-child) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		line-height: 0;
 	}
 
 	:global(.admin-tooltip .ns-floating-tooltip) {

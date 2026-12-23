@@ -49,4 +49,9 @@
 		align-items: center;
 		gap: 0.35rem;
 	}
+
+	.label-with-tip :global(.auth-form-label) {
+		margin: 0;
+		line-height: 1.25;
+	}
 </style>

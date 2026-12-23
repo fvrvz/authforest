@@ -26,6 +26,9 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		inline-size: 1rem;
+		block-size: 1rem;
+		line-height: 0;
 		color: var(--ns-muted);
 		cursor: help;
 		vertical-align: middle;
