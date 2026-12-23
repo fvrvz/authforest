@@ -1,13 +1,15 @@
-<script lang="ts">
+<script lang="ts" module>
 	import type { HTMLSelectAttributes } from 'svelte/elements';
 	import type { SelectOption } from '#types/forms';
 
-	type Props = Omit<HTMLSelectAttributes, 'class' | 'value'> & {
+	export type Props = Omit<HTMLSelectAttributes, 'class' | 'value'> & {
 		class?: string;
 		value?: string;
 		options: SelectOption[];
 	};
+</script>
 
+<script lang="ts">
 	let { class: className, value = $bindable(''), options, ...rest }: Props = $props();
 </script>
 

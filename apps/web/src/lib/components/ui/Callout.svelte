@@ -1,16 +1,19 @@
-<script lang="ts">
+<script lang="ts" module>
 	import type { Snippet } from 'svelte';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
 
-	let {
-		variant = 'info',
-		title = '',
-		children
-	}: {
-		variant?: 'info' | 'success' | 'warning' | 'danger';
+	export type CalloutVariant = 'info' | 'success' | 'warning' | 'danger';
+
+	export type Props = {
+		variant?: CalloutVariant;
 		title?: string;
 		children?: Snippet;
-	} = $props();
+	};
+</script>
+
+<script lang="ts">
+	import Alert from '@nostyle/svelte/components/Alert.svelte';
+
+	let { variant = 'info', title = '', children }: Props = $props();
 </script>
 
 <div class="callout" data-variant={variant}>

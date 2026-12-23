@@ -1,7 +1,13 @@
-<script lang="ts">
+<script lang="ts" module>
 	import type { Snippet } from 'svelte';
 
-	let { children }: { children: Snippet } = $props();
+	export type Props = {
+		children: Snippet;
+	};
+</script>
+
+<script lang="ts">
+	let { children }: Props = $props();
 </script>
 
 <div class="ns-accordion">

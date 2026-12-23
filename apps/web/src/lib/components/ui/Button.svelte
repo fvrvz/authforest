@@ -1,16 +1,28 @@
-<script lang="ts">
+<script lang="ts" module>
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
-	type Props = Omit<HTMLButtonAttributes, 'children' | 'class'> & {
+	export type ButtonVariant =
+		| 'primary'
+		| 'secondary'
+		| 'outline'
+		| 'ghost'
+		| 'success'
+		| 'warning'
+		| 'danger';
+	export type ButtonSize = 'sm' | 'md' | 'lg';
+
+	export type Props = Omit<HTMLButtonAttributes, 'children' | 'class'> & {
 		children: Snippet;
-		variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'success' | 'warning' | 'danger';
-		size?: 'sm' | 'md' | 'lg';
+		variant?: ButtonVariant;
+		size?: ButtonSize;
 		loading?: boolean;
 		class?: string;
 		element?: HTMLButtonElement;
 	};
+</script>
 
+<script lang="ts">
 	let {
 		children,
 		type = 'button',

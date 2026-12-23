@@ -1,16 +1,17 @@
-<script lang="ts">
-	import { ChevronDown } from 'lucide-svelte';
+<script lang="ts" module>
 	import type { Snippet } from 'svelte';
 
-	let {
-		title,
-		open = $bindable(false),
-		children
-	}: {
+	export type Props = {
 		title: string;
 		open?: boolean;
 		children: Snippet;
-	} = $props();
+	};
+</script>
+
+<script lang="ts">
+	import { ChevronDown } from 'lucide-svelte';
+
+	let { title, open = $bindable(false), children }: Props = $props();
 </script>
 
 <details class="ns-accordion-item" bind:open>
