@@ -12,6 +12,7 @@
 	import { Plus, Trash2 } from 'lucide-svelte';
 	import Button from '#components/ui/Button.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
+	import InfoTip from '#components/ui/InfoTip.svelte';
 	import Input from '#components/ui/Input.svelte';
 	import type { FormValues, UriListFieldProps } from '#types/forms';
 
@@ -21,6 +22,7 @@
 		label,
 		id,
 		description,
+		tooltip,
 		required = false,
 		maxUris = 10,
 	}: UriListFieldProps<T, U> = $props();
@@ -56,7 +58,12 @@
 		<Control id={`${id}-control`}>
 			{#snippet children({ props })}
 				<fieldset {...props} class="uri-list-field" aria-labelledby={`${id}-label`}>
-					<legend id={`${id}-label`} class="auth-form-label">{label}</legend>
+					<legend id={`${id}-label`} class="auth-form-label legend-with-tip">
+						<span>{label}</span>
+						{#if tooltip}
+							<InfoTip content={tooltip} />
+						{/if}
+					</legend>
 					<div class="uri-rows">
 						{#each rows as row, index (`${id}-${index}`)}
 							<div class="uri-row">
@@ -123,6 +130,12 @@
 	.uri-list-field legend {
 		inline-size: 100%;
 		padding: 0;
+	}
+
+	.legend-with-tip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
 	}
 
 	.uri-rows {

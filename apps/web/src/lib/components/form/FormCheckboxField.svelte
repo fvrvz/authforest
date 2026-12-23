@@ -7,12 +7,19 @@
 	} from 'sveltekit-superforms';
 	import { untrack } from 'svelte';
 	import Checkbox from '#components/ui/Checkbox.svelte';
+	import InfoTip from '#components/ui/InfoTip.svelte';
 	import type { CheckboxFieldProps, FormValues } from '#types/forms';
 
-	let { form, name, label, id, description, required = false, disabled = false }: CheckboxFieldProps<
-		T,
-		U
-	> = $props();
+	let {
+		form,
+		name,
+		label,
+		id,
+		description,
+		tooltip,
+		required = false,
+		disabled = false
+	}: CheckboxFieldProps<T, U> = $props();
 	const { value } = formFieldProxy(
 		untrack(() => form),
 		untrack(() => name)
@@ -32,6 +39,9 @@
 						bind:checked={$value}
 					/>
 					<Label class="auth-form-checkbox-label">{label}</Label>
+					{#if tooltip}
+						<InfoTip content={tooltip} />
+					{/if}
 				</div>
 			{/snippet}
 		</Control>

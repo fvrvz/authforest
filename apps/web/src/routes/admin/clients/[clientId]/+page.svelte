@@ -9,6 +9,7 @@
 	import Button from '#components/ui/Button.svelte';
 	import CopyButton from '#components/ui/CopyButton.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
+	import InfoTip from '#components/ui/InfoTip.svelte';
 	import Tabs, { type TabItem } from '#components/ui/Tabs.svelte';
 	import FormField from '#components/form/FormField.svelte';
 	import FormTextareaField from '#components/form/FormTextareaField.svelte';
@@ -247,7 +248,7 @@
 								id={`client-${data.client.clientId}-redirect-uris`}
 								name="redirectUris"
 								label="Redirect URL"
-								description="Where AuthForest sends users after sign-in. Use the exact callback URL configured in the application."
+								tooltip="Where AuthForest sends users after sign-in. Use the exact callback URL configured in the application."
 								required
 							/>
 							<FormUriListField
@@ -255,20 +256,20 @@
 								id={`client-${data.client.clientId}-logout-uris`}
 								name="logoutUris"
 								label="Post-logout URL"
-								description="Allowed destinations after sign-out. Leave blank if the application has no post-logout redirect."
+								tooltip="Allowed destinations after sign-out. Leave blank if the application has no post-logout redirect."
 							/>
 							<FormField
 								form={detailsForm}
 								name="scopes"
 								label="Scopes"
-								description="Only allow the permissions this application needs."
+								tooltip="Space-separated OAuth/OIDC scopes this application may request (e.g. openid profile email offline_access profile:write)."
 								maxlength={1024}
 							/>
 							<FormCheckboxField
 								form={detailsForm}
 								name="refresh"
 								label="Allow refresh tokens"
-								description="Required for the offline_access scope."
+								tooltip="Required when requesting the offline_access scope so sessions can renew tokens without re-authenticating."
 							/>
 							<div class="form-actions">
 								<Button type="submit" loading={$detailsSubmitting}>
@@ -314,7 +315,10 @@
 						<div class="credential-grid">
 							<div class="credential-box">
 								<div class="credential-meta">
-									<span>Client ID</span>
+									<span class="label-with-tip">
+										<span>Client ID</span>
+										<InfoTip content="Public identifier sent as client_id in authorize and token requests." />
+									</span>
 									<span class="client-type-pill">
 										{data.client.clientType === 'confidential' ? 'Confidential' : 'Public'}
 									</span>
@@ -330,7 +334,10 @@
 							</div>
 
 							<div class="credential-box">
-								<span class="credential-label">Active authentication</span>
+								<span class="credential-label label-with-tip">
+									<span>Active authentication</span>
+									<InfoTip content="Confidential clients authenticate using either an ES256 public JWK (private_key_jwt) or a SHA-256 hashed client secret. Public clients use PKCE S256." />
+								</span>
 								<p class="credential-status">
 									{#if data.client.authMode === 'private_key_jwt'}
 										ES256 public JWK (<code>private_key_jwt</code>)
@@ -435,7 +442,7 @@
 									form={publicKeyForm}
 									name="publicKey"
 									label="ES256 public JWK"
-									description="Paste only the public half of the application's P-256 key pair. Keep the private key in the application's secret store."
+									tooltip="Paste only the public half of the application's P-256 key pair (kty: EC, crv: P-256, x, y). Never include the private 'd' parameter."
 									required
 									maxlength={4096}
 								/>
@@ -629,6 +636,12 @@
 		font-weight: 650;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
+	}
+
+	.label-with-tip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
 	}
 
 	.client-type-pill {

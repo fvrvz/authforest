@@ -23,6 +23,7 @@ export type TextFieldProps<T extends FormValues, U extends FormPathLeaves<T, str
   type?: HTMLInputAttributes["type"];
   id?: string;
   description?: string;
+  tooltip?: string;
 };
 
 export type TextareaFieldProps<T extends FormValues, U extends FormPathLeaves<T, string>> = Omit<
@@ -34,6 +35,7 @@ export type TextareaFieldProps<T extends FormValues, U extends FormPathLeaves<T,
   label: string;
   id?: string;
   description?: string;
+  tooltip?: string;
 };
 
 export type UriListFieldProps<T extends FormValues, U extends FormPathLeaves<T, string>> = {
@@ -42,6 +44,7 @@ export type UriListFieldProps<T extends FormValues, U extends FormPathLeaves<T, 
   label: string;
   id: string;
   description?: string;
+  tooltip?: string;
   required?: boolean;
   maxUris?: number;
 };
@@ -56,6 +59,7 @@ export type SelectFieldProps<T extends FormValues, U extends FormPathLeaves<T, s
   options: SelectOption[];
   id?: string;
   description?: string;
+  tooltip?: string;
 };
 
 export type CheckboxFieldProps<T extends FormValues, U extends FormPathLeaves<T, boolean>> = {
@@ -64,6 +68,7 @@ export type CheckboxFieldProps<T extends FormValues, U extends FormPathLeaves<T,
   label: string;
   id?: string;
   description?: string;
+  tooltip?: string;
   required?: boolean;
   disabled?: boolean;
 };
