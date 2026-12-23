@@ -170,6 +170,9 @@
 		position: sticky;
 		inset-block-start: 1.5rem;
 		align-self: start;
+		max-block-size: calc(100dvh - 3rem);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		padding-inline-end: 1rem;
 	}
 
