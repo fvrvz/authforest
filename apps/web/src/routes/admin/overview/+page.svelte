@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
+	import CopyButton from '#components/ui/CopyButton.svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import type { PageProps } from './$types';
 
@@ -133,7 +134,10 @@
 					{#each data.endpoints as endpoint (endpoint.label)}
 						<div class="endpoint-row">
 							<dt>{endpoint.label}</dt>
-							<dd><code>{endpoint.url}</code></dd>
+							<dd class="endpoint-value">
+								<code>{endpoint.url}</code>
+								<CopyButton value={endpoint.url} label={`Copy ${endpoint.label} URL`} />
+							</dd>
 						</div>
 					{/each}
 				</dl>
@@ -323,6 +327,13 @@
 		margin: 0;
 		font-size: 0.82rem;
 		overflow-wrap: anywhere;
+	}
+
+	.endpoint-value {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

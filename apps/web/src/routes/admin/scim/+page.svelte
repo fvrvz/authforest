@@ -8,6 +8,7 @@
 	import AdminShell from '#components/AdminShell';
 	import Button from '#components/ui/Button.svelte';
 	import Callout from '#components/ui/Callout.svelte';
+	import CopyButton from '#components/ui/CopyButton.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
 	import InfoTip from '#components/ui/InfoTip.svelte';
 	import Input from '#components/ui/Input.svelte';
@@ -68,17 +69,27 @@
 		/>
 
 		<Callout variant="info">
-			<div>
-				<strong>SCIM base URL</strong>
-				<p><code>{data.scimBaseUrl}</code></p>
+			<div class="callout-copy-row">
+				<div>
+					<strong>SCIM base URL</strong>
+					<p><code>{data.scimBaseUrl}</code></p>
+				</div>
+				<CopyButton value={data.scimBaseUrl} label="Copy SCIM base URL" />
 			</div>
 		</Callout>
 
 		{#if form?.createdToken}
 			<Callout variant="success">
-				<div>
-					<strong>{form.message}</strong>
-					<p><code class="token-reveal">{form.createdToken}</code></p>
+				<div class="callout-copy-row">
+					<div>
+						<strong>{form.message}</strong>
+						<p><code class="token-reveal">{form.createdToken}</code></p>
+					</div>
+					<CopyButton
+						value={form.createdToken}
+						label="Copy SCIM bearer token"
+						successMessage="SCIM bearer token copied."
+					/>
 				</div>
 			</Callout>
 		{:else if form?.error}
@@ -185,6 +196,14 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
+	}
+
+	.callout-copy-row {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
 	}
 
 	.token-reveal {

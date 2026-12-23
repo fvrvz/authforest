@@ -36,22 +36,16 @@
 
 ## Remaining sequence
 
-1. **Groups and organization provisioning**
-   - Add tenant-scoped group create/update/delete and membership management.
-   - Define how group memberships map to roles and/or claims before promising authorization behavior to clients.
-   - Add platform-admin organization provisioning; initialize default roles and auth-policy rows and safely assign the initial organization admin.
-   - Test cross-tenant read/write denial and initialization defaults.
-2. **Session and audit governance**
-   - Add tenant-scoped session/token revocation and an audit log.
-   - Use bounded pagination, minimal metadata, explicit retention, and D1-aware cleanup.
-3. **Upstream OIDC federation**
-   - Tenant-configured external providers; state, nonce, PKCE, safe callbacks, and protected client credentials.
-4. **SAML identity provider**
-   - Tenant-scoped AuthForest-issued SAML SSO, metadata/signing, assertion boundaries, and conformance tests.
-5. **Inbound SCIM 2.0**
-   - Per-tenant credentials, authorization, idempotency, rate/size limits, and protocol tests.
-6. **Production readiness**
-   - Finish v1 API compatibility, SSO/session boundaries, abuse controls, negative/concurrency OIDC tests, CliCure/BillEase end-to-end verification, data migration/rollback rehearsal, and release gates.
+1. **Copy buttons on OIDC endpoints & callback URLs** (`CopyButton.svelte` on `/admin/overview`, `/admin/federation`, `/admin/scim`).
+2. **Edit & toggle dialogs on `/admin/federation`** (rotate client secret without re-entering, toggle enabled/disabled).
+3. **Server-side cursor pagination** on `/admin/audit-logs` and `/admin/sessions` (D1 keyset pagination beyond 100 rows).
+4. **CSV export & sorting** on `/admin/audit-logs` for compliance reviews.
+5. **Organization settings** (rename org, copy `id`/`slug`).
+6. **Group-to-role mapping** (optional role grants derived from group memberships).
+7. **Forgot-password link** on `/admin/login` and `/oauth2/authorize` (once transactional email is wired up).
+8. **MFA (TOTP / Authenticator app)** (completing `requireMfa` on `/admin/authentication-policy`).
+9. **Production readiness & Cloudflare cutover** (tracked in `PRODUCTION_READINESS.md` and `MEMORY.md` — requires explicit approval before touching Cloudflare).
+10. **Full SAML 2.0 runtime** (deferred until a concrete SAML-only consumer needs it).
 
 ## Validation and conventions
 
