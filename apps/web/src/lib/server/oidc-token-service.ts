@@ -4,6 +4,7 @@ import type { TokenRequestFields } from "#server/oidc-token";
 import { handleAuthorizationCodeGrant } from "./oidc-authorization-code-grant";
 import { tokenError } from "./oidc-token-common";
 import { handleRefreshTokenGrant } from "./oidc-refresh-token-grant";
+import { recordAuthDecision } from "#server/services/auth-decisions";
 
 export async function handleOidcTokenRequest(request: Request): Promise<Response> {
   const formResult = await readTokenRequestForm(request);
@@ -25,11 +26,29 @@ export async function handleOidcTokenRequest(request: Request): Promise<Response
   const { client, organizationId } = authentication;
 
   if (!client.grantTypes.split(/\s+/).includes(fields.grantType)) {
+    await recordAuthDecision({
+      organizationId,
+      action: "auth_decision.token_denied",
+      clientId: client.clientId,
+      outcome: "deny",
+      reason: "grant_type_not_allowed",
+      grantType: fields.grantType,
+    });
     return tokenError("unauthorized_client", 400, "This client is not allowed to use this grant.");
   }
 
-  if (fields.grantType === "authorization_code") {
-    return handleAuthorizationCodeGrant(request, fields, client, organizationId);
-  }
-  return handleRefreshTokenGrant(request, fields, client, organizationId);
+  const response =
+    fields.grantType === "authorization_code"
+      ? await handleAuthorizationCodeGrant(request, fields, client, organizationId)
+      : await handleRefreshTokenGrant(request, fields, client, organizationId);
+
+  await recordAuthDecision({
+    organizationId,
+    action: response.ok ? "auth_decision.token_issued" : "auth_decision.token_denied",
+    clientId: client.clientId,
+    outcome: response.ok ? "allow" : "deny",
+    reason: response.ok ? "grant_verified" : `token_http_${response.status}`,
+    grantType: fields.grantType,
+  });
+  return response;
 }

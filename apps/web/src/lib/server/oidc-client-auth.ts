@@ -5,6 +5,7 @@ import { clientAssertionJtis, oauthClients, organizationClients, organizations }
 import { hashOpaqueToken, verifyClientSecretHash, verifyPassword } from "#server/crypto";
 import { resolveIssuer } from "#server/auth-helpers";
 import { ensureSeeded } from "#server/seed";
+import { recordAuthDecision } from "#server/services/auth-decisions";
 import {
   parseClientAuthentication,
   type ClientAuthentication,
@@ -167,6 +168,14 @@ export async function authenticateOAuthClient(
 
   if (client.clientType === "public") {
     if (authentication.method !== "none") {
+      await recordAuthDecision({
+        organizationId,
+        action: "auth_decision.client_auth_failed",
+        clientId: client.clientId,
+        outcome: "deny",
+        reason: "public_client_sent_credentials",
+        authMethod: authentication.method,
+      });
       return { ok: false, response: invalidClient(false, endpoint) };
     }
   } else if (authentication.method === "private_key_jwt") {
@@ -179,6 +188,14 @@ export async function authenticateOAuthClient(
         `${resolveIssuer(request.url)}/oauth2/${endpoint}`,
       ))
     ) {
+      await recordAuthDecision({
+        organizationId,
+        action: "auth_decision.client_auth_failed",
+        clientId: client.clientId,
+        outcome: "deny",
+        reason: client.clientPublicJwk ? "private_key_jwt_invalid" : "private_key_jwt_not_configured",
+        authMethod: "private_key_jwt",
+      });
       return { ok: false, response: invalidClient(false, endpoint) };
     }
   } else if (
@@ -188,6 +205,20 @@ export async function authenticateOAuthClient(
       ? await verifyClientSecretHash(authentication.clientSecret, client.clientSecretHash)
       : await verifyPassword(authentication.clientSecret, client.clientSecretHash))
   ) {
+    const reason =
+      client.clientPublicJwk !== null
+        ? "client_secret_disabled_by_jwk"
+        : !hasAuthenticatedClient(client, authentication)
+          ? "client_secret_missing"
+          : "client_secret_invalid";
+    await recordAuthDecision({
+      organizationId,
+      action: "auth_decision.client_auth_failed",
+      clientId: client.clientId,
+      outcome: "deny",
+      reason,
+      authMethod: authentication.method,
+    });
     return {
       ok: false,
       response: invalidClient(authentication.method === "client_secret_basic", endpoint),

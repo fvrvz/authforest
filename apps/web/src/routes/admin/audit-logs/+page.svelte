@@ -17,6 +17,8 @@
 		{ value: 'group', label: 'Groups' },
 		{ value: 'session', label: 'Sessions' },
 		{ value: 'auth_policy', label: 'Sign-in policy' },
+		{ value: 'auth_decision', label: 'Auth decisions' },
+		{ value: 'webhook', label: 'Webhooks' },
 		{ value: 'organization', label: 'Organization' },
 		{ value: 'passkey', label: 'Passkeys' }
 	];
