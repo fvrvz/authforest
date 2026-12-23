@@ -404,3 +404,54 @@ export const clientAssertionJtis = sqliteTable("client_assertion_jtis", {
   jtiHash: text("jti_hash").primaryKey(),
   expiresAt: integer("expires_at").notNull(),
 });
+
+export const organizationIdentityProviders = sqliteTable(
+  "organization_identity_providers",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    issuerUrl: text("issuer_url").notNull(),
+    clientId: text("client_id").notNull(),
+    clientSecretEncrypted: text("client_secret_encrypted").notNull(),
+    scopes: text("scopes").notNull().default("openid profile email"),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (table) => [
+    uniqueIndex("organization_identity_providers_org_slug_idx").on(
+      table.organizationId,
+      table.slug,
+    ),
+    index("organization_identity_providers_org_idx").on(table.organizationId),
+  ],
+);
+
+export const oidcFederationStates = sqliteTable(
+  "oidc_federation_states",
+  {
+    stateHash: text("state_hash").primaryKey(),
+    providerId: text("provider_id")
+      .notNull()
+      .references(() => organizationIdentityProviders.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    nonce: text("nonce").notNull(),
+    codeVerifier: text("code_verifier").notNull(),
+    returnTo: text("return_to").notNull().default("/admin/overview"),
+    expiresAt: text("expires_at").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (table) => [index("oidc_federation_states_expires_at_idx").on(table.expiresAt)],
+);

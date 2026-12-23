@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import {
 		AppWindow,
+		Globe,
 		KeyRound,
 		LayoutDashboard,
 		ScrollText,
@@ -25,6 +26,7 @@
 		{ href: '/admin/roles', label: 'Roles', icon: Shield },
 		{ href: '/admin/groups', label: 'Groups', icon: UsersRound },
 		{ href: '/admin/sessions', label: 'Sessions', icon: KeyRound },
+		{ href: '/admin/federation', label: 'Federation', icon: Globe },
 		{ href: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText },
 		{ href: '/admin/authentication-policy', label: 'Sign-in policy', icon: ShieldCheck }
 	];
