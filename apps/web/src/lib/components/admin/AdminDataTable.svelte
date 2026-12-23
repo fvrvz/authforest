@@ -1,7 +1,9 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import { createDebouncedStore } from '#utils/debounce';
+	import { ChevronLeft, ChevronRight } from 'lucide-svelte';
+	import Button from '#components/ui/Button.svelte';
 	import Input from '#components/ui/Input.svelte';
+	import { createDebouncedStore } from '#utils/debounce';
 
 	type Props<T> = {
 		caption: string;
@@ -11,6 +13,7 @@
 		columnCount: number;
 		emptyMessage: string;
 		searchPlaceholder?: string;
+		pageSize?: number;
 		header: Snippet;
 		row: Snippet<[T]>;
 	};
@@ -23,11 +26,13 @@
 		columnCount,
 		emptyMessage,
 		searchPlaceholder,
+		pageSize = 20,
 		header,
 		row
 	}: Props<T> = $props();
 
 	let query = $state('');
+	let currentPage = $state(1);
 	const debounced = createDebouncedStore('', 180);
 	const debouncedQuery = debounced.value;
 
@@ -40,6 +45,18 @@
 		const normalizedQuery = $debouncedQuery.trim().toLocaleLowerCase();
 		if (!normalizedQuery) return rows;
 		return rows.filter((entry) => getSearchText(entry).toLocaleLowerCase().includes(normalizedQuery));
+	});
+
+	let totalPages = $derived(Math.max(1, Math.ceil(filteredRows.length / pageSize)));
+	let safePage = $derived(Math.min(currentPage, totalPages));
+	let startIndex = $derived((safePage - 1) * pageSize);
+	let pagedRows = $derived(filteredRows.slice(startIndex, startIndex + pageSize));
+	let rangeStart = $derived(filteredRows.length === 0 ? 0 : startIndex + 1);
+	let rangeEnd = $derived(Math.min(startIndex + pageSize, filteredRows.length));
+
+	$effect(() => {
+		void $debouncedQuery;
+		currentPage = 1;
 	});
 </script>
 
@@ -57,16 +74,45 @@
 				{@render header()}
 			</thead>
 			<tbody>
-				{#each filteredRows as entry (getRowKey(entry))}
+				{#each pagedRows as entry (getRowKey(entry))}
 					{@render row(entry)}
 				{:else}
 					<tr>
-						<td colspan={columnCount}>{emptyMessage}</td>
+						<td class="empty-cell" colspan={columnCount}>{emptyMessage}</td>
 					</tr>
 				{/each}
 			</tbody>
 		</table>
 	</div>
+
+	{#if filteredRows.length > pageSize}
+		<nav class="table-pagination" aria-label={`${caption} pagination`}>
+			<p class="pagination-summary">
+				Showing {rangeStart}–{rangeEnd} of {filteredRows.length}
+			</p>
+			<div class="pagination-controls">
+				<Button
+					variant="secondary"
+					size="sm"
+					disabled={safePage <= 1}
+					onclick={() => (currentPage = Math.max(1, safePage - 1))}
+				>
+					<ChevronLeft size={15} aria-hidden="true" />
+					Previous
+				</Button>
+				<span class="page-indicator">Page {safePage} of {totalPages}</span>
+				<Button
+					variant="secondary"
+					size="sm"
+					disabled={safePage >= totalPages}
+					onclick={() => (currentPage = Math.min(totalPages, safePage + 1))}
+				>
+					Next
+					<ChevronRight size={15} aria-hidden="true" />
+				</Button>
+			</div>
+		</nav>
+	{/if}
 </div>
 
 <style>
@@ -116,8 +162,35 @@
 		vertical-align: middle;
 	}
 
-	td:last-child {
+	td:last-child:not(.empty-cell) {
 		text-align: end;
+	}
+
+	td.empty-cell {
+		padding-block: 2rem;
+		color: var(--ns-muted);
+		text-align: center;
+	}
+
+	.table-pagination {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.pagination-summary,
+	.page-indicator {
+		margin: 0;
+		color: var(--ns-muted);
+		font-size: 0.82rem;
+	}
+
+	.pagination-controls {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.65rem;
 	}
 
 	@media (max-width: 48rem) {
