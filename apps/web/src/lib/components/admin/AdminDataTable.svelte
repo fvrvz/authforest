@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
+	import { createDebouncedStore } from '@nostyle/svelte';
 	import Input from '#components/ui/Input.svelte';
 
 	type Props<T> = {
@@ -9,6 +10,7 @@
 		getSearchText: (row: T) => string;
 		columnCount: number;
 		emptyMessage: string;
+		searchPlaceholder?: string;
 		header: Snippet;
 		row: Snippet<[T]>;
 	};
@@ -20,13 +22,22 @@
 		getSearchText,
 		columnCount,
 		emptyMessage,
+		searchPlaceholder,
 		header,
 		row
 	}: Props<T> = $props();
 
 	let query = $state('');
+	const debounced = createDebouncedStore('', 180);
+	const debouncedQuery = debounced.value;
+
+	$effect(() => {
+		debounced.set(query);
+	});
+
+	let placeholder = $derived(searchPlaceholder ?? `Filter ${caption.toLocaleLowerCase()}…`);
 	let filteredRows = $derived.by(() => {
-		const normalizedQuery = query.trim().toLocaleLowerCase();
+		const normalizedQuery = $debouncedQuery.trim().toLocaleLowerCase();
 		if (!normalizedQuery) return rows;
 		return rows.filter((entry) => getSearchText(entry).toLocaleLowerCase().includes(normalizedQuery));
 	});
@@ -35,7 +46,7 @@
 <div class="admin-data-table">
 	<label class="table-search">
 		<span>Search {caption.toLocaleLowerCase()}</span>
-		<Input type="search" bind:value={query} autocomplete="off" />
+		<Input type="search" {placeholder} bind:value={query} autocomplete="off" />
 	</label>
 
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -71,6 +82,12 @@
 		color: var(--ns-muted);
 		font-size: 0.82rem;
 		font-weight: 600;
+	}
+
+	.table-search :global(.input) {
+		box-sizing: border-box;
+		inline-size: 100%;
+		min-block-size: 2.6rem;
 	}
 
 	.table-scroll-region {

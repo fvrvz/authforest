@@ -9,6 +9,7 @@
 	import Button from '#components/ui/Button.svelte';
 	import Callout from '#components/ui/Callout.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
+	import InfoTip from '#components/ui/InfoTip.svelte';
 	import Input from '#components/ui/Input.svelte';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
@@ -88,7 +89,10 @@
 			<h2>Create SCIM bearer token</h2>
 			<form method="POST" action="?/create" class="token-form">
 				<label class="field">
-					<span>Token label</span>
+					<span class="label-row">
+						<span>Token label</span>
+						<InfoTip content="Stored as a SHA-256 hash. The raw bearer token is shown only once when created." />
+					</span>
 					<Input name="name" required minlength={2} maxlength={80} placeholder="Okta directory sync" />
 				</label>
 				<Button type="submit">Generate token</Button>
@@ -175,6 +179,12 @@
 		gap: 0.4rem;
 		font-size: 0.85rem;
 		font-weight: 600;
+	}
+
+	.label-row {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
 	}
 
 	.token-reveal {

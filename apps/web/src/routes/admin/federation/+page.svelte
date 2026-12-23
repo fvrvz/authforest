@@ -10,6 +10,7 @@
 	import Button from '#components/ui/Button.svelte';
 	import Checkbox from '#components/ui/Checkbox.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
+	import InfoTip from '#components/ui/InfoTip.svelte';
 	import Input from '#components/ui/Input.svelte';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
@@ -83,7 +84,10 @@
 					<Input name="name" required minlength={2} maxlength={80} placeholder="Google Workspace" />
 				</label>
 				<label class="field">
-					<span>Slug</span>
+					<span class="label-row">
+						<span>Slug</span>
+						<InfoTip content="Lowercase URL segment used in /oauth2/federation/<org>/<slug>" />
+					</span>
 					<Input name="slug" required minlength={2} maxlength={48} pattern={'[a-z0-9][a-z0-9-]{1,47}'} placeholder="google" />
 				</label>
 				<label class="field field-wide">
@@ -92,15 +96,18 @@
 				</label>
 				<label class="field">
 					<span>Client ID</span>
-					<Input name="clientId" required maxlength={256} />
+					<Input name="clientId" required maxlength={256} placeholder="Paste upstream client ID" />
 				</label>
 				<label class="field">
 					<span>Client secret</span>
-					<Input name="clientSecret" type="password" required autocomplete="new-password" />
+					<Input name="clientSecret" type="password" required autocomplete="new-password" placeholder="Paste upstream client secret" />
 				</label>
 				<label class="field field-wide">
-					<span>Scopes</span>
-					<Input name="scopes" value="openid profile email" required maxlength={256} />
+					<span class="label-row">
+						<span>Scopes</span>
+						<InfoTip content="Space-separated OpenID Connect scopes requested from the external provider" />
+					</span>
+					<Input name="scopes" value="openid profile email" required maxlength={256} placeholder="openid profile email" />
 				</label>
 				<div class="form-footer field-wide">
 					<label class="checkbox-field">
@@ -198,6 +205,12 @@
 		gap: 0.45rem;
 		font-size: 0.84rem;
 		font-weight: 600;
+	}
+
+	.label-row {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
 	}
 
 	.field :global(.input) {

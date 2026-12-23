@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { AppWindow, ArrowRight, Copy, Plus } from 'lucide-svelte';
+	import { createDebouncedStore } from '@nostyle/svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import Callout from '#components/ui/Callout.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
@@ -14,8 +15,15 @@
 	const { toasts } = getUiServices();
 
 	let search = $state('');
+	const debounced = createDebouncedStore('', 180);
+	const debouncedSearch = debounced.value;
+
+	$effect(() => {
+		debounced.set(search);
+	});
+
 	let filteredClients = $derived.by(() => {
-		const q = search.trim().toLowerCase();
+		const q = $debouncedSearch.trim().toLowerCase();
 		if (!q) return data.clients;
 		return data.clients.filter((client) =>
 			[client.clientName, client.clientId, client.clientType].join(' ').toLowerCase().includes(q)
