@@ -43,8 +43,6 @@ import {
 const loginAdapter = valibot(AuthorizeLoginSchema);
 const passkeyVerifyAdapter = valibot(AuthorizePasskeyVerifySchema);
 const authorizationCodeLifetimeMs = 5 * 60 * 1000;
-const uiSessionLifetimeSeconds = 12 * 60 * 60;
-const uiSessionLifetimeMs = uiSessionLifetimeSeconds * 1000;
 const supportedScopes = new Set(["openid", "profile", "email", "offline_access", "profile:write"]);
 let dummyPasswordHashPromise: Promise<string> | undefined;
 
@@ -62,6 +60,7 @@ interface AuthorizationContext {
   readonly passwordLoginEnabled: boolean;
   readonly passkeyLoginEnabled: boolean;
   readonly requireVerifiedEmail: boolean;
+  readonly sessionLifetimeHours: number;
 }
 
 function oauthErrorRedirect(
@@ -235,6 +234,7 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     passwordLoginEnabled: client.passwordLoginEnabled && policy.passwordAllowed,
     passkeyLoginEnabled: client.passkeyLoginEnabled && policy.passkeyAllowed,
     requireVerifiedEmail: policy.requireVerifiedEmail,
+    sessionLifetimeHours: Math.max(1, Math.min(policy.sessionLifetimeHours, 720)),
   };
 }
 
@@ -264,14 +264,20 @@ async function completeAuthorization(
     codeChallengeMethod: authorization.codeChallengeMethod ?? "",
     expiresAtMs: nowMs + authorizationCodeLifetimeMs,
   });
+  const sessionLifetimeSeconds = authorization.sessionLifetimeHours * 60 * 60;
   const sessionId = generateOpaqueToken();
-  await createUiSession(sessionId, user.id, user.username, nowMs + uiSessionLifetimeMs);
+  await createUiSession(
+    sessionId,
+    user.id,
+    user.username,
+    nowMs + sessionLifetimeSeconds * 1000,
+  );
   cookies.set("af_session", sessionId, {
     httpOnly: true,
     secure: !import.meta.env.DEV,
     sameSite: "lax",
     path: "/",
-    maxAge: uiSessionLifetimeSeconds,
+    maxAge: sessionLifetimeSeconds,
   });
   redirect(
     303,

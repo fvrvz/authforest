@@ -22,7 +22,7 @@
 - `/oauth2/authorize` reuses valid `af_session` cookies for SSO when the user holds active organization membership and satisfies email-verification policy. `prompt=login` forces fresh authentication, and `prompt=none` returns `error=login_required` when no valid SSO session exists.
 - Refresh-token rotation preserves the original `family_expires_at` boundary and caps rotated `expires_at` to it, preventing unbounded sliding extension.
 - `/admin/overview` summarizes active memberships, applications, roles, groups, and active sessions, displays the 5 most recent audit events, and lists read-only OIDC issuer/endpoints for relying-party setup.
-- `/admin/authentication-policy` controls password/passkey allowance and verified-email requirements. A method must be enabled by both the client and organization. Verified email is enforced before authorization-code issuance. MFA is not yet available; authorization fails closed if the stored MFA requirement is enabled.
+- `/admin/authentication-policy` controls password/passkey allowance, verified-email requirements, and browser SSO session lifetime (`session_lifetime_hours`, 1–720 hours). A method must be enabled by both the client and organization. Verified email is enforced before authorization-code issuance. MFA is not yet available; authorization fails closed if the stored MFA requirement is enabled.
 - Login and `/admin` land on the active organization overview; `/admin` selects the first accessible organization if the active-organization cookie is missing or stale.
 - Authenticated organization pages share a responsive branded shell with organization context, active icon navigation, a mobile drawer, theme control, and icon-based sign-out with NoStyle tooltips.
 - `/admin/audit-logs` displays tenant-scoped administrative audit events (bounded to 100 most recent) with search, resource-type filtering, and minimal metadata only (never secrets or tokens). Group, role, session, user, application, authentication-policy, and organization-creation mutations write audit events via `recordAuditEvent`.
@@ -32,7 +32,6 @@
 ## Important not-yet-supported behavior
 
 - Group-to-role mapping and OIDC `groups` claims are not implemented yet. Define the group claim/API contract before emitting group claims in OIDC tokens.
-- `session_lifetime_hours` is not yet exposed as an organization setting on `/admin/authentication-policy`.
 - No production Cloudflare migration, resource change, or deployment has been run.
 
 ## Remaining sequence

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { Control, Description, Field, FieldErrors, Label } from 'formsnap';
 	import { superForm } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import Alert from '@nostyle/svelte/components/Alert.svelte';
@@ -55,10 +56,33 @@
 			label="Require verified email"
 			description="Do not issue an authorization code until the member’s email address is verified."
 		/>
+		<div class="auth-form-field">
+			<Field form={policyForm} name="sessionLifetimeHours">
+				<Control>
+					{#snippet children({ props })}
+						<Label class="auth-form-label">SSO session lifetime (hours)</Label>
+						<input
+							{...props}
+							name="sessionLifetimeHours"
+							type="number"
+							class="input"
+							min={1}
+							max={720}
+							step={1}
+							bind:value={$form.sessionLifetimeHours}
+						/>
+					{/snippet}
+				</Control>
+				<Description class="auth-form-description">
+					Maximum duration (1–720 hours) that an organization browser SSO session remains valid
+					before re-authentication is required.
+				</Description>
+				<FieldErrors class="auth-form-errors" />
+			</Field>
+		</div>
 		<Alert variant="info">
 			Multi-factor authentication is not configurable yet because AuthForest does not currently
-			provide a second-factor challenge flow. Tenant-wide session lifetime is also not configurable
-			until AuthForest has an enforced browser SSO session boundary.
+			provide a second-factor challenge flow.
 		</Alert>
 
 		<Button type="submit" loading={$submitting}>Save authentication policy</Button>
