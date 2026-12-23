@@ -155,4 +155,8 @@
 	.ui-tab-panels {
 		width: 100%;
 	}
+
+	.ui-tab-panels > :global([role='tabpanel'][hidden]) {
+		display: none;
+	}
 </style>

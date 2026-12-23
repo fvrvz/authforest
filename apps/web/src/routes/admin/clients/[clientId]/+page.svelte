@@ -549,6 +549,10 @@
 		width: 100%;
 	}
 
+	.tab-panel[hidden] {
+		display: none;
+	}
+
 	.back-link {
 		display: inline-flex;
 		min-block-size: 2.75rem;
