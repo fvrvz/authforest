@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Globe, Trash2 } from 'lucide-svelte';
+	import { Globe, Pencil, Trash2 } from 'lucide-svelte';
 	import Callout from '#components/ui/Callout.svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
+	import AdminEditIdpDialogContent from '#components/admin/AdminEditIdpDialogContent.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
@@ -17,7 +18,16 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const { confirmations, toasts } = getUiServices();
+	const { confirmations, dialogs, toasts } = getUiServices();
+
+	function openEditDialog(provider: (typeof data.providers)[number]) {
+		dialogs.open({
+			title: `Edit ${provider.name}`,
+			description: 'Update provider details, toggle availability, or rotate the encrypted secret.',
+			component: AdminEditIdpDialogContent,
+			props: { formData: data.forms.update, provider }
+		});
+	}
 
 	function providerSearchText(provider: (typeof data.providers)[number]) {
 		return [provider.name, provider.slug, provider.issuerUrl, provider.clientId].join(' ');
@@ -154,23 +164,36 @@
 						</span>
 					</td>
 					<td>
-						<form
-							method="POST"
-							action="?/delete"
-							use:enhance={enhanceDelete(provider.name)}
-						>
-							<HiddenInput name="providerId" value={provider.id} />
-							<AdminTooltip content={`Remove ${provider.name}`}>
+						<div class="row-actions" role="group" aria-label={`Actions for ${provider.name}`}>
+							<AdminTooltip content={`Edit ${provider.name}`}>
 								<Button
-									type="submit"
+									type="button"
 									variant="ghost"
-									class="btn-icon danger-action"
-									aria-label={`Remove ${provider.name}`}
+									class="btn-icon"
+									aria-label={`Edit ${provider.name}`}
+									onclick={() => openEditDialog(provider)}
 								>
-									<Trash2 size={16} aria-hidden="true" />
+									<Pencil size={16} aria-hidden="true" />
 								</Button>
 							</AdminTooltip>
-						</form>
+							<form
+								method="POST"
+								action="?/delete"
+								use:enhance={enhanceDelete(provider.name)}
+							>
+								<HiddenInput name="providerId" value={provider.id} />
+								<AdminTooltip content={`Remove ${provider.name}`}>
+									<Button
+										type="submit"
+										variant="ghost"
+										class="btn-icon danger-action"
+										aria-label={`Remove ${provider.name}`}
+									>
+										<Trash2 size={16} aria-hidden="true" />
+									</Button>
+								</AdminTooltip>
+							</form>
+						</div>
 					</td>
 				</tr>
 			{/snippet}
@@ -223,6 +246,13 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
+	}
+
+	.row-actions {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		white-space: nowrap;
 	}
 
 	.field :global(.input) {
