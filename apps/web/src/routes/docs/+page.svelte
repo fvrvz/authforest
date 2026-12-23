@@ -2,7 +2,7 @@
 	import { ArrowUpRight, CircleAlert } from 'lucide-svelte';
 	import SiteFooter from '#components/SiteFooter';
 	import SiteHeader from '#components/SiteHeader';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import './docs.css';
 
 	const supportedFlows = [
@@ -40,13 +40,13 @@
 		</header>
 
 		<div class="preview-callout">
-			<Alert variant="warning">
+			<Callout variant="warning">
 				<CircleAlert size={20} aria-hidden="true" />
 				<p>
 					<strong>Development preview.</strong>
 					AuthForest is not ready for production traffic or real user accounts.
 				</p>
-			</Alert>
+			</Callout>
 		</div>
 
 		<div class="docs-layout">

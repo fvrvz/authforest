@@ -4,7 +4,7 @@
 	import * as v from 'valibot';
 	import BrandLockup from '#components/BrandLockup';
 	import Button from '#components/ui/Button.svelte';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import { superForm } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { LoginSchema } from '#schemas/auth.schema';
@@ -68,12 +68,12 @@
 	<Button type="button" disabled={pending} onclick={signInWithPasskey}>
 		{pending ? 'Waiting for passkey…' : 'Sign in with a passkey'}
 	</Button>
-	{#if passkeyError}<Alert variant="danger">{passkeyError}</Alert>{/if}
+	{#if passkeyError}<Callout variant="danger">{passkeyError}</Callout>{/if}
 	<h2>Use a password</h2>
 	<form method="POST" action="?/password" use:enhance>
 		<FormField form={loginForm} id="username" name="username" label="Username or email" autocomplete="username" maxlength={254} />
 		<FormField form={loginForm} id="password" name="password" label="Password" type="password" autocomplete="current-password" maxlength={1024} />
-		{#if $message}<Alert variant="danger">{$message}</Alert>{/if}
+		{#if $message}<Callout variant="danger">{$message}</Callout>{/if}
 		<Button type="submit" loading={$submitting}>Sign in</Button>
 	</form>
 </main>

@@ -9,7 +9,7 @@
 	import { superForm } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { Control, Field, FieldErrors, Label } from 'formsnap';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import Badge from '@nostyle/svelte/components/Badge.svelte';
 	import Button from '#components/ui/Button.svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
@@ -108,15 +108,15 @@
 		<ScopeRequest scopes={data.scopes} />
 
 		{#if !data.passwordLoginEnabled && !data.passkeyLoginEnabled && data.identityProviders.length === 0}
-			<Alert variant="danger">
+			<Callout variant="danger">
 				No sign-in method is currently available for this application in this organization.
 				Contact the organization administrator.
-			</Alert>
+			</Callout>
 		{/if}
 
 		<form method="POST" action={actionUrl()} use:enhance aria-labelledby="auth-title">
 			{#if $message}
-				<Alert variant="danger">{$message}</Alert>
+				<Callout variant="danger">{$message}</Callout>
 			{/if}
 
 			{#if data.passwordLoginEnabled}
@@ -183,7 +183,7 @@
 				</Button>
 			{/if}
 			{#if passkeyError}
-				<Alert variant="danger">{passkeyError}</Alert>
+				<Callout variant="danger">{passkeyError}</Callout>
 			{/if}
 		</form>
 

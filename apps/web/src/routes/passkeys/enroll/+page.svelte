@@ -4,7 +4,7 @@
 	import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
 	import Button from '#components/ui/Button.svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import { PasskeyRegistrationOptionsSchema } from '#schemas/passkey.schema';
 	import BrandLockup from '#components/BrandLockup';
 	import { postSvelteKitAction } from '#utils/sveltekit-action';
@@ -91,7 +91,7 @@
 		{:else}
 			<p>Open a valid, single-use enrollment link to continue.</p>
 		{/if}
-		{#if message}<Alert variant="danger">{message}</Alert>{/if}
+		{#if message}<Callout variant="danger">{message}</Callout>{/if}
 	</Card>
 </main>
 

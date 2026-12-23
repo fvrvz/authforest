@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { superForm } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import BrandLockup from '#components/BrandLockup';
 	import FormField from '#components/form/FormField.svelte';
@@ -31,9 +31,9 @@
 		<p class="subtitle">Choose a new password of at least 8 characters to regain access.</p>
 
 		{#if $message}
-			<Alert variant={$message.startsWith('Password updated') ? 'success' : 'danger'}>
+			<Callout variant={$message.startsWith('Password updated') ? 'success' : 'danger'}>
 				{$message}
-			</Alert>
+			</Callout>
 		{/if}
 
 		<form method="POST" use:enhance class="reset-form">

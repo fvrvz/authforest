@@ -3,7 +3,7 @@
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { superForm } from 'sveltekit-superforms';
 	import { ArrowLeft, KeyRound, ShieldCheck, Trash2 } from 'lucide-svelte';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import Button from '#components/ui/Button.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
@@ -114,7 +114,7 @@
 		</AdminPageHeading>
 
 		{#if data.created}
-			<Alert variant="success">Application registered. Review its settings below.</Alert>
+			<Callout variant="success">Application registered. Review its settings below.</Callout>
 		{/if}
 
 		<section class="settings-section" aria-labelledby="application-details-title">
