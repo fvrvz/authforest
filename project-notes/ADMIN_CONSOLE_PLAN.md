@@ -46,7 +46,11 @@
 8. **MFA (TOTP / Authenticator app)** (completing `requireMfa` on `/admin/authentication-policy`).
 9. **Production readiness & Cloudflare cutover** (tracked in `PRODUCTION_READINESS.md` and `MEMORY.md` — requires explicit approval before touching Cloudflare).
 10. **Full SAML 2.0 runtime** (deferred until a concrete SAML-only consumer needs it).
-11. **Scope autocomplete and chips** on application registration and settings, retaining the existing space-separated scope format and supported-scope validation.
+11. **Scope autocomplete and chips** on application registration and settings (done).
+12. **Outbound HMAC-signed Webhooks** (`/admin/webhooks` — security & audit event delivery).
+13. **Explainable Auth Decision Log** (record why login/token exchanges succeed or fail, zero secrets).
+14. **OIDC Device Authorization Grant (RFC 8628)** for CLIs and kiosk/tablet clients.
+15. **User self-service `/account` portal** (profile, passkeys, TOTP MFA, recovery codes, active sessions).
 
 ## Validation and conventions
 

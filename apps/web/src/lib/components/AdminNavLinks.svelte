@@ -11,7 +11,8 @@
 		ShieldCheck,
 		Shield,
 		UserRound,
-		UsersRound
+		UsersRound,
+		Webhook
 	} from 'lucide-svelte';
 	let {
 		onNavigate,
@@ -30,6 +31,7 @@
 		{ href: '/admin/sessions', label: 'Sessions', icon: KeyRound },
 		{ href: '/admin/federation', label: 'Federation', icon: Globe },
 		{ href: '/admin/scim', label: 'SCIM', icon: RefreshCw },
+		{ href: '/admin/webhooks', label: 'Webhooks', icon: Webhook },
 		{ href: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText },
 		{ href: '/admin/authentication-policy', label: 'Sign-in policy', icon: ShieldCheck },
 		{ href: '/admin/settings', label: 'Settings', icon: Settings }

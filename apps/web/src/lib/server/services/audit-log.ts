@@ -1,6 +1,7 @@
 import { and, desc, eq, lt } from "drizzle-orm";
 import { db } from "void/db";
 import { organizationAuditEvents, users } from "@schema";
+import { dispatchWebhookEvent } from "#server/services/webhooks";
 
 export type AuditEventInput = {
   organizationId: string;
@@ -41,6 +42,14 @@ export async function recordAuditEvent(input: AuditEventInput): Promise<void> {
         metadataJson: JSON.stringify(input.metadata ?? {}),
       })
       .run();
+    if (!input.action.startsWith("webhook.")) {
+      await dispatchWebhookEvent(input.organizationId, input.action, {
+        actorId: input.actorId,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId ?? null,
+        metadata: input.metadata ?? {},
+      });
+    }
   } catch (error) {
     console.warn(
       JSON.stringify({

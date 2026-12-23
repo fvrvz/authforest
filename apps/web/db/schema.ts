@@ -518,3 +518,27 @@ export const organizationScimTokens = sqliteTable(
   },
   (table) => [index("organization_scim_tokens_org_idx").on(table.organizationId)],
 );
+
+export const organizationWebhooks = sqliteTable(
+  "organization_webhooks",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    url: text("url").notNull(),
+    eventsJson: text("events_json").notNull().default("[]"),
+    secretEncrypted: text("secret_encrypted").notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+    lastDeliveredAt: text("last_delivered_at"),
+    lastStatus: integer("last_status"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (table) => [index("organization_webhooks_org_idx").on(table.organizationId)],
+);
