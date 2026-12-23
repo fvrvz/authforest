@@ -5,6 +5,7 @@
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { superForm } from 'sveltekit-superforms';
 	import { Building2, Hash, ShieldCheck } from 'lucide-svelte';
+	import { encode as encodeQr } from 'uqr';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import FormField from '#components/form/FormField.svelte';
@@ -13,6 +14,7 @@
 	import CopyButton from '#components/ui/CopyButton.svelte';
 	import InfoTip from '#components/ui/InfoTip.svelte';
 	import Tabs, { type TabItem } from '#components/ui/Tabs.svelte';
+	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import {
 		AdminOrganizationRenameSchema,
 		TotpConfirmSchema
@@ -20,15 +22,7 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-
-	const tabItems = $derived<TabItem[]>([
-		{ value: 'organization', label: 'Organization' },
-		{
-			value: 'security',
-			label: 'Security (MFA)',
-			badge: data.totpStatus.enabled ? 'Active' : undefined
-		}
-	]);
+	const { confirmations, toasts } = getUiServices();
 
 	function resolveTab(raw: string | null): string {
 		return raw === 'security' ? 'security' : 'organization';
@@ -46,12 +40,23 @@
 	let totpSetup = $state<{ secret: string; otpauthUri: string } | null>(null);
 	let recoveryCodes = $state<string[] | null>(null);
 	let totpBusy = $state(false);
+	const qrMatrix = $derived(totpSetup ? encodeQr(totpSetup.otpauthUri, { border: 2 }) : null);
 
 	const renameForm = superForm(untrack(() => data.form), {
 		validators: valibotClient(AdminOrganizationRenameSchema),
-		validationMethod: 'onblur'
+		validationMethod: 'onblur',
+		onResult({ result }) {
+			if (result.type === 'success') {
+				toasts.push({
+					title: 'Saved',
+					description: 'Organization name updated.',
+					variant: 'success',
+					durationMs: 3000
+				});
+			}
+		}
 	});
-	const { enhance, submitting, message } = renameForm;
+	const { enhance, submitting, message, tainted: renameTainted } = renameForm;
 
 	const totpConfirmForm = superForm(untrack(() => data.totpConfirmForm), {
 		validators: valibotClient(TotpConfirmSchema),
@@ -64,6 +69,12 @@
 			) {
 				recoveryCodes = result.data.recoveryCodes as string[];
 				totpSetup = null;
+				toasts.push({
+					title: 'MFA enabled',
+					description: 'Save your backup recovery codes now.',
+					variant: 'success',
+					durationMs: 5000
+				});
 			}
 		}
 	});
@@ -72,6 +83,19 @@
 		submitting: confirming,
 		message: confirmMessage
 	} = totpConfirmForm;
+
+	const tabItems = $derived<TabItem[]>([
+		{
+			value: 'organization',
+			label: 'Organization',
+			badge: renameForm.isTainted($renameTainted) ? 'Unsaved' : undefined
+		},
+		{
+			value: 'security',
+			label: 'Security (MFA)',
+			badge: data.totpStatus.enabled ? 'Active' : undefined
+		}
+	]);
 </script>
 
 <svelte:head>
@@ -226,7 +250,31 @@
 						{/if}
 
 						{#if totpSetup}
-							<div class="identifier-grid">
+							<div class="totp-setup-layout">
+								{#if qrMatrix}
+									<div class="qr-card" aria-label="Authenticator app QR code">
+										<svg
+											viewBox={`0 0 ${qrMatrix.size} ${qrMatrix.size}`}
+											width="164"
+											height="164"
+											role="img"
+											aria-label="Scan this QR code with your authenticator app"
+											shape-rendering="crispEdges"
+										>
+											<rect width={qrMatrix.size} height={qrMatrix.size} fill="#ffffff" />
+											{#each qrMatrix.data as row, y (y)}
+												{#each row as cell, x (x)}
+													{#if cell}
+														<rect {x} {y} width="1" height="1" fill="#000000" />
+													{/if}
+												{/each}
+											{/each}
+										</svg>
+										<span class="qr-caption">Scan with your authenticator app</span>
+									</div>
+								{/if}
+
+								<div class="identifier-grid totp-codes">
 								<div class="identifier-box">
 									<span class="identifier-label">
 										<span>Setup key (Base32)</span>
@@ -255,6 +303,7 @@
 											successMessage="otpauth URI copied."
 										/>
 									</div>
+								</div>
 								</div>
 							</div>
 
@@ -310,13 +359,30 @@
 							<form
 								method="POST"
 								action="?/disableTotp"
-								use:kitEnhance={() => {
+								use:kitEnhance={async ({ cancel }) => {
+									const confirmed = await confirmations.ask({
+										title: 'Disable authenticator app?',
+										message:
+											'This removes your TOTP secret and invalidates all remaining backup recovery codes.',
+										confirmText: 'Disable MFA',
+										variant: 'danger'
+									});
+									if (!confirmed) {
+										cancel();
+										return;
+									}
 									totpBusy = true;
 									return async ({ update }) => {
 										totpBusy = false;
 										recoveryCodes = null;
 										totpSetup = null;
 										await update();
+										toasts.push({
+											title: 'MFA disabled',
+											description: 'Authenticator app protection has been removed.',
+											variant: 'success',
+											durationMs: 4000
+										});
 									};
 								}}
 							>
@@ -434,6 +500,33 @@
 	.uri-preview {
 		font-size: 0.75rem;
 		max-inline-size: 100%;
+	}
+
+	.totp-setup-layout {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 1.25rem;
+	}
+
+	.totp-codes {
+		flex: 1 1 18rem;
+	}
+
+	.qr-card {
+		display: grid;
+		justify-items: center;
+		gap: 0.45rem;
+		padding: 0.75rem;
+		border: 1px solid var(--ns-border);
+		border-radius: var(--ns-radius-md);
+		background: #ffffff;
+	}
+
+	.qr-caption {
+		color: #374151;
+		font-size: 0.74rem;
+		font-weight: 560;
 	}
 
 	.secret-reveal {

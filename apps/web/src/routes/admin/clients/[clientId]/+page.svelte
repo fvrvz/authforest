@@ -26,25 +26,12 @@
 		AdminClientSecretRotateSchema
 	} from '#schemas/admin-client.schema';
 	import { withFormData } from '#utils/superforms';
+	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const { confirmations, toasts } = getUiServices();
 	const deletePhrase = $derived(`DELETE ${data.client.clientId}`);
-
-	const tabItems = $derived<TabItem[]>([
-		{ value: 'general', label: 'General' },
-		{
-			value: 'credentials',
-			label: 'Credentials',
-			badge:
-				data.client.authMode === 'private_key_jwt'
-					? 'JWK'
-					: data.client.authMode === 'client_secret'
-						? 'Secret'
-						: 'PKCE'
-		},
-		{ value: 'sign-in', label: 'Sign-in methods' }
-	]);
 
 	function resolveTab(raw: string | null): string {
 		if (raw === 'credentials' || raw === 'sign-in') return raw;
@@ -73,13 +60,27 @@
 				refresh: data.client.grantTypes.split(/\s+/).includes('refresh_token')
 			})
 		),
-		{ validators: valibotClient(AdminClientDetailsSchema), validationMethod: 'onblur' }
+		{
+			validators: valibotClient(AdminClientDetailsSchema),
+			validationMethod: 'onblur',
+			onResult({ result }) {
+				if (result.type === 'success') {
+					toasts.push({
+						title: 'Saved',
+						description: 'Application details updated.',
+						variant: 'success',
+						durationMs: 3000
+					});
+				}
+			}
+		}
 	);
 	const {
 		form: details,
 		enhance: detailsEnhance,
 		submitting: detailsSubmitting,
-		message: detailsMessage
+		message: detailsMessage,
+		tainted: detailsTainted
 	} = detailsForm;
 
 	const methodsForm = superForm(
@@ -90,13 +91,27 @@
 				passkey: data.client.passkeyLoginEnabled
 			})
 		),
-		{ validators: valibotClient(AdminClientMethodsSchema), validationMethod: 'onsubmit' }
+		{
+			validators: valibotClient(AdminClientMethodsSchema),
+			validationMethod: 'onsubmit',
+			onResult({ result }) {
+				if (result.type === 'success') {
+					toasts.push({
+						title: 'Saved',
+						description: 'Allowed sign-in methods updated.',
+						variant: 'success',
+						durationMs: 3000
+					});
+				}
+			}
+		}
 	);
 	const {
 		form: methods,
 		enhance: methodsEnhance,
 		submitting: methodsSubmitting,
-		message: methodsMessage
+		message: methodsMessage,
+		tainted: methodsTainted
 	} = methodsForm;
 
 	const publicKeyForm = superForm(
@@ -112,6 +127,12 @@
 			onResult({ result }) {
 				if (result.type === 'success') {
 					generatedSecret = null;
+					toasts.push({
+						title: 'Public key saved',
+						description: 'private_key_jwt authentication is now active.',
+						variant: 'success',
+						durationMs: 4000
+					});
 				}
 			}
 		}
@@ -134,6 +155,23 @@
 		{
 			validators: valibotClient(AdminClientSecretRotateSchema),
 			validationMethod: 'onsubmit',
+			async onSubmit({ cancel }) {
+				const confirmed = await confirmations.ask({
+					title: data.client.publicKeyConfigured
+						? 'Switch to client secret authentication?'
+						: data.client.secretConfigured
+							? 'Rotate client secret?'
+							: 'Generate client secret?',
+					message: data.client.publicKeyConfigured
+						? 'This removes the configured ES256 public JWK and activates a new client secret.'
+						: 'Any application using the previous secret will fail token exchange until updated.',
+					confirmText: data.client.secretConfigured && !data.client.publicKeyConfigured
+						? 'Rotate secret'
+						: 'Generate secret',
+					variant: 'danger'
+				});
+				if (!confirmed) cancel();
+			},
 			onResult({ result }) {
 				if (
 					result.type === 'success' &&
@@ -141,6 +179,12 @@
 					typeof result.data.generatedSecret === 'string'
 				) {
 					generatedSecret = result.data.generatedSecret;
+					toasts.push({
+						title: 'Client secret generated',
+						description: 'Copy it now; it will not be shown again.',
+						variant: 'warning',
+						durationMs: 6000
+					});
 				}
 			}
 		}
@@ -176,6 +220,29 @@
 	function closeDeleteDialog() {
 		deleteDialog.close();
 	}
+
+	const tabItems = $derived<TabItem[]>([
+		{
+			value: 'general',
+			label: 'General',
+			badge: detailsForm.isTainted($detailsTainted) ? 'Unsaved' : undefined
+		},
+		{
+			value: 'credentials',
+			label: 'Credentials',
+			badge:
+				data.client.authMode === 'private_key_jwt'
+					? 'JWK'
+					: data.client.authMode === 'client_secret'
+						? 'Secret'
+						: 'PKCE'
+		},
+		{
+			value: 'sign-in',
+			label: 'Sign-in methods',
+			badge: methodsForm.isTainted($methodsTainted) ? 'Unsaved' : undefined
+		}
+	]);
 </script>
 
 <svelte:head>

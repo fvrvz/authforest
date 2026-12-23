@@ -50,6 +50,11 @@
 			href: '/admin/authentication-policy',
 			title: 'Sign-in policy',
 			description: 'Control the authentication methods available in this organization.'
+		},
+		{
+			href: '/admin/settings',
+			title: 'Settings',
+			description: 'Rename your organization, copy tenant IDs, and manage admin MFA.'
 		}
 	];
 
