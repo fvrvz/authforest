@@ -1,17 +1,56 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { AppWindow, Trash2, UserX } from 'lucide-svelte';
+	import { goto } from '$app/navigation';
+	import { untrack } from 'svelte';
+	import { AppWindow, Search, Trash2, UserX } from 'lucide-svelte';
 	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
+	import ServerPagination from '#components/admin/ServerPagination.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import Button from '#components/ui/Button.svelte';
+	import FilterPopover from '#components/ui/FilterPopover.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
+	import Input from '#components/ui/Input.svelte';
+	import Select from '#components/ui/Select.svelte';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const { confirmations, toasts } = getUiServices();
+
+	let search = $state(untrack(() => data.filters.q));
+	let clientFilter = $state(untrack(() => data.filters.clientId));
+
+	const clientOptions = $derived([
+		{ value: '', label: 'All applications' },
+		...data.clients.map((client) => ({ value: client.clientId, label: client.clientName }))
+	]);
+
+	function navigateWithFilters(next: { q?: string; clientId?: string; page?: number }) {
+		const params = new URLSearchParams();
+		const q = (next.q ?? search).trim();
+		const clientId = next.clientId ?? clientFilter;
+		const page = next.page ?? 1;
+		if (q) params.set('q', q);
+		if (clientId) params.set('clientId', clientId);
+		if (page > 1) params.set('page', String(page));
+		const query = params.toString();
+		goto(query ? `/admin/sessions?${query}` : '/admin/sessions');
+	}
+
+	function applySearch(event: SubmitEvent) {
+		event.preventDefault();
+		navigateWithFilters({ q: search, page: 1 });
+	}
+
+	function clearFilters() {
+		search = '';
+		clientFilter = '';
+		goto('/admin/sessions');
+	}
+
+	const activeFilterCount = $derived((data.filters.clientId ? 1 : 0));
 
 	function sessionSearchText(session: (typeof data.sessions)[number]) {
 		return [session.username, session.email, session.clientName, session.clientId, session.scope].join(' ');
@@ -73,8 +112,39 @@
 		<AdminPageHeading
 			eyebrow={data.organization.slug}
 			title="Sessions"
-			description="Inspect and revoke active refresh-token sessions issued for applications in this organization (showing up to 100 most recent)."
+			description="Inspect and revoke active refresh-token sessions issued for applications in this organization."
 		/>
+
+		<form class="server-toolbar" onsubmit={applySearch}>
+			<div class="search-wrap">
+				<Search size={15} class="search-icon" aria-hidden="true" />
+				<Input
+					type="search"
+					autocomplete="off"
+					aria-label="Search sessions"
+					placeholder="Search user, email, application, or scope…"
+					bind:value={search}
+				/>
+			</div>
+			<Button type="submit" variant="outline" size="sm">Search</Button>
+			<FilterPopover activeCount={activeFilterCount} label="Filter sessions">
+				<div class="filter-fields">
+					<label class="filter-label">
+						<span>Application</span>
+						<Select
+							options={clientOptions}
+							bind:value={clientFilter}
+							onchange={() => navigateWithFilters({ clientId: clientFilter, page: 1 })}
+						/>
+					</label>
+					{#if data.filters.q || data.filters.clientId}
+						<Button type="button" variant="ghost" size="sm" onclick={clearFilters}>
+							Clear filters
+						</Button>
+					{/if}
+				</div>
+			</FilterPopover>
+		</form>
 
 		<AdminDataTable
 			caption="Active sessions"
@@ -82,7 +152,7 @@
 			getRowKey={(session) => session.jti}
 			getSearchText={sessionSearchText}
 			columnCount={5}
-			emptyMessage="No active sessions for this organization."
+			emptyMessage="No active sessions match your criteria."
 		>
 			{#snippet header()}
 				<tr>
@@ -178,12 +248,60 @@
 				</tr>
 			{/snippet}
 		</AdminDataTable>
+
+		<ServerPagination
+			page={data.pagination.page}
+			pageSize={data.pagination.pageSize}
+			total={data.pagination.total}
+			onpagechange={(nextPage) => navigateWithFilters({ page: nextPage })}
+		/>
 	</main>
 </AdminShell>
 
 <style>
 	.sessions-page {
 		padding-block-end: 4rem;
+	}
+
+	.server-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.65rem;
+		margin-block-end: 0.9rem;
+	}
+
+	.search-wrap {
+		position: relative;
+		display: flex;
+		align-items: center;
+		flex: 1 1 16rem;
+		max-inline-size: 26rem;
+	}
+
+	.search-wrap :global(.search-icon) {
+		position: absolute;
+		inset-inline-start: 0.75rem;
+		color: var(--ns-muted);
+		pointer-events: none;
+	}
+
+	.search-wrap :global(input) {
+		padding-inline-start: 2.25rem;
+	}
+
+	.filter-fields {
+		display: grid;
+		gap: 0.75rem;
+		min-inline-size: 14rem;
+	}
+
+	.filter-label {
+		display: grid;
+		gap: 0.35rem;
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--ns-muted);
 	}
 
 	.cell-primary {

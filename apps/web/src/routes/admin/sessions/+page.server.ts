@@ -13,7 +13,7 @@ import {
   requireOrganizationAdminSession,
 } from "#server/admin-session";
 import {
-  listActiveOrganizationSessions,
+  listActiveOrganizationSessionsPage,
   revokeOrganizationClientSessions,
   revokeOrganizationSession,
   revokeOrganizationUserSessions,
@@ -29,7 +29,7 @@ function setNoStoreHeaders(setHeaders: (headers: Record<string, string>) => void
   setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
 }
 
-export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => {
+export const load: PageServerLoad = async ({ request, url, cookies, setHeaders }) => {
   if (request.method === "GET") {
     setNoStoreHeaders(setHeaders);
   }
@@ -41,8 +41,18 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
   );
   if (!admin) redirect(303, "/admin");
 
-  const [sessions, revokeSessionForm, revokeUserForm, revokeClientForm] = await Promise.all([
-    listActiveOrganizationSessions(admin.organization.id),
+  const q = url.searchParams.get("q")?.trim() ?? "";
+  const clientId = url.searchParams.get("clientId")?.trim() ?? "";
+  const parsedPage = Number.parseInt(url.searchParams.get("page") ?? "1", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+  const [sessionsPage, revokeSessionForm, revokeUserForm, revokeClientForm] = await Promise.all([
+    listActiveOrganizationSessionsPage(admin.organization.id, {
+      page,
+      pageSize: 25,
+      q: q || undefined,
+      clientId: clientId || undefined,
+    }),
     superValidate(revokeSessionAdapter, { id: "admin-session-revoke" }),
     superValidate(revokeUserAdapter, { id: "admin-session-revoke-user" }),
     superValidate(revokeClientAdapter, { id: "admin-session-revoke-client" }),
@@ -50,7 +60,14 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
 
   return {
     organization: admin.organization,
-    sessions,
+    sessions: sessionsPage.sessions,
+    clients: sessionsPage.clients,
+    pagination: {
+      page: sessionsPage.page,
+      pageSize: sessionsPage.pageSize,
+      total: sessionsPage.total,
+    },
+    filters: { q, clientId },
     forms: {
       revokeSession: revokeSessionForm,
       revokeUser: revokeUserForm,

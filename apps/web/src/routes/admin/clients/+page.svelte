@@ -1,34 +1,57 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { untrack } from 'svelte';
 	import { AppWindow, ArrowRight, Copy, Plus, Search } from 'lucide-svelte';
-	import { createDebouncedStore } from '#utils/debounce';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import Callout from '#components/ui/Callout.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
+	import ServerPagination from '#components/admin/ServerPagination.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import Button from '#components/ui/Button.svelte';
+	import FilterPopover from '#components/ui/FilterPopover.svelte';
 	import Input from '#components/ui/Input.svelte';
+	import Select from '#components/ui/Select.svelte';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const { toasts } = getUiServices();
 
-	let search = $state('');
-	const debounced = createDebouncedStore('', 180);
-	const debouncedSearch = debounced.value;
+	let search = $state(untrack(() => data.filters.q));
+	let typeFilter = $state(untrack(() => data.filters.type));
 
-	$effect(() => {
-		debounced.set(search);
-	});
+	const typeOptions = [
+		{ value: '', label: 'All types' },
+		{ value: 'confidential', label: 'Confidential' },
+		{ value: 'public', label: 'Public' }
+	];
 
-	let filteredClients = $derived.by(() => {
-		const q = $debouncedSearch.trim().toLowerCase();
-		if (!q) return data.clients;
-		return data.clients.filter((client) =>
-			[client.clientName, client.clientId, client.clientType].join(' ').toLowerCase().includes(q)
-		);
-	});
+	function navigateWithFilters(next: { q?: string; type?: string; page?: number }) {
+		const params = new URLSearchParams();
+		const q = (next.q ?? search).trim();
+		const type = next.type ?? typeFilter;
+		const page = next.page ?? 1;
+		if (q) params.set('q', q);
+		if (type) params.set('type', type);
+		if (page > 1) params.set('page', String(page));
+		const query = params.toString();
+		goto(query ? `/admin/clients?${query}` : '/admin/clients');
+	}
+
+	function applySearch(event: SubmitEvent) {
+		event.preventDefault();
+		navigateWithFilters({ q: search, page: 1 });
+	}
+
+	function clearFilters() {
+		search = '';
+		typeFilter = '';
+		goto('/admin/clients');
+	}
+
+	const activeFilterCount = $derived(data.filters.type ? 1 : 0);
+	const hasFilters = $derived(Boolean(data.filters.q || data.filters.type));
 
 	async function copyClientId(event: MouseEvent, clientId: string) {
 		event.preventDefault();
@@ -76,24 +99,41 @@
 			<Callout variant="success">Application deleted and its refresh tokens revoked.</Callout>
 		{/if}
 
-		{#if data.clients.length > 0}
-			<div class="client-search">
-				<span class="search-label">Search applications</span>
+		{#if data.pagination.total > 0 || hasFilters}
+			<form class="server-toolbar" onsubmit={applySearch}>
 				<div class="search-wrap">
 					<Search size={15} class="search-icon" aria-hidden="true" />
 					<Input
 						type="search"
 						autocomplete="off"
 						aria-label="Search applications"
-						placeholder="Filter by name, client ID, or type…"
+						placeholder="Filter by name or client ID…"
 						bind:value={search}
 					/>
 				</div>
-			</div>
+				<Button type="submit" variant="outline" size="sm">Search</Button>
+				<FilterPopover activeCount={activeFilterCount} label="Filter applications">
+					<div class="filter-fields">
+						<label class="filter-label">
+							<span>Client type</span>
+							<Select
+								options={typeOptions}
+								bind:value={typeFilter}
+								onchange={() => navigateWithFilters({ type: typeFilter, page: 1 })}
+							/>
+						</label>
+						{#if hasFilters}
+							<Button type="button" variant="ghost" size="sm" onclick={clearFilters}>
+								Clear filters
+							</Button>
+						{/if}
+					</div>
+				</FilterPopover>
+			</form>
 
-			{#if filteredClients.length > 0}
+			{#if data.clients.length > 0}
 				<ul class="application-list" aria-label="Registered applications">
-					{#each filteredClients as client (client.clientId)}
+					{#each data.clients as client (client.clientId)}
 						<li>
 							<Card className="application-card">
 								<div class="application-row">
@@ -139,6 +179,12 @@
 						</li>
 					{/each}
 				</ul>
+				<ServerPagination
+					page={data.pagination.page}
+					pageSize={data.pagination.pageSize}
+					total={data.pagination.total}
+					onpagechange={(nextPage) => navigateWithFilters({ page: nextPage })}
+				/>
 			{:else}
 				<Card className="empty-state">
 					<h2>No matching applications</h2>
@@ -175,20 +221,34 @@
 		text-decoration: none;
 	}
 
-	.client-search {
-		display: grid;
-		gap: 0.35rem;
-		max-inline-size: 26rem;
+	.server-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.65rem;
 		margin-block-end: 1rem;
-		font-size: 0.82rem;
-		font-weight: 600;
-		color: var(--ns-muted);
 	}
 
 	.search-wrap {
 		position: relative;
 		display: flex;
 		align-items: center;
+		flex: 1 1 16rem;
+		max-inline-size: 26rem;
+	}
+
+	.filter-fields {
+		display: grid;
+		gap: 0.75rem;
+		min-inline-size: 13rem;
+	}
+
+	.filter-label {
+		display: grid;
+		gap: 0.35rem;
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--ns-muted);
 	}
 
 	.search-wrap :global(.search-icon) {

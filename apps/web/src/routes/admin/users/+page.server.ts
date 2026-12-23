@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { message, superValidate } from "sveltekit-superforms";
 import { valibot } from "sveltekit-superforms/adapters";
@@ -39,7 +39,9 @@ const inviteUserAdapter = valibot(AdminInviteUserSchema);
 const deleteUserAdapter = valibot(AdminDeleteUserSchema);
 const deletePasskeyAdapter = valibot(AdminDeletePasskeySchema);
 
-export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => {
+const USERS_PAGE_SIZE = 25;
+
+export const load: PageServerLoad = async ({ request, url, cookies, setHeaders }) => {
   if (request.method === "GET") {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
   }
@@ -50,11 +52,43 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
     cookies.get(ACTIVE_ORGANIZATION_COOKIE) ?? "",
   );
   if (!admin) redirect(303, "/admin");
+
+  const q = url.searchParams.get("q")?.trim() ?? "";
+  const roleId = url.searchParams.get("roleId")?.trim() ?? "";
+  const parsedPage = Number.parseInt(url.searchParams.get("page") ?? "1", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const offset = (page - 1) * USERS_PAGE_SIZE;
+
+  const userConditions = [
+    eq(organizationMemberships.organizationId, admin.organization.id),
+    eq(organizationMemberships.status, "active"),
+  ];
+  if (roleId) {
+    userConditions.push(
+      sql`EXISTS (
+        SELECT 1 FROM organization_membership_roles omr
+        WHERE omr.membership_id = ${organizationMemberships.id}
+          AND omr.organization_id = ${admin.organization.id}
+          AND omr.role_id = ${roleId}
+      )`,
+    );
+  }
+  if (q) {
+    const pattern = `%${q}%`;
+    const searchCond = or(
+      sql`LOWER(${users.username}) LIKE LOWER(${pattern})`,
+      sql`LOWER(${users.email}) LIKE LOWER(${pattern})`,
+      sql`LOWER(${users.firstName}) LIKE LOWER(${pattern})`,
+      sql`LOWER(${users.lastName}) LIKE LOWER(${pattern})`,
+    );
+    if (searchCond) userConditions.push(searchCond);
+  }
+  const whereUsers = and(...userConditions);
+
   const [
     accounts,
+    countRow,
     allRoles,
-    assignments,
-    credentials,
     createUserForm,
     updateUserForm,
     userRoleForm,
@@ -73,12 +107,16 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
       })
       .from(organizationMemberships)
       .innerJoin(users, eq(users.id, organizationMemberships.userId))
-      .where(
-        and(
-          eq(organizationMemberships.organizationId, admin.organization.id),
-          eq(organizationMemberships.status, "active"),
-        ),
-      ),
+      .where(whereUsers)
+      .orderBy(users.username)
+      .limit(USERS_PAGE_SIZE)
+      .offset(offset),
+    db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(organizationMemberships)
+      .innerJoin(users, eq(users.id, organizationMemberships.userId))
+      .where(whereUsers)
+      .get(),
     db
       .select({
         id: organizationRoles.id,
@@ -87,25 +125,6 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
       })
       .from(organizationRoles)
       .where(eq(organizationRoles.organizationId, admin.organization.id)),
-    db
-      .select({
-        membershipId: organizationMembershipRoles.membershipId,
-        roleId: organizationMembershipRoles.roleId,
-      })
-      .from(organizationMembershipRoles)
-      .where(eq(organizationMembershipRoles.organizationId, admin.organization.id)),
-    admin.isPlatformAdmin
-      ? db
-          .select({ id: passkeys.id, userId: passkeys.userId, createdAt: passkeys.createdAt })
-          .from(passkeys)
-          .innerJoin(organizationMemberships, eq(organizationMemberships.userId, passkeys.userId))
-          .where(
-            and(
-              eq(organizationMemberships.organizationId, admin.organization.id),
-              eq(organizationMemberships.status, "active"),
-            ),
-          )
-      : Promise.resolve([]),
     superValidate(createUserAdapter, { id: "admin-user-create" }),
     superValidate(updateUserAdapter, { id: "admin-user-update" }),
     superValidate(userRoleAdapter, { id: "admin-user-role" }),
@@ -113,11 +132,43 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
     superValidate(deleteUserAdapter, { id: "admin-user-delete" }),
     superValidate(deletePasskeyAdapter, { id: "admin-passkey-delete" }),
   ]);
+
+  const membershipIds = accounts.map((account) => account.membershipId);
+  const userIds = accounts.map((account) => account.id);
+  const [assignments, credentials] = await Promise.all([
+    membershipIds.length > 0
+      ? db
+          .select({
+            membershipId: organizationMembershipRoles.membershipId,
+            roleId: organizationMembershipRoles.roleId,
+          })
+          .from(organizationMembershipRoles)
+          .where(
+            and(
+              eq(organizationMembershipRoles.organizationId, admin.organization.id),
+              inArray(organizationMembershipRoles.membershipId, membershipIds),
+            ),
+          )
+      : Promise.resolve([]),
+    admin.isPlatformAdmin && userIds.length > 0
+      ? db
+          .select({ id: passkeys.id, userId: passkeys.userId, createdAt: passkeys.createdAt })
+          .from(passkeys)
+          .where(inArray(passkeys.userId, userIds))
+      : Promise.resolve([]),
+  ]);
+
   return {
     currentAdminId: admin.user.id,
     organization: admin.organization,
     isPlatformAdmin: admin.isPlatformAdmin,
     roles: allRoles,
+    pagination: {
+      page,
+      pageSize: USERS_PAGE_SIZE,
+      total: countRow?.count ?? 0,
+    },
+    filters: { q, roleId },
     forms: {
       createUser: createUserForm,
       updateUser: updateUserForm,

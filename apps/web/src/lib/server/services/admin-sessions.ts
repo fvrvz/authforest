@@ -21,7 +21,109 @@ export type SessionServiceResult =
   | { readonly ok: true; readonly message: string; readonly revokedCount: number }
   | { readonly ok: false; readonly status: 400 | 404; readonly error: string };
 
+export type AdminActiveSessionsPage = {
+  sessions: AdminActiveSessionSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+  clients: { clientId: string; clientName: string }[];
+};
+
 const MAX_ACTIVE_SESSIONS_LIMIT = 100;
+const DEFAULT_SESSIONS_PAGE_SIZE = 25;
+
+export async function listActiveOrganizationSessionsPage(
+  organizationId: string,
+  options: {
+    page?: number;
+    pageSize?: number;
+    q?: string;
+    clientId?: string;
+    nowMs?: number;
+  } = {},
+): Promise<AdminActiveSessionsPage> {
+  const pageSize = Math.max(
+    1,
+    Math.min(options.pageSize ?? DEFAULT_SESSIONS_PAGE_SIZE, MAX_ACTIVE_SESSIONS_LIMIT),
+  );
+  const page = Math.max(1, Math.floor(options.page ?? 1));
+  const offset = (page - 1) * pageSize;
+  const nowIso = new Date(options.nowMs ?? Date.now()).toISOString();
+  const q = options.q?.trim();
+  const clientId = options.clientId?.trim();
+
+  const conditions = [
+    eq(organizationClients.organizationId, organizationId),
+    isNull(refreshTokens.revokedAt),
+    isNull(refreshTokens.consumedAt),
+    gt(refreshTokens.expiresAt, nowIso),
+  ];
+  if (clientId) {
+    conditions.push(eq(refreshTokens.clientId, clientId));
+  }
+  if (q) {
+    const pattern = `%${q}%`;
+    const searchCond = or(
+      sql`LOWER(${users.username}) LIKE LOWER(${pattern})`,
+      sql`LOWER(${users.email}) LIKE LOWER(${pattern})`,
+      sql`LOWER(${oauthClients.clientName}) LIKE LOWER(${pattern})`,
+      sql`LOWER(${refreshTokens.clientId}) LIKE LOWER(${pattern})`,
+      sql`LOWER(${refreshTokens.scope}) LIKE LOWER(${pattern})`,
+    );
+    if (searchCond) conditions.push(searchCond);
+  }
+  const whereClause = and(...conditions);
+
+  const [sessions, countRow, clients] = await Promise.all([
+    db
+      .select({
+        jti: refreshTokens.jti,
+        familyId: refreshTokens.familyId,
+        userId: refreshTokens.userId,
+        username: users.username,
+        email: users.email,
+        clientId: refreshTokens.clientId,
+        clientName: oauthClients.clientName,
+        scope: refreshTokens.scope,
+        issuedAt: refreshTokens.issuedAt,
+        expiresAt: refreshTokens.expiresAt,
+        authTime: refreshTokens.authTime,
+      })
+      .from(refreshTokens)
+      .innerJoin(organizationClients, eq(refreshTokens.clientId, organizationClients.clientId))
+      .innerJoin(oauthClients, eq(refreshTokens.clientId, oauthClients.clientId))
+      .innerJoin(users, eq(refreshTokens.userId, users.id))
+      .where(whereClause)
+      .orderBy(desc(refreshTokens.issuedAt))
+      .limit(pageSize)
+      .offset(offset),
+    db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(refreshTokens)
+      .innerJoin(organizationClients, eq(refreshTokens.clientId, organizationClients.clientId))
+      .innerJoin(oauthClients, eq(refreshTokens.clientId, oauthClients.clientId))
+      .innerJoin(users, eq(refreshTokens.userId, users.id))
+      .where(whereClause)
+      .get(),
+    db
+      .select({
+        clientId: oauthClients.clientId,
+        clientName: oauthClients.clientName,
+      })
+      .from(oauthClients)
+      .innerJoin(organizationClients, eq(organizationClients.clientId, oauthClients.clientId))
+      .where(eq(organizationClients.organizationId, organizationId))
+      .orderBy(oauthClients.clientName),
+  ]);
+
+  return {
+    sessions,
+    total: countRow?.count ?? 0,
+    page,
+    pageSize,
+    clients,
+  };
+}
 
 export async function listActiveOrganizationSessions(
   organizationId: string,
