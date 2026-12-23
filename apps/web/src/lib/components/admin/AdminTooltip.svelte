@@ -27,10 +27,14 @@
 		display: inline-flex;
 		align-items: center;
 		vertical-align: middle;
-		line-height: 0;
 	}
 
-	:global(.admin-tooltip .ns-tooltip-anchor),
+	:global(.admin-tooltip .ns-tooltip-anchor) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
+
 	:global(.admin-tooltip .ns-tooltip-anchor > span:first-child) {
 		display: inline-flex;
 		align-items: center;
@@ -43,5 +47,6 @@
 		max-inline-size: min(16rem, calc(100vw - 1rem));
 		overflow-wrap: anywhere;
 		white-space: normal;
+		line-height: 1.4;
 	}
 </style>
