@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { Pencil, Plus, Users } from 'lucide-svelte';
+	import { Pencil, Plus, Shield, Users } from 'lucide-svelte';
 	import AdminCreateGroupDialogContent from '#components/admin/AdminCreateGroupDialogContent.svelte';
 	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
 	import AdminDeleteGroupForm from '#components/admin/AdminDeleteGroupForm.svelte';
 	import AdminEditGroupDialogContent from '#components/admin/AdminEditGroupDialogContent.svelte';
 	import AdminGroupMembersDialogContent from '#components/admin/AdminGroupMembersDialogContent.svelte';
+	import AdminGroupRolesDialogContent from '#components/admin/AdminGroupRolesDialogContent.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
@@ -47,6 +48,21 @@
 		});
 	}
 
+	function openRolesDialog(group: (typeof data.groups)[number]) {
+		dialogs.open({
+			title: `Mapped roles for ${group.name}`,
+			description:
+				'Members of this group automatically inherit these roles in OIDC org_roles claims.',
+			component: AdminGroupRolesDialogContent,
+			props: {
+				group,
+				roles: data.roles,
+				addRoleFormData: data.forms.addRole,
+				removeRoleFormData: data.forms.removeRole
+			}
+		});
+	}
+
 	function groupSearchText(group: (typeof data.groups)[number]) {
 		return [group.name, group.description ?? '', group.memberCount].join(' ');
 	}
@@ -77,7 +93,7 @@
 			rows={data.groups}
 			getRowKey={(group) => group.id}
 			getSearchText={groupSearchText}
-			columnCount={4}
+			columnCount={5}
 			emptyMessage="No groups yet. Create a group to organize members."
 		>
 			{#snippet header()}
@@ -85,6 +101,7 @@
 					<th scope="col">Group</th>
 					<th scope="col">Description</th>
 					<th scope="col">Members</th>
+					<th scope="col">Mapped roles</th>
 					<th scope="col">Actions</th>
 				</tr>
 			{/snippet}
@@ -95,8 +112,19 @@
 					</th>
 					<td>{group.description || 'No description provided.'}</td>
 					<td>{group.memberCount}</td>
+					<td>{group.roleCount}</td>
 					<td>
 						<div class="row-actions" role="group" aria-label={`Actions for ${group.name}`}>
+							<AdminTooltip content={`Manage mapped roles for ${group.name}`}>
+								<Button
+									variant="ghost"
+									class="btn-icon"
+									aria-label={`Manage mapped roles for ${group.name}`}
+									onclick={() => openRolesDialog(group)}
+								>
+									<Shield size={16} aria-hidden="true" />
+								</Button>
+							</AdminTooltip>
 							<AdminTooltip content={`Manage members of ${group.name}`}>
 								<Button
 									variant="ghost"

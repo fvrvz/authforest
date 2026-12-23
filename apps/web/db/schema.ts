@@ -202,6 +202,34 @@ export const organizationGroupMemberships = sqliteTable(
   ],
 );
 
+export const organizationGroupRoles = sqliteTable(
+  "organization_group_roles",
+  {
+    organizationId: text("organization_id").notNull(),
+    groupId: text("group_id").notNull(),
+    roleId: text("role_id").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.organizationId, table.groupId, table.roleId],
+    }),
+    foreignKey({
+      name: "organization_group_roles_group_fk",
+      columns: [table.groupId, table.organizationId],
+      foreignColumns: [organizationGroups.id, organizationGroups.organizationId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "organization_group_roles_role_fk",
+      columns: [table.roleId, table.organizationId],
+      foreignColumns: [organizationRoles.id, organizationRoles.organizationId],
+    }).onDelete("cascade"),
+    index("organization_group_roles_role_idx").on(table.organizationId, table.roleId),
+  ],
+);
+
 export const organizationClients = sqliteTable(
   "organization_clients",
   {

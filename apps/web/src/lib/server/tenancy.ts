@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "void/db";
 import {
   organizationGroupMemberships,
+  organizationGroupRoles,
   organizationGroups,
   organizationMembershipRoles,
   organizationMemberships,
@@ -59,27 +60,59 @@ export async function getActiveOrganizationMembership(
   const membershipId = rows[0]?.id;
   if (!membershipId) return null;
 
-  const groupRows = await db
-    .select({ name: organizationGroups.name })
-    .from(organizationGroupMemberships)
-    .innerJoin(
-      organizationGroups,
-      and(
-        eq(organizationGroups.id, organizationGroupMemberships.groupId),
-        eq(organizationGroups.organizationId, organizationGroupMemberships.organizationId),
+  const [groupRows, groupRoleRows] = await Promise.all([
+    db
+      .select({ name: organizationGroups.name })
+      .from(organizationGroupMemberships)
+      .innerJoin(
+        organizationGroups,
+        and(
+          eq(organizationGroups.id, organizationGroupMemberships.groupId),
+          eq(organizationGroups.organizationId, organizationGroupMemberships.organizationId),
+        ),
+      )
+      .where(
+        and(
+          eq(organizationGroupMemberships.organizationId, organizationId),
+          eq(organizationGroupMemberships.membershipId, membershipId),
+        ),
+      )
+      .orderBy(organizationGroups.name),
+    db
+      .select({ roleName: organizationRoles.name })
+      .from(organizationGroupMemberships)
+      .innerJoin(
+        organizationGroupRoles,
+        and(
+          eq(organizationGroupRoles.groupId, organizationGroupMemberships.groupId),
+          eq(organizationGroupRoles.organizationId, organizationGroupMemberships.organizationId),
+        ),
+      )
+      .innerJoin(
+        organizationRoles,
+        and(
+          eq(organizationRoles.id, organizationGroupRoles.roleId),
+          eq(organizationRoles.organizationId, organizationGroupRoles.organizationId),
+        ),
+      )
+      .where(
+        and(
+          eq(organizationGroupMemberships.organizationId, organizationId),
+          eq(organizationGroupMemberships.membershipId, membershipId),
+        ),
       ),
-    )
-    .where(
-      and(
-        eq(organizationGroupMemberships.organizationId, organizationId),
-        eq(organizationGroupMemberships.membershipId, membershipId),
-      ),
-    )
-    .orderBy(organizationGroups.name);
+  ]);
+
+  const effectiveRoles = [
+    ...new Set([
+      ...rows.flatMap((row) => (row.roleName ? [row.roleName] : [])),
+      ...groupRoleRows.map((row) => row.roleName),
+    ]),
+  ].sort();
 
   return {
     id: membershipId,
-    roles: rows.flatMap((row) => (row.roleName ? [row.roleName] : [])),
+    roles: effectiveRoles,
     groups: groupRows.map((row) => row.name),
   };
 }

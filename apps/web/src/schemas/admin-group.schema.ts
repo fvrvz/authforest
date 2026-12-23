@@ -34,7 +34,13 @@ export const AdminGroupMemberSchema = v.object({
   membershipId: idField,
 });
 
+export const AdminGroupRoleSchema = v.object({
+  groupId: idField,
+  roleId: idField,
+});
+
 export type AdminCreateGroupInput = v.InferOutput<typeof AdminCreateGroupSchema>;
 export type AdminUpdateGroupInput = v.InferOutput<typeof AdminUpdateGroupSchema>;
 export type AdminDeleteGroupInput = v.InferOutput<typeof AdminDeleteGroupSchema>;
 export type AdminGroupMemberInput = v.InferOutput<typeof AdminGroupMemberSchema>;
+export type AdminGroupRoleInput = v.InferOutput<typeof AdminGroupRoleSchema>;

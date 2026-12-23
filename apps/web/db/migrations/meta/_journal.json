@@ -57,6 +57,13 @@
       "when": 1798017081878,
       "tag": "20261223091121_mushy_red_shift",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798028138376,
+      "tag": "20261223121538_ancient_northstar",
+      "breakpoints": true
     }
   ]
 }

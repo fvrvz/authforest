@@ -2,8 +2,10 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "void/db";
 import {
   organizationGroupMemberships,
+  organizationGroupRoles,
   organizationGroups,
   organizationMemberships,
+  organizationRoles,
   users,
 } from "@schema";
 import type { AdminCreateGroupInput, AdminUpdateGroupInput } from "#schemas/admin-group.schema";
@@ -14,8 +16,16 @@ export type AdminGroupSummary = {
   description: string;
   memberCount: number;
   membershipIds: string[];
+  roleCount: number;
+  roleIds: string[];
   createdAt: string;
   updatedAt: string;
+};
+
+export type AdminGroupRoleOption = {
+  id: string;
+  name: string;
+  description: string;
 };
 
 export type AdminGroupMemberOption = {
@@ -32,7 +42,7 @@ export type GroupServiceResult =
   | { readonly ok: false; readonly status: 400 | 404 | 409; readonly error: string };
 
 export async function listOrganizationGroups(organizationId: string): Promise<AdminGroupSummary[]> {
-  const [groups, membershipLinks] = await Promise.all([
+  const [groups, membershipLinks, roleLinks] = await Promise.all([
     db
       .select({
         id: organizationGroups.id,
@@ -46,6 +56,12 @@ export async function listOrganizationGroups(organizationId: string): Promise<Ad
           WHERE ${organizationGroupMemberships.organizationId} = ${organizationId}
             AND ${organizationGroupMemberships.groupId} = ${organizationGroups.id}
         )`,
+        roleCount: sql<number>`(
+          SELECT COUNT(*)
+          FROM ${organizationGroupRoles}
+          WHERE ${organizationGroupRoles.organizationId} = ${organizationId}
+            AND ${organizationGroupRoles.groupId} = ${organizationGroups.id}
+        )`,
       })
       .from(organizationGroups)
       .where(eq(organizationGroups.organizationId, organizationId))
@@ -57,6 +73,13 @@ export async function listOrganizationGroups(organizationId: string): Promise<Ad
       })
       .from(organizationGroupMemberships)
       .where(eq(organizationGroupMemberships.organizationId, organizationId)),
+    db
+      .select({
+        groupId: organizationGroupRoles.groupId,
+        roleId: organizationGroupRoles.roleId,
+      })
+      .from(organizationGroupRoles)
+      .where(eq(organizationGroupRoles.organizationId, organizationId)),
   ]);
 
   const membersByGroup = new Map<string, string[]>();
@@ -66,10 +89,32 @@ export async function listOrganizationGroups(organizationId: string): Promise<Ad
     membersByGroup.set(link.groupId, existing);
   }
 
+  const rolesByGroup = new Map<string, string[]>();
+  for (const link of roleLinks) {
+    const existing = rolesByGroup.get(link.groupId) ?? [];
+    existing.push(link.roleId);
+    rolesByGroup.set(link.groupId, existing);
+  }
+
   return groups.map((group) => ({
     ...group,
     membershipIds: membersByGroup.get(group.id) ?? [],
+    roleIds: rolesByGroup.get(group.id) ?? [],
   }));
+}
+
+export async function listOrganizationRoleOptions(
+  organizationId: string,
+): Promise<AdminGroupRoleOption[]> {
+  return db
+    .select({
+      id: organizationRoles.id,
+      name: organizationRoles.name,
+      description: organizationRoles.description,
+    })
+    .from(organizationRoles)
+    .where(eq(organizationRoles.organizationId, organizationId))
+    .orderBy(organizationRoles.name);
 }
 
 export async function listOrganizationMemberOptions(
@@ -280,4 +325,79 @@ export async function removeGroupMember(
     return { ok: false, status: 404, error: "Group membership not found." };
   }
   return { ok: true, message: "Member removed from group." };
+}
+
+export async function addGroupRole(
+  organizationId: string,
+  groupId: string,
+  roleId: string,
+): Promise<GroupServiceResult> {
+  const [group, role] = await Promise.all([
+    db
+      .select({ id: organizationGroups.id })
+      .from(organizationGroups)
+      .where(
+        and(
+          eq(organizationGroups.id, groupId),
+          eq(organizationGroups.organizationId, organizationId),
+        ),
+      )
+      .get(),
+    db
+      .select({ id: organizationRoles.id })
+      .from(organizationRoles)
+      .where(
+        and(
+          eq(organizationRoles.id, roleId),
+          eq(organizationRoles.organizationId, organizationId),
+        ),
+      )
+      .get(),
+  ]);
+
+  if (!group) {
+    return { ok: false, status: 404, error: "Group not found in this organization." };
+  }
+  if (!role) {
+    return { ok: false, status: 404, error: "Role not found in this organization." };
+  }
+
+  const inserted = await db
+    .insert(organizationGroupRoles)
+    .values({
+      organizationId,
+      groupId,
+      roleId,
+    })
+    .onConflictDoNothing()
+    .returning({ groupId: organizationGroupRoles.groupId })
+    .get();
+
+  if (!inserted) {
+    return { ok: false, status: 409, error: "Role is already mapped to this group." };
+  }
+  return { ok: true, message: "Role mapped to group." };
+}
+
+export async function removeGroupRole(
+  organizationId: string,
+  groupId: string,
+  roleId: string,
+): Promise<GroupServiceResult> {
+  const deleted = await db
+    .delete(organizationGroupRoles)
+    .where(
+      and(
+        eq(organizationGroupRoles.organizationId, organizationId),
+        eq(organizationGroupRoles.groupId, groupId),
+        eq(organizationGroupRoles.roleId, roleId),
+      ),
+    )
+    .returning({ groupId: organizationGroupRoles.groupId })
+    .get();
+
+  if (!deleted) {
+    return { ok: false, status: 404, error: "Group role mapping not found." };
+  }
+  return { ok: true, message: "Role unmapped from group." };
 }
