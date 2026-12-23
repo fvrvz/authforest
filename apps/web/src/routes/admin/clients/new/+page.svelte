@@ -234,9 +234,4 @@
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
-
-	.feedback {
-		margin: 0;
-		color: var(--ns-danger);
-	}
 </style>
