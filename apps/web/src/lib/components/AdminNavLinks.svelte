@@ -7,6 +7,7 @@
 		LayoutDashboard,
 		RefreshCw,
 		ScrollText,
+		Settings,
 		ShieldCheck,
 		Shield,
 		UserRound,
@@ -30,7 +31,8 @@
 		{ href: '/admin/federation', label: 'Federation', icon: Globe },
 		{ href: '/admin/scim', label: 'SCIM', icon: RefreshCw },
 		{ href: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText },
-		{ href: '/admin/authentication-policy', label: 'Sign-in policy', icon: ShieldCheck }
+		{ href: '/admin/authentication-policy', label: 'Sign-in policy', icon: ShieldCheck },
+		{ href: '/admin/settings', label: 'Settings', icon: Settings }
 	];
 
 	function isCurrentPage(href: string) {
