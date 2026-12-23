@@ -102,11 +102,11 @@
 					<span>Scopes</span>
 					<Input name="scopes" value="openid profile email" required maxlength={256} />
 				</label>
-				<label class="checkbox-field field-wide">
-					<Checkbox name="enabled" checked />
-					<span>Enable this provider for sign-in</span>
-				</label>
-				<div class="form-actions field-wide">
+				<div class="form-footer field-wide">
+					<label class="checkbox-field">
+						<Checkbox name="enabled" checked />
+						<span>Enable this provider for sign-in</span>
+					</label>
 					<Button type="submit">Add identity provider</Button>
 				</div>
 			</form>
@@ -187,20 +187,38 @@
 
 	.idp-form {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: start;
-		gap: 1rem;
+		gap: 1.1rem 1.25rem;
 	}
 
 	.field {
 		display: grid;
-		gap: 0.4rem;
-		font-size: 0.85rem;
+		min-inline-size: 0;
+		gap: 0.45rem;
+		font-size: 0.84rem;
 		font-weight: 600;
+	}
+
+	.field :global(.input) {
+		box-sizing: border-box;
+		inline-size: 100%;
+		min-block-size: 2.75rem;
 	}
 
 	.field-wide {
 		grid-column: 1 / -1;
+	}
+
+	.form-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-block-start: 0.25rem;
+		padding-block-start: 1rem;
+		border-block-start: 1px solid var(--ns-border);
 	}
 
 	.checkbox-field {
@@ -208,13 +226,13 @@
 		align-items: center;
 		gap: 0.6rem;
 		font-size: 0.88rem;
-		padding-block: 0.25rem;
+		cursor: pointer;
 	}
 
-	.form-actions {
-		display: flex;
-		justify-content: flex-start;
-		padding-block-start: 0.25rem;
+	@media (max-width: 40rem) {
+		.idp-form {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 
 	.cell-primary {
