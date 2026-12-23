@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { Globe, Trash2 } from 'lucide-svelte';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
@@ -65,13 +65,13 @@
 			description="Connect external OpenID Connect providers for this organization. Client secrets are encrypted at rest with AES-256-GCM."
 		/>
 
-		<Alert variant="info">
+		<Callout variant="info">
 			<Globe size={18} aria-hidden="true" />
 			<div>
 				<strong>Redirect URI for external providers</strong>
 				<p><code>{data.callbackUrl}</code></p>
 			</div>
-		</Alert>
+		</Callout>
 
 		<Card className="create-idp-card">
 			<h2>Add external OIDC provider</h2>

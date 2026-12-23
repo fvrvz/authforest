@@ -3,7 +3,7 @@
 	import { Control, Description, Field, FieldErrors, Label } from 'formsnap';
 	import { superForm } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import Button from '#components/ui/Button.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
@@ -80,10 +80,10 @@
 				<FieldErrors class="auth-form-errors" />
 			</Field>
 		</div>
-		<Alert variant="info">
+		<Callout variant="info">
 			Multi-factor authentication is not configurable yet because AuthForest does not currently
 			provide a second-factor challenge flow.
-		</Alert>
+		</Callout>
 
 		<Button type="submit" loading={$submitting}>Save authentication policy</Button>
 	</form>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Trash2 } from 'lucide-svelte';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
@@ -30,22 +30,22 @@
 			description="Issue tenant-scoped bearer tokens so external directories can sync users and groups into this organization."
 		/>
 
-		<Alert variant="info">
+		<Callout variant="info">
 			<div>
 				<strong>SCIM base URL</strong>
 				<p><code>{data.scimBaseUrl}</code></p>
 			</div>
-		</Alert>
+		</Callout>
 
 		{#if form?.createdToken}
-			<Alert variant="success">
+			<Callout variant="success">
 				<div>
 					<strong>{form.message}</strong>
 					<p><code class="token-reveal">{form.createdToken}</code></p>
 				</div>
-			</Alert>
+			</Callout>
 		{:else if form?.error}
-			<Alert variant="danger">{form.error}</Alert>
+			<Callout variant="danger">{form.error}</Callout>
 		{/if}
 
 		<Card className="create-token-card">

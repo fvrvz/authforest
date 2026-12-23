@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { AppWindow, ArrowRight, Copy, Plus } from 'lucide-svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
@@ -64,7 +64,7 @@
 		</AdminPageHeading>
 
 		{#if data.deleted}
-			<Alert variant="success">Application deleted and its refresh tokens revoked.</Alert>
+			<Callout variant="success">Application deleted and its refresh tokens revoked.</Callout>
 		{/if}
 
 		{#if data.clients.length > 0}
