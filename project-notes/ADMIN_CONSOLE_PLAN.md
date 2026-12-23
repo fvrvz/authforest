@@ -23,16 +23,15 @@
 - `/admin/authentication-policy` controls password/passkey allowance and verified-email requirements. A method must be enabled by both the client and organization. Verified email is enforced before authorization-code issuance. MFA is not yet available; authorization fails closed if the stored MFA requirement is enabled.
 - Login and `/admin` land on the active organization overview; `/admin` selects the first accessible organization if the active-organization cookie is missing or stale.
 - Authenticated organization pages share a responsive branded shell with organization context, active icon navigation, a mobile drawer, theme control, and icon-based sign-out with NoStyle tooltips.
-- `/admin/audit-logs` displays tenant-scoped administrative audit events (bounded to 100 most recent) with search and minimal metadata only (never secrets or tokens). Group, role, and session mutations write audit events via `recordAuditEvent`.
+- `/admin/audit-logs` displays tenant-scoped administrative audit events (bounded to 100 most recent) with search, resource-type filtering, and minimal metadata only (never secrets or tokens). Group, role, session, user, application, authentication-policy, and organization-creation mutations write audit events via `recordAuditEvent`.
 - `/admin/sessions` provides tenant-scoped active refresh-token/session inspection (bounded to 100 most recent) with single-session, per-user, and per-application revocation using confirm dialogs and cross-tenant isolation. Revocation also records the paired access token JTI in `revoked_access_tokens`.
 - Application management is split into `/admin/clients` (lightweight list), `/admin/clients/new` (registration), and `/admin/clients/[clientId]` (settings). Deletion uses a modal requiring the exact phrase `DELETE <clientId>` and remains organization-scoped server-side.
 
 ## Important not-yet-supported behavior
 
-- Group provisioning and management are not implemented. Tables exist for organization groups and memberships, but there is no group admin workflow or group-to-role mapping. Define the group claim/API contract before emitting group claims in OIDC tokens.
+- Group-to-role mapping and OIDC `groups` claims are not implemented yet. Define the group claim/API contract before emitting group claims in OIDC tokens.
 - The authorize flow creates an `af_session` cookie but does not reuse it for later OAuth requests. SSO session reuse is not implemented.
 - Refresh-token families currently have sliding expiry on rotation. Do not expose `session_lifetime_hours` as an organization setting until SSO reuse and an absolute session/token-family boundary are designed and tested. Keep per-client access- and refresh-token expiry behavior unchanged in the meantime.
-- Tenant-aware audit/session governance is not implemented despite the schema foundation.
 - No production Cloudflare migration, resource change, or deployment has been run.
 
 ## Remaining sequence
@@ -57,6 +56,6 @@
 ## Validation and conventions
 
 - Use the globally installed `vp` CLI; for the web app run `vp -C apps/web run check`, `vp -C apps/web run test:worker`, and `vp -C apps/web run lint`.
-- Latest admin-slice validation: Svelte/TypeScript check has 0 diagnostics; Worker integration suite passes 15 tests across four files. Lint has one pre-existing unused-catch warning in untouched `src/lib/server/passkeys.ts:132`. The last unit suite result was 40 tests across nine files and was not rerun for these admin slices.
+- Latest admin-slice validation: Svelte/TypeScript check has 0 diagnostics; Worker integration suite passes 18 tests across seven files. Lint has one pre-existing unused-catch warning in untouched `src/lib/server/passkeys.ts:132`. The last unit suite result was 40 tests across nine files and was not rerun for these admin slices.
 - Worker tests use local D1 and `remoteBindings: false`; they do not prove production bindings/deployments or full relying-party flows.
 - Follow `MEMORY.md` for verified architecture invariants and `AUTHFOREST_V2_PLAN.md` for the broader migration and release plan.

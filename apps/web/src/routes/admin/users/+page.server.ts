@@ -29,6 +29,7 @@ import {
   AdminUpdateUserProfileSchema,
   AdminUserRoleSchema,
 } from "#schemas/admin-user.schema";
+import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
 const createUserAdapter = valibot(AdminCreateUserSchema);
@@ -200,6 +201,14 @@ export const actions: Actions = {
         expiresAt: Date.now() + 10 * 60_000,
       }),
     ]);
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "user.created",
+      resourceType: "user",
+      resourceId: userId,
+      metadata: { username },
+    });
     return {
       form,
       enrollmentLink: `${origin}/passkeys/enroll#token=${token}`,
@@ -246,6 +255,14 @@ export const actions: Actions = {
       })
       .where(eq(users.id, userId))
       .run();
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "user.updated",
+      resourceType: "user",
+      resourceId: userId,
+      metadata: { emailChanged: email !== user.email },
+    });
     return message(form, "User updated.");
   },
   delete: async ({ request, cookies, setHeaders }) => {
@@ -347,6 +364,14 @@ export const actions: Actions = {
         ),
       )
       .run();
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "user.removed",
+      resourceType: "user",
+      resourceId: userId,
+      metadata: { username: account.username },
+    });
     return message(form, "User removed from this organization and its refresh tokens revoked.");
   },
   invite: async ({ request, url, cookies, setHeaders }) => {
@@ -379,6 +404,13 @@ export const actions: Actions = {
         expiresAt: Date.now() + 10 * 60_000,
       })
       .run();
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "user.invite_created",
+      resourceType: "user",
+      resourceId: userId,
+    });
     return {
       form,
       enrollmentLink: `${origin}/passkeys/enroll#token=${token}`,
@@ -424,6 +456,14 @@ export const actions: Actions = {
       })
       .onConflictDoNothing()
       .run();
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "user.role_assigned",
+      resourceType: "user",
+      resourceId: userId,
+      metadata: { roleId: role.id },
+    });
     return message(form, "Role assigned.");
   },
   removeRole: async ({ request, cookies, setHeaders }) => {
@@ -499,6 +539,14 @@ export const actions: Actions = {
         },
       );
     }
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "user.role_removed",
+      resourceType: "user",
+      resourceId: userId,
+      metadata: { roleId: role.id },
+    });
     return message(form, "Role removed.");
   },
   deletePasskey: async ({ request, cookies, setHeaders }) => {
@@ -567,6 +615,13 @@ export const actions: Actions = {
         status: 400,
       });
     }
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "passkey.deleted",
+      resourceType: "passkey",
+      resourceId: id,
+    });
     return message(form, "Passkey removed. Issue a new enrollment link if needed.");
   },
 };

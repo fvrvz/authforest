@@ -11,6 +11,7 @@ import {
   requireOrganizationAdminSession,
 } from "#server/admin-session";
 import { AdminAuthPolicySchema } from "#schemas/admin-auth-policy.schema";
+import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
 const policyAdapter = valibot(AdminAuthPolicySchema);
@@ -68,6 +69,18 @@ export const actions: Actions = {
       .get();
     if (!saved) error(500, "Organization authentication policy is not configured");
 
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "auth_policy.updated",
+      resourceType: "auth_policy",
+      resourceId: admin.organization.id,
+      metadata: {
+        passwordAllowed: form.data.passwordAllowed,
+        passkeyAllowed: form.data.passkeyAllowed,
+        requireVerifiedEmail: form.data.requireVerifiedEmail,
+      },
+    });
     return message(form, "Authentication policy saved.");
   },
 };

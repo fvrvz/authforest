@@ -12,6 +12,7 @@ import {
 } from "#server/admin-session";
 import { parseClientDetails, parseClientPublicKey } from "#server/services/admin-clients";
 import { AdminClientRegistrationSchema } from "#schemas/admin-client.schema";
+import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
 const registrationAdapter = valibot(AdminClientRegistrationSchema);
@@ -94,6 +95,14 @@ export const actions: Actions = {
     if (assigned?.organizationId !== admin.organization.id) {
       error(500, "The application could not be assigned to an organization");
     }
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "client.created",
+      resourceType: "client",
+      resourceId: details.clientId,
+      metadata: { clientType, clientName: details.clientName },
+    });
     redirect(303, `/admin/clients/${encodeURIComponent(details.clientId)}?created=1`);
   },
 };

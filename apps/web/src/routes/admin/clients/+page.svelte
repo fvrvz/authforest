@@ -1,12 +1,46 @@
 <script lang="ts">
-	import { AppWindow, ArrowRight, Plus } from 'lucide-svelte';
+	import { AppWindow, ArrowRight, Copy, Plus } from 'lucide-svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
+	import Button from '#components/ui/Button.svelte';
+	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const { toasts } = getUiServices();
+
+	let search = $state('');
+	let filteredClients = $derived.by(() => {
+		const q = search.trim().toLowerCase();
+		if (!q) return data.clients;
+		return data.clients.filter((client) =>
+			[client.clientName, client.clientId, client.clientType].join(' ').toLowerCase().includes(q)
+		);
+	});
+
+	async function copyClientId(event: MouseEvent, clientId: string) {
+		event.preventDefault();
+		event.stopPropagation();
+		try {
+			await navigator.clipboard.writeText(clientId);
+			toasts.push({
+				title: 'Copied',
+				description: `Copied client ID ${clientId}.`,
+				variant: 'success',
+				durationMs: 3000
+			});
+		} catch {
+			toasts.push({
+				title: 'Copy failed',
+				description: 'Select and copy the client ID manually.',
+				variant: 'danger',
+				durationMs: 4000
+			});
+		}
+	}
 </script>
 
 <svelte:head>
@@ -34,38 +68,71 @@
 		{/if}
 
 		{#if data.clients.length > 0}
-			<ul class="application-list" aria-label="Registered applications">
-				{#each data.clients as client (client.clientId)}
-					<li>
-						<Card className="application-card">
-							<a
-								class="application-link"
-								href={`/admin/clients/${encodeURIComponent(client.clientId)}`}
-							>
-								<span class="application-icon">
-									<AppWindow size={21} strokeWidth={1.7} aria-hidden="true" />
-								</span>
-								<span class="application-copy">
-									<span class="application-name">{client.clientName}</span>
-									<code>{client.clientId}</code>
-									<span class="application-methods">
-										{#if client.passkeyLoginEnabled}Passkeys{/if}
-										{#if client.passkeyLoginEnabled && client.passwordLoginEnabled} · {/if}
-										{#if client.passwordLoginEnabled}Passwords{/if}
-									</span>
-								</span>
-								<span class="application-meta">
-									<span class="client-kind">{client.clientType}</span>
-									<span class="open-action">
-										Open settings
-										<ArrowRight size={16} aria-hidden="true" />
-									</span>
-								</span>
-							</a>
-						</Card>
-					</li>
-				{/each}
-			</ul>
+			<label class="client-search">
+				<span>Search applications</span>
+				<input
+					type="search"
+					class="input"
+					autocomplete="off"
+					placeholder="Filter by name, client ID, or type…"
+					bind:value={search}
+				/>
+			</label>
+
+			{#if filteredClients.length > 0}
+				<ul class="application-list" aria-label="Registered applications">
+					{#each filteredClients as client (client.clientId)}
+						<li>
+							<Card className="application-card">
+								<div class="application-row">
+									<a
+										class="application-link"
+										href={`/admin/clients/${encodeURIComponent(client.clientId)}`}
+									>
+										<span class="application-icon">
+											<AppWindow size={21} strokeWidth={1.7} aria-hidden="true" />
+										</span>
+										<span class="application-copy">
+											<span class="application-name">{client.clientName}</span>
+											<code>{client.clientId}</code>
+											<span class="application-methods">
+												{#if client.passkeyLoginEnabled}Passkeys{/if}
+												{#if client.passkeyLoginEnabled && client.passwordLoginEnabled} · {/if}
+												{#if client.passwordLoginEnabled}Passwords{/if}
+											</span>
+										</span>
+										<span class="application-meta">
+											<span class="client-kind">{client.clientType}</span>
+											<span class="open-action">
+												Open settings
+												<ArrowRight size={16} aria-hidden="true" />
+											</span>
+										</span>
+									</a>
+									<div class="copy-action">
+										<AdminTooltip content={`Copy ${client.clientId}`}>
+											<Button
+												type="button"
+												variant="ghost"
+												class="btn-icon"
+												aria-label={`Copy client ID for ${client.clientName}`}
+												onclick={(event) => copyClientId(event, client.clientId)}
+											>
+												<Copy size={16} aria-hidden="true" />
+											</Button>
+										</AdminTooltip>
+									</div>
+								</div>
+							</Card>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<Card className="empty-state">
+					<h2>No matching applications</h2>
+					<p>Try a different name, client ID, or application type.</p>
+				</Card>
+			{/if}
 		{:else}
 			<Card className="empty-state">
 				<AppWindow size={24} strokeWidth={1.7} aria-hidden="true" />
@@ -96,6 +163,15 @@
 		text-decoration: none;
 	}
 
+	.client-search {
+		display: grid;
+		gap: 0.35rem;
+		max-inline-size: 24rem;
+		margin-block-end: 1rem;
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+
 	.application-list {
 		display: grid;
 		gap: 0.8rem;
@@ -111,7 +187,15 @@
 			translate var(--ns-duration-fast) var(--ns-ease);
 	}
 
+	.application-row {
+		display: flex;
+		align-items: center;
+		padding-inline-end: 0.65rem;
+	}
+
 	.application-link {
+		flex: 1;
+		min-inline-size: 0;
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: center;
@@ -119,6 +203,10 @@
 		padding: 1.15rem;
 		color: inherit;
 		text-decoration: none;
+	}
+
+	.copy-action {
+		flex-shrink: 0;
 	}
 
 	.application-link:focus-visible {

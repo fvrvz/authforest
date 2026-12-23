@@ -17,6 +17,7 @@ import {
   setActiveOrganizationCookie,
 } from "#server/admin-session";
 import { AdminCreateOrganizationSchema } from "#schemas/admin-organization.schema";
+import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
 const createOrganizationAdapter = valibot(AdminCreateOrganizationSchema);
@@ -99,6 +100,14 @@ export const actions: Actions = {
       }),
     ]);
 
+    await recordAuditEvent({
+      organizationId,
+      actorId: identity.user.id,
+      action: "organization.created",
+      resourceType: "organization",
+      resourceId: organizationId,
+      metadata: { name, slug },
+    });
     setActiveOrganizationCookie(cookies, slug);
     redirect(303, "/admin/overview");
   },

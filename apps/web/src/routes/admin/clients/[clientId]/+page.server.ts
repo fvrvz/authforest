@@ -18,6 +18,7 @@ import {
   AdminClientMethodsSchema,
   AdminClientPublicKeySchema,
 } from "#schemas/admin-client.schema";
+import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
 const detailsAdapter = valibot(AdminClientDetailsSchema);
@@ -134,6 +135,14 @@ export const actions: Actions = {
       .returning({ id: oauthClients.id })
       .get();
     if (!updated) return message(form, "Application not found.", { status: 404 });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "client.updated",
+      resourceType: "client",
+      resourceId: params.clientId,
+      metadata: { clientName: details.clientName },
+    });
     return message(form, "Application details saved.");
   },
   delete: async ({ request, cookies, params, setHeaders }) => {
@@ -182,6 +191,13 @@ export const actions: Actions = {
         ),
     ]);
     if (deleted.length === 0) return message(form, "Application not found.", { status: 404 });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "client.deleted",
+      resourceType: "client",
+      resourceId: params.clientId,
+    });
     redirect(303, "/admin/clients?deleted=1");
   },
   update: async ({ request, cookies, params, setHeaders }) => {
@@ -216,6 +232,14 @@ export const actions: Actions = {
       .returning({ id: oauthClients.id })
       .get();
     if (!updated) return message(form, "Application not found.", { status: 404 });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "client.methods_updated",
+      resourceType: "client",
+      resourceId: params.clientId,
+      metadata: { password: passwordLoginEnabled, passkey: passkeyLoginEnabled },
+    });
     return message(form, "Sign-in methods saved.");
   },
   publicKey: async ({ request, cookies, params, setHeaders }) => {
@@ -257,6 +281,13 @@ export const actions: Actions = {
       .returning({ id: oauthClients.id })
       .get();
     if (!updated) return message(form, "Confidential application not found.", { status: 404 });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "client.public_key_rotated",
+      resourceType: "client",
+      resourceId: params.clientId,
+    });
     return message(form, "Public key saved.");
   },
 };

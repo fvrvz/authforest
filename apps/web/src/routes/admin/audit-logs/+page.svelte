@@ -2,9 +2,22 @@
 	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
+	import Button from '#components/ui/Button.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const resourceTypes = [
+		{ value: '', label: 'All resources' },
+		{ value: 'client', label: 'Applications' },
+		{ value: 'user', label: 'Users' },
+		{ value: 'role', label: 'Roles' },
+		{ value: 'group', label: 'Groups' },
+		{ value: 'session', label: 'Sessions' },
+		{ value: 'auth_policy', label: 'Sign-in policy' },
+		{ value: 'organization', label: 'Organization' },
+		{ value: 'passkey', label: 'Passkeys' }
+	];
 
 	function eventSearchText(event: (typeof data.events)[number]) {
 		return [
@@ -52,6 +65,21 @@
 			description="Recent administrative actions recorded for this organization (up to 100 most recent events). Secrets and tokens are never stored."
 		/>
 
+		<form method="GET" action="/admin/audit-logs" class="audit-filters">
+			<label class="filter-field">
+				<span>Resource</span>
+				<select name="resourceType" class="select" value={data.filters.resourceType}>
+					{#each resourceTypes as option (option.value)}
+						<option value={option.value}>{option.label}</option>
+					{/each}
+				</select>
+			</label>
+			<Button type="submit" variant="secondary">Apply filter</Button>
+			{#if data.filters.resourceType || data.filters.action}
+				<a class="clear-link" href="/admin/audit-logs">Clear filters</a>
+			{/if}
+		</form>
+
 		<AdminDataTable
 			caption="Organization audit log"
 			rows={data.events}
@@ -97,6 +125,34 @@
 <style>
 	.audit-page {
 		padding-block-end: 4rem;
+	}
+
+	.audit-filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.75rem;
+		margin-block-end: 1.25rem;
+	}
+
+	.filter-field {
+		display: grid;
+		gap: 0.3rem;
+		min-inline-size: 12rem;
+		font-size: 0.82rem;
+		font-weight: 600;
+	}
+
+	.clear-link {
+		font-size: 0.84rem;
+		font-weight: 600;
+		color: var(--ns-primary);
+		padding-block: 0.55rem;
+		text-decoration: none;
+	}
+
+	.clear-link:hover {
+		text-decoration: underline;
 	}
 
 	.cell-primary {
