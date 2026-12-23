@@ -9,6 +9,7 @@ import {
   oauthClients,
   organizationAuthPolicies,
   organizationClients,
+  organizationIdentityProviders,
   organizations,
   users,
 } from "@schema";
@@ -50,6 +51,7 @@ interface AuthorizationContext {
   readonly clientId: string;
   readonly clientName: string;
   readonly organizationId: string;
+  readonly organizationSlug: string;
   readonly redirectUri: string;
   readonly scope: string;
   readonly scopes: ReadonlyArray<string>;
@@ -109,6 +111,7 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     .select({
       client: oauthClients,
       organizationId: organizationClients.organizationId,
+      organizationSlug: organizations.slug,
       policy: organizationAuthPolicies,
     })
     .from(oauthClients)
@@ -123,7 +126,7 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
   if (!clientRecord) {
     error(400, "Unknown client_id");
   }
-  const { client, organizationId, policy } = clientRecord;
+  const { client, organizationId, organizationSlug, policy } = clientRecord;
   if (!policy) error(500, "Organization authentication policy is not configured");
   if (policy.requireMfa) error(503, "This organization requires an unavailable MFA method");
 
@@ -224,6 +227,7 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     clientId: client.clientId,
     clientName: client.clientName,
     organizationId,
+    organizationSlug,
     redirectUri,
     scope: scopes.join(" "),
     scopes,
@@ -362,14 +366,31 @@ export const load: PageServerLoad = async ({ url, request, cookies, setHeaders }
     );
   }
 
-  const form = await superValidate(loginAdapter);
+  const [form, identityProviders] = await Promise.all([
+    superValidate(loginAdapter),
+    db
+      .select({
+        slug: organizationIdentityProviders.slug,
+        name: organizationIdentityProviders.name,
+      })
+      .from(organizationIdentityProviders)
+      .where(
+        and(
+          eq(organizationIdentityProviders.organizationId, authorization.organizationId),
+          eq(organizationIdentityProviders.enabled, true),
+        ),
+      )
+      .orderBy(organizationIdentityProviders.name),
+  ]);
 
   return {
     form,
     clientName: authorization.clientName,
+    organizationSlug: authorization.organizationSlug,
     scopes: authorization.scopes,
     passwordLoginEnabled: authorization.passwordLoginEnabled,
     passkeyLoginEnabled: authorization.passkeyLoginEnabled,
+    identityProviders,
   };
 };
 

@@ -107,7 +107,7 @@
 
 		<ScopeRequest scopes={data.scopes} />
 
-		{#if !data.passwordLoginEnabled && !data.passkeyLoginEnabled}
+		{#if !data.passwordLoginEnabled && !data.passkeyLoginEnabled && data.identityProviders.length === 0}
 			<Alert variant="danger">
 				No sign-in method is currently available for this application in this organization.
 				Contact the organization administrator.
@@ -186,6 +186,22 @@
 				<Alert variant="danger">{passkeyError}</Alert>
 			{/if}
 		</form>
+
+		{#if data.identityProviders.length > 0}
+			<div class="federation-options" aria-label="External sign-in providers">
+				<p class="section-kicker">Or continue with</p>
+				<div class="federation-buttons">
+					{#each data.identityProviders as provider (provider.slug)}
+						<a
+							class="btn btn-secondary"
+							href={`/oauth2/federation/${encodeURIComponent(data.organizationSlug)}/${encodeURIComponent(provider.slug)}?return_to=${encodeURIComponent(actionUrl())}`}
+						>
+							Continue with {provider.name}
+						</a>
+					{/each}
+				</div>
+			</div>
+		{/if}
 
 		<p class="authorize-safety">
 			Only approve if you recognize this application. You can close this page to cancel.
