@@ -225,6 +225,10 @@ describe("admin groups Worker contract", () => {
       expect(remaining).toBeNull();
     } finally {
       await env.DB.batch([
+        env.DB.prepare("DELETE FROM organization_audit_events WHERE organization_id IN (?, ?)").bind(
+          orgAId,
+          orgBId,
+        ),
         env.DB.prepare("DELETE FROM organizations WHERE id IN (?, ?)").bind(orgAId, orgBId),
         env.DB.prepare("DELETE FROM users WHERE id IN (?, ?)").bind(adminA.userId, adminB.userId),
       ]);

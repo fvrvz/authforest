@@ -187,6 +187,10 @@ describe("admin sessions Worker contract", () => {
       expect(remainingBAfter?.count).toBe(0);
     } finally {
       await env.DB.batch([
+        env.DB.prepare("DELETE FROM organization_audit_events WHERE organization_id IN (?, ?)").bind(
+          orgA.orgId,
+          orgB.orgId,
+        ),
         env.DB.prepare("DELETE FROM revoked_access_tokens WHERE jti IN (?, ?, ?, ?)").bind(
           atSingle,
           `at-user1-${suffix}`,

@@ -1,0 +1,132 @@
+<script lang="ts">
+	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
+	import AdminPageHeading from '#components/AdminPageHeading';
+	import AdminShell from '#components/AdminShell';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	function eventSearchText(event: (typeof data.events)[number]) {
+		return [
+			event.action,
+			event.resourceType,
+			event.resourceId ?? '',
+			event.actorUsername ?? '',
+			event.actorEmail ?? '',
+			event.metadataJson
+		].join(' ');
+	}
+
+	function formatTimestamp(iso: string) {
+		const ms = Date.parse(iso);
+		if (!Number.isFinite(ms)) return iso;
+		return new Intl.DateTimeFormat(undefined, {
+			dateStyle: 'medium',
+			timeStyle: 'medium'
+		}).format(new Date(ms));
+	}
+
+	function formatMetadata(json: string) {
+		if (!json || json === '{}') return '—';
+		try {
+			const parsed = JSON.parse(json) as Record<string, unknown>;
+			const entries = Object.entries(parsed).filter(([, value]) => value !== null && value !== undefined);
+			if (entries.length === 0) return '—';
+			return entries.map(([key, value]) => `${key}: ${String(value)}`).join(', ');
+		} catch {
+			return json;
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>Audit logs — AuthForest</title>
+	<meta name="robots" content="noindex, nofollow" />
+</svelte:head>
+
+<AdminShell organizationName={data.organization.name} organizationSlug={data.organization.slug}>
+	<main class="audit-page">
+		<AdminPageHeading
+			eyebrow={data.organization.slug}
+			title="Audit logs"
+			description="Recent administrative actions recorded for this organization (up to 100 most recent events). Secrets and tokens are never stored."
+		/>
+
+		<AdminDataTable
+			caption="Organization audit log"
+			rows={data.events}
+			getRowKey={(event) => event.id}
+			getSearchText={eventSearchText}
+			columnCount={5}
+			emptyMessage="No audit events recorded yet."
+		>
+			{#snippet header()}
+				<tr>
+					<th scope="col">Time</th>
+					<th scope="col">Action</th>
+					<th scope="col">Actor</th>
+					<th scope="col">Resource</th>
+					<th scope="col">Details</th>
+				</tr>
+			{/snippet}
+			{#snippet row(event)}
+				<tr>
+					<td class="mono">{formatTimestamp(event.createdAt)}</td>
+					<th scope="row">
+						<code class="action-chip">{event.action}</code>
+					</th>
+					<td>
+						<div class="cell-primary">{event.actorUsername ?? 'System'}</div>
+						{#if event.actorEmail}
+							<div class="cell-secondary">{event.actorEmail}</div>
+						{/if}
+					</td>
+					<td>
+						<div class="cell-primary">{event.resourceType}</div>
+						{#if event.resourceId}
+							<div class="cell-secondary mono">{event.resourceId}</div>
+						{/if}
+					</td>
+					<td class="details-cell">{formatMetadata(event.metadataJson)}</td>
+				</tr>
+			{/snippet}
+		</AdminDataTable>
+	</main>
+</AdminShell>
+
+<style>
+	.audit-page {
+		padding-block-end: 4rem;
+	}
+
+	.cell-primary {
+		font-weight: 600;
+	}
+
+	.cell-secondary {
+		color: var(--ns-muted);
+		font-size: 0.78rem;
+		margin-block-start: 0.15rem;
+	}
+
+	.mono {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+		font-size: 0.8rem;
+		white-space: nowrap;
+	}
+
+	.action-chip {
+		font-size: 0.78rem;
+		padding: 0.15rem 0.45rem;
+		border-radius: var(--ns-radius-sm);
+		border: 1px solid var(--ns-border);
+		background: var(--ns-surface-alt);
+	}
+
+	.details-cell {
+		color: var(--ns-muted);
+		font-size: 0.82rem;
+		max-inline-size: 20rem;
+		overflow-wrap: anywhere;
+	}
+</style>

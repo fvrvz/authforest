@@ -22,6 +22,7 @@ import {
   removeGroupMember,
   updateOrganizationGroup,
 } from "#server/services/admin-groups";
+import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
 const createGroupAdapter = valibot(AdminCreateGroupSchema);
@@ -85,6 +86,14 @@ export const actions: Actions = {
     if (!form.valid) return fail(400, { form });
     const result = await createOrganizationGroup(admin.organization.id, form.data);
     if (!result.ok) return message(form, result.error, { status: result.status });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "group.created",
+      resourceType: "group",
+      resourceId: result.id ?? null,
+      metadata: { name: form.data.name },
+    });
     return message(form, result.message);
   },
 
@@ -95,6 +104,14 @@ export const actions: Actions = {
     if (!form.valid) return fail(400, { form });
     const result = await updateOrganizationGroup(admin.organization.id, form.data);
     if (!result.ok) return message(form, result.error, { status: result.status });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "group.updated",
+      resourceType: "group",
+      resourceId: form.data.groupId,
+      metadata: { name: form.data.name },
+    });
     return message(form, result.message);
   },
 
@@ -109,6 +126,14 @@ export const actions: Actions = {
       form.data.confirmation,
     );
     if (!result.ok) return message(form, result.error, { status: result.status });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "group.deleted",
+      resourceType: "group",
+      resourceId: form.data.groupId,
+      metadata: { name: form.data.confirmation },
+    });
     return message(form, result.message);
   },
 
@@ -123,6 +148,14 @@ export const actions: Actions = {
       form.data.membershipId,
     );
     if (!result.ok) return message(form, result.error, { status: result.status });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "group.member_added",
+      resourceType: "group",
+      resourceId: form.data.groupId,
+      metadata: { membershipId: form.data.membershipId },
+    });
     return message(form, result.message);
   },
 
@@ -137,6 +170,14 @@ export const actions: Actions = {
       form.data.membershipId,
     );
     if (!result.ok) return message(form, result.error, { status: result.status });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "group.member_removed",
+      resourceType: "group",
+      resourceId: form.data.groupId,
+      metadata: { membershipId: form.data.membershipId },
+    });
     return message(form, result.message);
   },
 };

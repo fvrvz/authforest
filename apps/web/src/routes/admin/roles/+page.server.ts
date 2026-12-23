@@ -15,6 +15,7 @@ import {
   AdminDeleteRoleSchema,
   AdminUpdateRoleSchema,
 } from "#schemas/admin-user.schema";
+import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
 const createRoleAdapter = valibot(AdminCreateRoleSchema);
@@ -85,6 +86,14 @@ export const actions: Actions = {
       .returning({ id: organizationRoles.id })
       .get();
     if (!created) return message(form, "That role already exists.", { status: 409 });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "role.created",
+      resourceType: "role",
+      resourceId: created.id,
+      metadata: { name },
+    });
     return message(form, "Role created.");
   },
   updateRole: async ({ request, cookies, setHeaders }) => {
@@ -135,6 +144,14 @@ export const actions: Actions = {
         ),
       )
       .run();
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "role.updated",
+      resourceType: "role",
+      resourceId: roleId,
+      metadata: { name },
+    });
     return message(form, "Role updated.");
   },
   deleteRole: async ({ request, cookies, setHeaders }) => {
@@ -178,6 +195,14 @@ export const actions: Actions = {
         status: 400,
       });
     }
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "role.deleted",
+      resourceType: "role",
+      resourceId: roleId,
+      metadata: { name: confirmation },
+    });
     return message(form, "Role deleted.");
   },
 };

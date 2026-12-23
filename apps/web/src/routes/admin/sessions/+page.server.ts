@@ -18,6 +18,7 @@ import {
   revokeOrganizationSession,
   revokeOrganizationUserSessions,
 } from "#server/services/admin-sessions";
+import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
 const revokeSessionAdapter = valibot(AdminRevokeSessionSchema);
@@ -66,6 +67,14 @@ export const actions: Actions = {
     if (!form.valid) return fail(400, { form });
     const result = await revokeOrganizationSession(admin.organization.id, form.data.jti);
     if (!result.ok) return message(form, result.error, { status: result.status });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "session.revoked",
+      resourceType: "session",
+      resourceId: form.data.jti,
+      metadata: { revokedCount: result.revokedCount },
+    });
     return message(form, result.message);
   },
 
@@ -76,6 +85,14 @@ export const actions: Actions = {
     if (!form.valid) return fail(400, { form });
     const result = await revokeOrganizationUserSessions(admin.organization.id, form.data.userId);
     if (!result.ok) return message(form, result.error, { status: result.status });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "session.user_revoked",
+      resourceType: "user",
+      resourceId: form.data.userId,
+      metadata: { revokedCount: result.revokedCount },
+    });
     return message(form, result.message);
   },
 
@@ -86,6 +103,14 @@ export const actions: Actions = {
     if (!form.valid) return fail(400, { form });
     const result = await revokeOrganizationClientSessions(admin.organization.id, form.data.clientId);
     if (!result.ok) return message(form, result.error, { status: result.status });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "session.client_revoked",
+      resourceType: "client",
+      resourceId: form.data.clientId,
+      metadata: { revokedCount: result.revokedCount },
+    });
     return message(form, result.message);
   },
 };

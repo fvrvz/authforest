@@ -4,6 +4,7 @@
 		AppWindow,
 		KeyRound,
 		LayoutDashboard,
+		ScrollText,
 		ShieldCheck,
 		Shield,
 		UserRound,
@@ -24,6 +25,7 @@
 		{ href: '/admin/roles', label: 'Roles', icon: Shield },
 		{ href: '/admin/groups', label: 'Groups', icon: UsersRound },
 		{ href: '/admin/sessions', label: 'Sessions', icon: KeyRound },
+		{ href: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText },
 		{ href: '/admin/authentication-policy', label: 'Sign-in policy', icon: ShieldCheck }
 	];
 
