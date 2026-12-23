@@ -502,7 +502,9 @@ describe("OIDC Worker contract", () => {
       new Request(`${issuer}/admin/groups`, { headers: { cookie } }),
     );
     expect(groupsPage.status).toBe(200);
-    expect(await groupsPage.text()).toContain("Group management is in development.");
+    const groupsHtml = await groupsPage.text();
+    expect(groupsHtml).toContain("Organization groups");
+    expect(groupsHtml).toContain("Create group");
 
     const roleName = `auditor-${suffix}`;
     const createRole = formRequest("/admin/roles?/createRole", {

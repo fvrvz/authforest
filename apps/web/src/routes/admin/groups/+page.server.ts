@@ -1,14 +1,41 @@
-import { redirect } from "@sveltejs/kit";
+import { fail, redirect } from "@sveltejs/kit";
+import { message, superValidate } from "sveltekit-superforms";
+import { valibot } from "sveltekit-superforms/adapters";
+import {
+  AdminCreateGroupSchema,
+  AdminDeleteGroupSchema,
+  AdminGroupMemberSchema,
+  AdminUpdateGroupSchema,
+} from "#schemas/admin-group.schema";
 import {
   ACTIVE_ORGANIZATION_COOKIE,
   getAdminOrganizationSession,
   getAdminSession,
+  requireOrganizationAdminSession,
 } from "#server/admin-session";
-import type { PageServerLoad } from "./$types";
+import {
+  addGroupMember,
+  createOrganizationGroup,
+  deleteOrganizationGroup,
+  listOrganizationGroups,
+  listOrganizationMemberOptions,
+  removeGroupMember,
+  updateOrganizationGroup,
+} from "#server/services/admin-groups";
+import type { Actions, PageServerLoad } from "./$types";
+
+const createGroupAdapter = valibot(AdminCreateGroupSchema);
+const updateGroupAdapter = valibot(AdminUpdateGroupSchema);
+const deleteGroupAdapter = valibot(AdminDeleteGroupSchema);
+const groupMemberAdapter = valibot(AdminGroupMemberSchema);
+
+function setNoStoreHeaders(setHeaders: (headers: Record<string, string>) => void) {
+  setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+}
 
 export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => {
   if (request.method === "GET") {
-    setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+    setNoStoreHeaders(setHeaders);
   }
   const identity = await getAdminSession(cookies);
   if (!identity) redirect(303, "/admin/login");
@@ -17,5 +44,99 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
     cookies.get(ACTIVE_ORGANIZATION_COOKIE) ?? "",
   );
   if (!admin) redirect(303, "/admin");
-  return { organization: admin.organization };
+
+  const [
+    groups,
+    members,
+    createGroupForm,
+    updateGroupForm,
+    deleteGroupForm,
+    addMemberForm,
+    removeMemberForm,
+  ] = await Promise.all([
+    listOrganizationGroups(admin.organization.id),
+    listOrganizationMemberOptions(admin.organization.id),
+    superValidate(createGroupAdapter, { id: "admin-group-create" }),
+    superValidate(updateGroupAdapter, { id: "admin-group-update" }),
+    superValidate(deleteGroupAdapter, { id: "admin-group-delete" }),
+    superValidate(groupMemberAdapter, { id: "admin-group-add-member" }),
+    superValidate(groupMemberAdapter, { id: "admin-group-remove-member" }),
+  ]);
+
+  return {
+    organization: admin.organization,
+    groups,
+    members,
+    forms: {
+      createGroup: createGroupForm,
+      updateGroup: updateGroupForm,
+      deleteGroup: deleteGroupForm,
+      addMember: addMemberForm,
+      removeMember: removeMemberForm,
+    },
+  };
+};
+
+export const actions: Actions = {
+  createGroup: async ({ request, cookies, setHeaders }) => {
+    setNoStoreHeaders(setHeaders);
+    const admin = await requireOrganizationAdminSession(cookies);
+    const form = await superValidate(request, createGroupAdapter);
+    if (!form.valid) return fail(400, { form });
+    const result = await createOrganizationGroup(admin.organization.id, form.data);
+    if (!result.ok) return message(form, result.error, { status: result.status });
+    return message(form, result.message);
+  },
+
+  updateGroup: async ({ request, cookies, setHeaders }) => {
+    setNoStoreHeaders(setHeaders);
+    const admin = await requireOrganizationAdminSession(cookies);
+    const form = await superValidate(request, updateGroupAdapter);
+    if (!form.valid) return fail(400, { form });
+    const result = await updateOrganizationGroup(admin.organization.id, form.data);
+    if (!result.ok) return message(form, result.error, { status: result.status });
+    return message(form, result.message);
+  },
+
+  deleteGroup: async ({ request, cookies, setHeaders }) => {
+    setNoStoreHeaders(setHeaders);
+    const admin = await requireOrganizationAdminSession(cookies);
+    const form = await superValidate(request, deleteGroupAdapter);
+    if (!form.valid) return fail(400, { form });
+    const result = await deleteOrganizationGroup(
+      admin.organization.id,
+      form.data.groupId,
+      form.data.confirmation,
+    );
+    if (!result.ok) return message(form, result.error, { status: result.status });
+    return message(form, result.message);
+  },
+
+  addMember: async ({ request, cookies, setHeaders }) => {
+    setNoStoreHeaders(setHeaders);
+    const admin = await requireOrganizationAdminSession(cookies);
+    const form = await superValidate(request, groupMemberAdapter);
+    if (!form.valid) return fail(400, { form });
+    const result = await addGroupMember(
+      admin.organization.id,
+      form.data.groupId,
+      form.data.membershipId,
+    );
+    if (!result.ok) return message(form, result.error, { status: result.status });
+    return message(form, result.message);
+  },
+
+  removeMember: async ({ request, cookies, setHeaders }) => {
+    setNoStoreHeaders(setHeaders);
+    const admin = await requireOrganizationAdminSession(cookies);
+    const form = await superValidate(request, groupMemberAdapter);
+    if (!form.valid) return fail(400, { form });
+    const result = await removeGroupMember(
+      admin.organization.id,
+      form.data.groupId,
+      form.data.membershipId,
+    );
+    if (!result.ok) return message(form, result.error, { status: result.status });
+    return message(form, result.message);
+  },
 };

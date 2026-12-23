@@ -1,11 +1,55 @@
 <script lang="ts">
-	import { CircleAlert } from 'lucide-svelte';
-	import Alert from '@nostyle/svelte/components/Alert.svelte';
+	import { Pencil, Plus, Users } from 'lucide-svelte';
+	import AdminCreateGroupDialogContent from '#components/admin/AdminCreateGroupDialogContent.svelte';
+	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
+	import AdminDeleteGroupForm from '#components/admin/AdminDeleteGroupForm.svelte';
+	import AdminEditGroupDialogContent from '#components/admin/AdminEditGroupDialogContent.svelte';
+	import AdminGroupMembersDialogContent from '#components/admin/AdminGroupMembersDialogContent.svelte';
+	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
+	import Button from '#components/ui/Button.svelte';
+	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const { dialogs } = getUiServices();
+
+	function openCreateGroupDialog() {
+		dialogs.open({
+			title: 'Create a group',
+			description: 'Organize members inside this organization into named groups.',
+			component: AdminCreateGroupDialogContent,
+			props: { formData: data.forms.createGroup }
+		});
+	}
+
+	function openEditGroupDialog(group: (typeof data.groups)[number]) {
+		dialogs.open({
+			title: `Edit ${group.name}`,
+			description: 'Update this group name or description. Existing members are preserved.',
+			component: AdminEditGroupDialogContent,
+			props: { formData: data.forms.updateGroup, group }
+		});
+	}
+
+	function openMembersDialog(group: (typeof data.groups)[number]) {
+		dialogs.open({
+			title: `Members of ${group.name}`,
+			description: 'Add or remove active organization members in this group.',
+			component: AdminGroupMembersDialogContent,
+			props: {
+				group,
+				members: data.members,
+				addMemberFormData: data.forms.addMember,
+				removeMemberFormData: data.forms.removeMember
+			}
+		});
+	}
+
+	function groupSearchText(group: (typeof data.groups)[number]) {
+		return [group.name, group.description ?? '', group.memberCount].join(' ');
+	}
 </script>
 
 <svelte:head>
@@ -18,20 +62,72 @@
 		<AdminPageHeading
 			eyebrow={data.organization.slug}
 			title="Groups"
-			description="Groups will help organize members and simplify access management within this organization."
-		/>
+			description="Organize members within this organization into named groups. Groups do not change OIDC claims or role grants yet."
+		>
+			{#snippet actions()}
+				<Button onclick={openCreateGroupDialog}>
+					<Plus size={17} aria-hidden="true" />
+					Create group
+				</Button>
+			{/snippet}
+		</AdminPageHeading>
 
-		<Alert variant="warning">
-			<CircleAlert size={20} aria-hidden="true" />
-			<div>
-				<strong>Group management is in development.</strong>
-				<p>
-					The data model is ready, but creating groups, assigning members, and connecting groups to
-					roles or OIDC claims are not available yet. Groups do not currently change access or
-					sign-in behavior.
-				</p>
-			</div>
-		</Alert>
+		<AdminDataTable
+			caption="Organization groups"
+			rows={data.groups}
+			getRowKey={(group) => group.id}
+			getSearchText={groupSearchText}
+			columnCount={4}
+			emptyMessage="No groups yet. Create a group to organize members."
+		>
+			{#snippet header()}
+				<tr>
+					<th scope="col">Group</th>
+					<th scope="col">Description</th>
+					<th scope="col">Members</th>
+					<th scope="col">Actions</th>
+				</tr>
+			{/snippet}
+			{#snippet row(group)}
+				<tr>
+					<th scope="row">
+						<span class="group-name">{group.name}</span>
+					</th>
+					<td>{group.description || 'No description provided.'}</td>
+					<td>{group.memberCount}</td>
+					<td>
+						<div class="row-actions" role="group" aria-label={`Actions for ${group.name}`}>
+							<AdminTooltip content={`Manage members of ${group.name}`}>
+								<Button
+									variant="ghost"
+									class="btn-icon"
+									aria-label={`Manage members of ${group.name}`}
+									onclick={() => openMembersDialog(group)}
+								>
+									<Users size={16} aria-hidden="true" />
+								</Button>
+							</AdminTooltip>
+							<AdminTooltip content={`Edit ${group.name}`}>
+								<Button
+									variant="ghost"
+									class="btn-icon"
+									aria-label={`Edit ${group.name}`}
+									onclick={() => openEditGroupDialog(group)}
+								>
+									<Pencil size={16} aria-hidden="true" />
+								</Button>
+							</AdminTooltip>
+							<AdminDeleteGroupForm
+								groupId={group.id}
+								groupName={group.name}
+								memberCount={group.memberCount}
+								formData={data.forms.deleteGroup}
+							/>
+						</div>
+					</td>
+				</tr>
+			{/snippet}
+		</AdminDataTable>
 	</main>
 </AdminShell>
 
@@ -40,12 +136,14 @@
 		padding-block-end: 4rem;
 	}
 
-	:global(.groups-page .ns-alert) {
-		align-items: flex-start;
+	.group-name {
+		font-weight: 650;
 	}
 
-	:global(.groups-page .ns-alert p) {
-		margin-block: 0.35rem 0;
-		line-height: 1.55;
+	.row-actions {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		white-space: nowrap;
 	}
 </style>
