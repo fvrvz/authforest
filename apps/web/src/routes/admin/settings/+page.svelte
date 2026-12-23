@@ -168,6 +168,7 @@
 								name="name"
 								label="Organization name"
 								tooltip="Display name shown to administrators. Changing this does not change the organization ID or slug."
+								placeholder="e.g. FaySo"
 								minlength={2}
 								maxlength={120}
 							/>

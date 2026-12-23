@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { Control, Description, Field, FieldErrors, Label } from 'formsnap';
+	import { page } from '$app/state';
+	import { Control, Field, FieldErrors, Label } from 'formsnap';
 	import { superForm } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import Callout from '#components/ui/Callout.svelte';
 	import Button from '#components/ui/Button.svelte';
+	import InfoTip from '#components/ui/InfoTip.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import FormCheckboxField from '#components/form/FormCheckboxField.svelte';
@@ -36,32 +38,35 @@
 	<form method="POST" action="?/save" use:enhance aria-labelledby="policy-title">
 		<h2 id="policy-title">Sign-in requirements</h2>
 		{#if $message}
-			<p class="feedback" role="status">{$message}</p>
+			<Callout variant={page.status >= 400 ? 'danger' : 'success'}>{$message}</Callout>
 		{/if}
 
 		<FormCheckboxField
 			form={policyForm}
 			name="passwordAllowed"
 			label="Allow password sign-in"
-			description="Allow members to authenticate with their AuthForest password, where the application also permits passwords."
+			tooltip="Allow members to authenticate with their AuthForest password, where the application also permits passwords."
 		/>
 		<FormCheckboxField
 			form={policyForm}
 			name="passkeyAllowed"
 			label="Allow passkey sign-in"
-			description="Allow members to authenticate with a registered passkey, where the application also permits passkeys."
+			tooltip="Allow members to authenticate with a registered passkey, where the application also permits passkeys."
 		/>
 		<FormCheckboxField
 			form={policyForm}
 			name="requireVerifiedEmail"
 			label="Require verified email"
-			description="Do not issue an authorization code until the member’s email address is verified."
+			tooltip="Do not issue an authorization code until the member's email address is verified."
 		/>
 		<div class="auth-form-field">
 			<Field form={policyForm} name="sessionLifetimeHours">
 				<Control>
 					{#snippet children({ props })}
-						<Label class="auth-form-label">SSO session lifetime (hours)</Label>
+						<span class="label-with-tip">
+							<Label class="auth-form-label">SSO session lifetime (hours)</Label>
+							<InfoTip content="Maximum duration (1–720 hours) that an organization browser SSO session remains valid before re-authentication is required." />
+						</span>
 						<Input
 							{...props}
 							name="sessionLifetimeHours"
@@ -69,23 +74,23 @@
 							min={1}
 							max={720}
 							step={1}
+							placeholder="12"
 							bind:value={$form.sessionLifetimeHours}
 						/>
 					{/snippet}
 				</Control>
-				<Description class="auth-form-description">
-					Maximum duration (1–720 hours) that an organization browser SSO session remains valid
-					before re-authentication is required.
-				</Description>
 				<FieldErrors class="auth-form-errors" />
 			</Field>
 		</div>
 		<Callout variant="info">
-			Multi-factor authentication is not configurable yet because AuthForest does not currently
-			provide a second-factor challenge flow.
+			Administrator TOTP authenticator setup is available under
+			<a href="/admin/settings?tab=security">Settings → Security (MFA)</a>.
+			Organization-wide MFA enforcement during OAuth authorize is not yet wired.
 		</Callout>
 
-		<Button type="submit" loading={$submitting}>Save authentication policy</Button>
+		<div class="form-actions">
+			<Button type="submit" loading={$submitting}>Save authentication policy</Button>
+		</div>
 	</form>
 </main>
 </AdminShell>
@@ -115,8 +120,14 @@
 		font-size: 1.15rem;
 	}
 
-	.feedback {
-		margin: 0;
-		color: var(--ns-muted);
+	.label-with-tip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+
+	.form-actions {
+		display: flex;
+		justify-content: flex-end;
 	}
 </style>

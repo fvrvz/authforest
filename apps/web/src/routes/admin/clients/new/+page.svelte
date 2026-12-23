@@ -4,6 +4,7 @@
 	import { superForm } from 'sveltekit-superforms';
 	import { ArrowLeft } from 'lucide-svelte';
 	import Button from '#components/ui/Button.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import FormField from '#components/form/FormField.svelte';
 	import FormScopeChipsField from '#components/form/FormScopeChipsField.svelte';
 	import FormTextareaField from '#components/form/FormTextareaField.svelte';
@@ -56,7 +57,7 @@
 
 		<form class="registration-form" method="POST" action="?/create" use:enhance>
 			{#if $message}
-				<p class="feedback" role="status">{$message}</p>
+				<Callout variant="danger">{$message}</Callout>
 			{/if}
 			<section class="form-section" aria-labelledby="application-identity-title">
 				<div class="section-heading">
@@ -67,7 +68,8 @@
 					form={registrationForm}
 					name="clientId"
 					label="Client ID"
-					description="A public identifier for this application, not a secret. A new one is suggested."
+					tooltip="A public identifier for this application, not a secret. A new one is suggested."
+					placeholder="e.g. clicure-production"
 					autocomplete="off"
 					autocapitalize="none"
 					spellcheck={false}
@@ -77,7 +79,8 @@
 					form={registrationForm}
 					name="clientName"
 					label="Application name"
-					description="A recognizable name shown on the sign-in consent screen, such as CliCure."
+					tooltip="A recognizable name shown on the sign-in consent screen."
+					placeholder="e.g. CliCure Production"
 					minlength={2}
 					maxlength={120}
 				/>
@@ -85,7 +88,7 @@
 					form={registrationForm}
 					name="clientType"
 					label="Client type"
-					description="Use public for browser-only or mobile apps. Choose confidential for server-side applications."
+					tooltip="Use public for browser-only or mobile apps. Choose confidential for server-side applications."
 					options={clientTypeOptions}
 				/>
 			</section>
@@ -100,7 +103,7 @@
 					id="client-registration-redirect-uris"
 					name="redirectUris"
 					label="Redirect URL"
-					description="Where AuthForest sends users after sign-in."
+					tooltip="Where AuthForest sends users after sign-in."
 					required
 				/>
 				<FormUriListField
@@ -108,7 +111,7 @@
 					id="client-registration-logout-uris"
 					name="logoutUris"
 					label="Post-logout URL"
-					description="Allowed destinations after sign-out. Leave blank if the application does not redirect."
+					tooltip="Allowed destinations after sign-out. Leave blank if the application does not redirect."
 				/>
 			</section>
 
@@ -127,7 +130,7 @@
 					form={registrationForm}
 					name="refresh"
 					label="Allow refresh tokens"
-					description="Required for the offline_access scope."
+					tooltip="Required for the offline_access scope."
 				/>
 				<div class="method-options">
 					<FormCheckboxField form={registrationForm} name="password" label="Passwords" />
@@ -148,7 +151,8 @@
 					form={registrationForm}
 					name="publicKey"
 					label="ES256 public JWK"
-					description="For confidential clients, paste only the public half of the application's P-256 key pair. Keep the private key in the application's secret store."
+					tooltip="For confidential clients, paste only the public half of the application's P-256 key pair. Keep the private key in the application's secret store."
+					placeholder={'{"kty":"EC","crv":"P-256","x":"...","y":"..."}'}
 					maxlength={4096}
 				/>
 			</section>

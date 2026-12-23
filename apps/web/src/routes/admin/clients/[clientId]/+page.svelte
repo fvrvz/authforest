@@ -241,6 +241,7 @@
 								form={detailsForm}
 								name="clientName"
 								label="Application name"
+								placeholder="e.g. CliCure Production"
 								minlength={2}
 								maxlength={120}
 							/>
@@ -443,6 +444,7 @@
 									name="publicKey"
 									label="ES256 public JWK"
 									tooltip="Paste only the public half of the application's P-256 key pair (kty: EC, crv: P-256, x, y). Never include the private 'd' parameter."
+									placeholder={'{"kty":"EC","crv":"P-256","x":"...","y":"..."}'}
 									required
 									maxlength={4096}
 								/>
