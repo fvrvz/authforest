@@ -22,9 +22,8 @@
 		removeRoleFormData: SuperValidated<AdminGroupRoleInput>;
 	} = $props();
 
-	let roleIdSet = $derived(new Set(group.roleIds));
-	let assignedRoles = $derived(roles.filter((role) => roleIdSet.has(role.id)));
-	let availableRoles = $derived(roles.filter((role) => !roleIdSet.has(role.id)));
+	let assignedRoles = $derived(roles.filter((role) => group.roleIds.includes(role.id)));
+	let availableRoles = $derived(roles.filter((role) => !group.roleIds.includes(role.id)));
 	let selectOptions = $derived(
 		availableRoles.map((role) => ({
 			value: role.id,

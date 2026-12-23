@@ -22,9 +22,10 @@
 		removeMemberFormData: SuperValidated<AdminGroupMemberInput>;
 	} = $props();
 
-	let memberIdSet = $derived(new Set(group.membershipIds));
-	let currentMembers = $derived(members.filter((m) => memberIdSet.has(m.membershipId)));
-	let availableMembers = $derived(members.filter((m) => !memberIdSet.has(m.membershipId)));
+	let currentMembers = $derived(members.filter((m) => group.membershipIds.includes(m.membershipId)));
+	let availableMembers = $derived(
+		members.filter((m) => !group.membershipIds.includes(m.membershipId))
+	);
 	let selectOptions = $derived(
 		availableMembers.map((m) => ({
 			value: m.membershipId,

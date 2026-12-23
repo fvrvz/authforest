@@ -63,13 +63,11 @@
 			.map((item) => item.trim())
 			.filter(Boolean)
 	);
-	const selectedSet = $derived(new Set(selectedScopes));
-
 	const filteredOptions = $derived.by(() => {
 		const needle = query.trim().toLowerCase();
 		return options.filter(
 			(opt) =>
-				!selectedSet.has(opt.value) &&
+				!selectedScopes.includes(opt.value) &&
 				(!needle ||
 					opt.value.toLowerCase().includes(needle) ||
 					opt.description.toLowerCase().includes(needle))
@@ -83,7 +81,7 @@
 
 	function addScope(scope: string) {
 		const trimmed = scope.trim();
-		if (!trimmed || selectedSet.has(trimmed)) return;
+		if (!trimmed || selectedScopes.includes(trimmed)) return;
 		commit([...selectedScopes, trimmed]);
 		query = '';
 		highlightedIndex = 0;
