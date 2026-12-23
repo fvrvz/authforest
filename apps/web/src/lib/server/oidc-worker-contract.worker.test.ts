@@ -273,7 +273,7 @@ describe("OIDC Worker contract", () => {
       overviewHtml.matchAll(/class="metric-value[^"]*">(\d+)<\/p>/g),
       ([, value]) => value,
     );
-    expect(metricValues).toEqual(["1", "1", "1"]);
+    expect(metricValues).toEqual(["1", "1", "1", "0", "0"]);
 
     const clientsPage = await fetchWorker(
       new Request(`${issuer}/admin/clients`, { headers: { cookie: tenantBCookies } }),
