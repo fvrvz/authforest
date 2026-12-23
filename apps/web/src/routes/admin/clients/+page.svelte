@@ -6,6 +6,7 @@
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import Button from '#components/ui/Button.svelte';
+	import Input from '#components/ui/Input.svelte';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
@@ -70,9 +71,8 @@
 		{#if data.clients.length > 0}
 			<label class="client-search">
 				<span>Search applications</span>
-				<input
+				<Input
 					type="search"
-					class="input"
 					autocomplete="off"
 					placeholder="Filter by name, client ID, or type…"
 					bind:value={search}

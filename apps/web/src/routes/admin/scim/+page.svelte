@@ -1,19 +1,55 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { Trash2 } from 'lucide-svelte';
-	import Callout from '#components/ui/Callout.svelte';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import Button from '#components/ui/Button.svelte';
+	import Callout from '#components/ui/Callout.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
+	import Input from '#components/ui/Input.svelte';
+	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const { confirmations, toasts } = getUiServices();
 
 	function tokenSearchText(token: (typeof data.tokens)[number]) {
 		return [token.name, token.prefix, token.revokedAt ? 'revoked' : 'active'].join(' ');
+	}
+
+	function enhanceRevoke(name: string) {
+		return async ({ cancel }: { cancel: () => void }) => {
+			const confirmed = await confirmations.ask({
+				title: `Revoke ${name}?`,
+				message: 'Any directory sync using this bearer token will immediately stop working.',
+				confirmText: 'Revoke token',
+				variant: 'danger'
+			});
+			if (!confirmed) {
+				cancel();
+				return;
+			}
+			return async ({
+				result,
+				update
+			}: {
+				result: { type: string; data?: Record<string, unknown> };
+				update: () => Promise<void>;
+			}) => {
+				await update();
+				const text = typeof result.data?.message === 'string' ? result.data.message : undefined;
+				const err = typeof result.data?.error === 'string' ? result.data.error : undefined;
+				toasts.push({
+					title: result.type === 'success' ? 'Token revoked' : 'Action failed',
+					description: text ?? err ?? (result.type === 'success' ? 'SCIM token revoked.' : 'Unable to revoke token.'),
+					variant: result.type === 'success' ? 'success' : 'danger',
+					durationMs: result.type === 'success' ? 5000 : 8000
+				});
+			};
+		};
 	}
 </script>
 
@@ -53,7 +89,7 @@
 			<form method="POST" action="?/create" class="token-form">
 				<label class="field">
 					<span>Token label</span>
-					<input name="name" class="input" required minlength="2" maxlength="80" placeholder="Okta directory sync" />
+					<Input name="name" required minlength={2} maxlength={80} placeholder="Okta directory sync" />
 				</label>
 				<Button type="submit">Generate token</Button>
 			</form>
@@ -79,10 +115,14 @@
 				<tr>
 					<th scope="row">{token.name}</th>
 					<td><code>{token.prefix}…</code></td>
-					<td>{token.revokedAt ? 'Revoked' : 'Active'}</td>
+					<td>
+						<span class="status-badge" class:active={!token.revokedAt}>
+							{token.revokedAt ? 'Revoked' : 'Active'}
+						</span>
+					</td>
 					<td>
 						{#if !token.revokedAt}
-							<form method="POST" action="?/revoke">
+							<form method="POST" action="?/revoke" use:enhance={enhanceRevoke(token.name)}>
 								<HiddenInput name="tokenId" value={token.id} />
 								<AdminTooltip content={`Revoke ${token.name}`}>
 									<Button
@@ -130,8 +170,9 @@
 
 	.field {
 		display: grid;
-		gap: 0.35rem;
-		min-inline-size: min(100%, 18rem);
+		flex: 1 1 18rem;
+		max-inline-size: 28rem;
+		gap: 0.4rem;
 		font-size: 0.85rem;
 		font-weight: 600;
 	}

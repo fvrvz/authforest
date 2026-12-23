@@ -8,7 +8,9 @@
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import Button from '#components/ui/Button.svelte';
+	import Checkbox from '#components/ui/Checkbox.svelte';
 	import HiddenInput from '#components/ui/HiddenInput.svelte';
+	import Input from '#components/ui/Input.svelte';
 	import { getUiServices } from '#lib/ui/ui-services.ts';
 	import type { PageProps } from './$types';
 
@@ -78,30 +80,30 @@
 			<form method="POST" action="?/create" class="idp-form">
 				<label class="field">
 					<span>Display name</span>
-					<input name="name" class="input" required minlength="2" maxlength="80" placeholder="Google Workspace" />
+					<Input name="name" required minlength={2} maxlength={80} placeholder="Google Workspace" />
 				</label>
 				<label class="field">
 					<span>Slug</span>
-					<input name="slug" class="input" required minlength="2" maxlength="48" pattern={'[a-z0-9][a-z0-9-]{1,47}'} placeholder="google" />
+					<Input name="slug" required minlength={2} maxlength={48} pattern={'[a-z0-9][a-z0-9-]{1,47}'} placeholder="google" />
 				</label>
 				<label class="field field-wide">
 					<span>Issuer URL (HTTPS)</span>
-					<input name="issuerUrl" type="url" class="input" required placeholder="https://accounts.google.com" />
+					<Input name="issuerUrl" type="url" required placeholder="https://accounts.google.com" />
 				</label>
 				<label class="field">
 					<span>Client ID</span>
-					<input name="clientId" class="input" required maxlength="256" />
+					<Input name="clientId" required maxlength={256} />
 				</label>
 				<label class="field">
 					<span>Client secret</span>
-					<input name="clientSecret" type="password" class="input" required autocomplete="new-password" />
+					<Input name="clientSecret" type="password" required autocomplete="new-password" />
 				</label>
 				<label class="field field-wide">
 					<span>Scopes</span>
-					<input name="scopes" class="input" value="openid profile email" required maxlength="256" />
+					<Input name="scopes" value="openid profile email" required maxlength={256} />
 				</label>
 				<label class="checkbox-field field-wide">
-					<input name="enabled" type="checkbox" checked />
+					<Checkbox name="enabled" checked />
 					<span>Enable this provider for sign-in</span>
 				</label>
 				<div class="form-actions field-wide">
@@ -185,13 +187,14 @@
 
 	.idp-form {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		align-items: start;
 		gap: 1rem;
 	}
 
 	.field {
 		display: grid;
-		gap: 0.35rem;
+		gap: 0.4rem;
 		font-size: 0.85rem;
 		font-weight: 600;
 	}
@@ -203,13 +206,15 @@
 	.checkbox-field {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.5rem;
+		gap: 0.6rem;
 		font-size: 0.88rem;
+		padding-block: 0.25rem;
 	}
 
 	.form-actions {
 		display: flex;
 		justify-content: flex-start;
+		padding-block-start: 0.25rem;
 	}
 
 	.cell-primary {
@@ -225,21 +230,5 @@
 		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 		font-size: 0.8rem;
 		overflow-wrap: anywhere;
-	}
-
-	.status-badge {
-		display: inline-flex;
-		padding: 0.2rem 0.55rem;
-		border-radius: 999px;
-		font-size: 0.74rem;
-		font-weight: 650;
-		border: 1px solid var(--ns-border);
-		color: var(--ns-muted);
-	}
-
-	.status-badge.enabled {
-		border-color: var(--ns-primary-border);
-		color: var(--ns-primary);
-		background: var(--ns-primary-soft);
 	}
 </style>

@@ -11,7 +11,7 @@
     display: grid;
     min-height: 100vh;
     place-items: center;
-    color: var(--color-text-secondary, #64748b);
+    color: var(--ns-muted);
     font: inherit;
   }
 </style>

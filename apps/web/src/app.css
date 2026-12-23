@@ -94,6 +94,25 @@ textarea {
   color: var(--ns-danger);
 }
 
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--ns-border);
+  border-radius: 999px;
+  color: var(--ns-muted);
+  font-size: 0.74rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.status-badge.active,
+.status-badge.enabled {
+  border-color: var(--ns-primary-border);
+  background: var(--ns-primary-soft);
+  color: var(--ns-primary);
+}
+
 .auth-form-field {
   display: grid;
   gap: 0.5rem;

@@ -8,6 +8,7 @@
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import FormCheckboxField from '#components/form/FormCheckboxField.svelte';
+	import Input from '#components/ui/Input.svelte';
 	import { AdminAuthPolicySchema } from '#schemas/admin-auth-policy.schema';
 	import type { PageProps } from './$types';
 
@@ -61,11 +62,10 @@
 				<Control>
 					{#snippet children({ props })}
 						<Label class="auth-form-label">SSO session lifetime (hours)</Label>
-						<input
+						<Input
 							{...props}
 							name="sessionLifetimeHours"
 							type="number"
-							class="input"
 							min={1}
 							max={720}
 							step={1}

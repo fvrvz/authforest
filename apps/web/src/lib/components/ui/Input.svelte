@@ -3,7 +3,7 @@
 
 	export type InputProps = Omit<HTMLInputAttributes, 'class' | 'value'> & {
 		class?: string;
-		value?: string;
+		value?: string | number;
 	};
 </script>
 

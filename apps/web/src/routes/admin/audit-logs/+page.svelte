@@ -3,6 +3,7 @@
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import Button from '#components/ui/Button.svelte';
+	import Select from '#components/ui/Select.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -68,11 +69,7 @@
 		<form method="GET" action="/admin/audit-logs" class="audit-filters">
 			<label class="filter-field">
 				<span>Resource</span>
-				<select name="resourceType" class="select" value={data.filters.resourceType}>
-					{#each resourceTypes as option (option.value)}
-						<option value={option.value}>{option.label}</option>
-					{/each}
-				</select>
+				<Select name="resourceType" options={resourceTypes} value={data.filters.resourceType} />
 			</label>
 			<Button type="submit" variant="secondary">Apply filter</Button>
 			{#if data.filters.resourceType || data.filters.action}
