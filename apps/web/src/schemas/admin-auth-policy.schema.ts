@@ -4,6 +4,7 @@ export const AdminAuthPolicySchema = v.object({
   passwordAllowed: v.optional(v.boolean(), false),
   passkeyAllowed: v.optional(v.boolean(), false),
   requireVerifiedEmail: v.optional(v.boolean(), false),
+  requireMfa: v.optional(v.boolean(), false),
   sessionLifetimeHours: v.optional(
     v.pipe(
       v.number("Enter a valid number of hours."),

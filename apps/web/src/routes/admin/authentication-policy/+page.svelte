@@ -59,6 +59,12 @@
 			label="Require verified email"
 			tooltip="Do not issue an authorization code until the member's email address is verified."
 		/>
+		<FormCheckboxField
+			form={policyForm}
+			name="requireMfa"
+			label="Require multi-factor authentication (TOTP)"
+			tooltip="Require enrolled authenticator app or recovery code verification. Make sure administrators enroll under Settings → Security (MFA) before enabling."
+		/>
 		<div class="auth-form-field">
 			<Field form={policyForm} name="sessionLifetimeHours">
 				<Control>
@@ -83,9 +89,9 @@
 			</Field>
 		</div>
 		<Callout variant="info">
-			Administrator TOTP authenticator setup is available under
+			Administrators can enroll an authenticator app and recovery codes under
 			<a href="/admin/settings?tab=security">Settings → Security (MFA)</a>.
-			Organization-wide MFA enforcement during OAuth authorize is not yet wired.
+			When MFA is enrolled, admin sign-in prompts for a 6-digit TOTP or backup recovery code.
 		</Callout>
 
 		<div class="form-actions">

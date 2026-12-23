@@ -10,7 +10,13 @@ import {
   getAdminSession,
   setActiveOrganizationCookie,
 } from "#server/admin-session";
-import { getUserByIdentifier } from "#server/auth-helpers";
+import { getUserByIdentifier, resolveIssuer } from "#server/auth-helpers";
+import {
+  clearMfaChallengeCookie,
+  readMfaChallengeCookie,
+  setMfaChallengeCookie,
+} from "#server/mfa-challenge";
+import { getTotpStatus, verifyUserTotpOrRecovery } from "#server/services/totp";
 import { consumeLoginRateLimit, consumePasskeyRateLimit } from "#server/auth-rate-limit";
 import { createUiSession } from "#server/auth-state";
 import {
@@ -76,12 +82,29 @@ async function finishLogin(userId: string, cookies: Cookies): Promise<never> {
   redirect(303, "/admin/overview");
 }
 
-export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => {
+async function maybeChallengeOrFinish(
+  userId: string,
+  cookies: Cookies,
+  url: URL,
+): Promise<{ mfaRequired: true } | never> {
+  const status = await getTotpStatus(userId);
+  if (status.enabled) {
+    await setMfaChallengeCookie(cookies, userId, resolveIssuer(url.toString()), "/admin/login");
+    return { mfaRequired: true };
+  }
+  return finishLogin(userId, cookies);
+}
+
+export const load: PageServerLoad = async ({ request, url, cookies, setHeaders }) => {
   if (request.method === "GET") {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
   }
   if (await getAdminSession(cookies)) redirect(303, "/admin");
-  return { adminLoginForm: await superValidate(loginAdapter) };
+  const pendingUserId = await readMfaChallengeCookie(cookies, resolveIssuer(url.toString()));
+  return {
+    adminLoginForm: await superValidate(loginAdapter),
+    mfaPending: Boolean(pendingUserId),
+  };
 };
 
 export const actions: Actions = {
@@ -110,7 +133,7 @@ export const actions: Actions = {
     if (!hash || !(await verifyPassword(password, hash)) || !user || !hasPassword) {
       return loginMessage(form, "Invalid username or password.", 400);
     }
-    return finishLogin(user.id, cookies);
+    return maybeChallengeOrFinish(user.id, cookies, url);
   },
   passkeyOptions: async ({ url, cookies, getClientAddress, setHeaders }) => {
     setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
@@ -156,6 +179,25 @@ export const actions: Actions = {
       form.data.credential = "";
       return message(form, "Passkey sign-in could not be completed.", { status: 400 });
     }
-    return finishLogin(user.id, cookies);
+    return maybeChallengeOrFinish(user.id, cookies, url);
+  },
+  verifyMfa: async ({ request, url, cookies, setHeaders }) => {
+    setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+    const issuer = resolveIssuer(url.toString());
+    const userId = await readMfaChallengeCookie(cookies, issuer);
+    if (!userId) {
+      return fail(400, { mfaError: "Your verification session expired. Please sign in again." });
+    }
+    const formData = await request.formData();
+    const code = String(formData.get("code") ?? "").trim();
+    if (!code) {
+      return fail(400, { mfaError: "Enter your 6-digit authenticator code or recovery code." });
+    }
+    const result = await verifyUserTotpOrRecovery(userId, code);
+    if (!result.valid) {
+      return fail(400, { mfaError: "Invalid verification or recovery code." });
+    }
+    clearMfaChallengeCookie(cookies, "/admin/login");
+    return finishLogin(userId, cookies);
   },
 };

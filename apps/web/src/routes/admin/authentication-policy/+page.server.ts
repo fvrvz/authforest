@@ -40,6 +40,7 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
   form.data.passwordAllowed = policy.passwordAllowed;
   form.data.passkeyAllowed = policy.passkeyAllowed;
   form.data.requireVerifiedEmail = policy.requireVerifiedEmail;
+  form.data.requireMfa = policy.requireMfa;
   form.data.sessionLifetimeHours = policy.sessionLifetimeHours;
 
   return { organization: admin.organization, form };
@@ -62,6 +63,7 @@ export const actions: Actions = {
         passwordAllowed: form.data.passwordAllowed,
         passkeyAllowed: form.data.passkeyAllowed,
         requireVerifiedEmail: form.data.requireVerifiedEmail,
+        requireMfa: form.data.requireMfa,
         sessionLifetimeHours: form.data.sessionLifetimeHours,
         updatedAt: new Date().toISOString(),
         updatedBy: admin.user.id,
@@ -81,6 +83,7 @@ export const actions: Actions = {
         passwordAllowed: form.data.passwordAllowed,
         passkeyAllowed: form.data.passkeyAllowed,
         requireVerifiedEmail: form.data.requireVerifiedEmail,
+        requireMfa: form.data.requireMfa,
         sessionLifetimeHours: form.data.sessionLifetimeHours,
       },
     });
