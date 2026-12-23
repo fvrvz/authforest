@@ -12,6 +12,7 @@ import {
 } from "#server/admin-session";
 import { parseClientDetails, parseClientPublicKey } from "#server/services/admin-clients";
 import { parseRegisteredUris } from "#server/oidc-client-config";
+import { resolveIssuer } from "#server/auth-helpers";
 import {
   AdminClientDeleteSchema,
   AdminClientDetailsSchema,
@@ -102,6 +103,7 @@ export const load: PageServerLoad = async ({ request, cookies, params, url, setH
 
   return {
     organization: admin.organization,
+    issuer: resolveIssuer(request.url),
     client: {
       ...clientDetails,
       redirectUris,

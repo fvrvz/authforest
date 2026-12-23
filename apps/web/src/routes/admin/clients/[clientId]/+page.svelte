@@ -18,6 +18,7 @@
 	import FormCheckboxField from '#components/form/FormCheckboxField.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
+	import ClientQuickstartTab from '#components/admin/ClientQuickstartTab.svelte';
 	import {
 		AdminClientDeleteSchema,
 		AdminClientDetailsSchema,
@@ -34,7 +35,7 @@
 	const deletePhrase = $derived(`DELETE ${data.client.clientId}`);
 
 	function resolveTab(raw: string | null): string {
-		if (raw === 'credentials' || raw === 'sign-in') return raw;
+		if (raw === 'credentials' || raw === 'sign-in' || raw === 'quickstart') return raw;
 		return 'general';
 	}
 
@@ -241,6 +242,10 @@
 			value: 'sign-in',
 			label: 'Sign-in methods',
 			badge: methodsForm.isTainted($methodsTainted) ? 'Unsaved' : undefined
+		},
+		{
+			value: 'quickstart',
+			label: 'Quickstart'
 		}
 	]);
 </script>
@@ -561,6 +566,23 @@
 							</div>
 						</form>
 					</section>
+				</div>
+
+				<div
+					role="tabpanel"
+					id="tabpanel-quickstart"
+					aria-labelledby="tab-quickstart"
+					hidden={currentTab !== 'quickstart'}
+					class="tab-panel"
+				>
+					<ClientQuickstartTab
+						issuer={data.issuer}
+						clientId={data.client.clientId}
+						scopes={data.client.scopes}
+						redirectUris={data.client.redirectUris}
+						logoutUris={data.client.logoutUris}
+						authMode={data.client.authMode}
+					/>
 				</div>
 			{/snippet}
 		</Tabs>
