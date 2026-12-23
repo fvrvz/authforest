@@ -97,6 +97,7 @@ export async function handleRefreshTokenGrant(
     return tokenError("server_error", 500, "Refresh token lifetime configuration is invalid.");
   }
   const refreshToken = generateOpaqueToken();
+  const cappedExpiresAtMs = Math.min(nowMs + refreshLifetimeMs, familyExpiresAtMs);
   const rotated = await rotateRefreshToken(
     fields.refreshToken,
     {
@@ -107,7 +108,7 @@ export async function handleRefreshTokenGrant(
       clientId: client.clientId,
       scope: stored.scope,
       authTimeMs,
-      expiresAtMs: nowMs + refreshLifetimeMs,
+      expiresAtMs: cappedExpiresAtMs,
     },
     nowMs,
   );

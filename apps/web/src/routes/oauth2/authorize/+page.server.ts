@@ -16,7 +16,7 @@ import { AuthorizeQuerySchema, RedirectUrisSchema } from "#schemas/oauth.schema"
 import { AuthorizeLoginSchema } from "#schemas/auth.schema";
 import { AuthorizePasskeyVerifySchema } from "#schemas/passkey.schema";
 import { consumeLoginRateLimit, consumePasskeyRateLimit } from "#server/auth-rate-limit";
-import { createUiSession, storeAuthorizationCode } from "#server/auth-state";
+import { createUiSession, getUiSession, storeAuthorizationCode } from "#server/auth-state";
 import {
   buildAuthorizationCodeRedirect,
   buildAuthorizationErrorRedirect,
@@ -292,11 +292,70 @@ async function getDummyPasswordHash(): Promise<string> {
   }
 }
 
-export const load: PageServerLoad = async ({ url, request, setHeaders }) => {
+export const load: PageServerLoad = async ({ url, request, cookies, setHeaders }) => {
   if (request.method === "GET") {
     setHeaders({ "cache-control": "no-store", pragma: "no-cache" });
   }
   const authorization = await getAuthorizationContext(url);
+  const promptParam = readSingleQueryParameter(url, "prompt");
+  const promptTokens =
+    promptParam.ok && promptParam.value
+      ? new Set(promptParam.value.trim().split(/\s+/).filter(Boolean))
+      : new Set<string>();
+  const forceLogin = promptTokens.has("login");
+  const promptNone = promptTokens.has("none");
+
+  if (!forceLogin) {
+    const existingSessionId = cookies.get("af_session");
+    if (existingSessionId) {
+      const uiSession = await getUiSession(existingSessionId);
+      if (uiSession) {
+        const user = await db
+          .select({
+            id: users.id,
+            username: users.username,
+            emailVerified: users.emailVerified,
+          })
+          .from(users)
+          .where(eq(users.id, uiSession.userId))
+          .get();
+        if (
+          user &&
+          (await getActiveOrganizationMembership(user.id, authorization.organizationId)) &&
+          (!authorization.requireVerifiedEmail || user.emailVerified)
+        ) {
+          const code = generateOpaqueToken();
+          await storeAuthorizationCode({
+            code,
+            clientId: authorization.clientId,
+            userId: user.id,
+            username: user.username,
+            redirectUri: authorization.redirectUri,
+            scope: authorization.scope,
+            nonce: authorization.nonce ?? "",
+            codeChallenge: authorization.codeChallenge ?? "",
+            codeChallengeMethod: authorization.codeChallengeMethod ?? "",
+            expiresAtMs: Date.now() + authorizationCodeLifetimeMs,
+          });
+          redirect(
+            303,
+            buildAuthorizationCodeRedirect(authorization.redirectUri, code, authorization.state),
+            { external: true },
+          );
+        }
+      }
+    }
+  }
+
+  if (promptNone) {
+    oauthErrorRedirect(
+      authorization.redirectUri,
+      "login_required",
+      "End-user authentication is required",
+      authorization.state,
+    );
+  }
+
   const form = await superValidate(loginAdapter);
 
   return {

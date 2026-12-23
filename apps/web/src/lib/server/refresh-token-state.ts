@@ -1,4 +1,4 @@
-import { and, eq, exists, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db } from "void/db";
 import { authorizationCodes, refreshTokens } from "@schema";
 import { hashOpaqueToken } from "#server/crypto";
@@ -95,12 +95,6 @@ export async function rotateRefreshToken(
     gt(refreshTokens.expiresAt, now),
     gt(refreshTokens.familyExpiresAt, now),
   );
-  const consumedTokenFilter = and(
-    eq(refreshTokens.jti, oldHash),
-    eq(refreshTokens.familyId, nextToken.familyId),
-    eq(refreshTokens.consumedAt, now),
-    eq(refreshTokens.rotationId, nextHash),
-  );
 
   const results = await db.batch([
     db
@@ -108,30 +102,22 @@ export async function rotateRefreshToken(
       .set({ consumedAt: now, rotationId: nextHash })
       .where(activeTokenFilter),
     db
-      .update(refreshTokens)
-      .set({ expiresAt: expiry, familyExpiresAt: expiry })
-      .where(
-        and(
-          eq(refreshTokens.familyId, nextToken.familyId),
-          exists(db.select({ jti: refreshTokens.jti }).from(refreshTokens).where(consumedTokenFilter)),
-        ),
-      ),
-    db
       .insert(refreshTokens)
       .select(sql`
         SELECT ${nextHash}, ${nextToken.userId}, ${nextToken.username}, ${nextToken.clientId},
-          ${nextToken.scope}, '', ${now}, ${expiry}, ${nextToken.familyId}, ${expiry},
+          ${nextToken.scope}, '', ${now}, ${expiry}, ${nextToken.familyId},
+          (SELECT family_expires_at FROM refresh_tokens WHERE jti = ${oldHash}),
           ${authTime}, NULL, NULL, NULL
         WHERE EXISTS (
           SELECT 1 FROM refresh_tokens
           WHERE jti = ${oldHash} AND family_id = ${nextToken.familyId}
             AND consumed_at = ${now} AND rotation_id = ${nextHash}
-            AND family_expires_at = ${expiry}
+            AND family_expires_at > ${now}
         )
       `),
   ]);
 
-  return results[2]?.meta.changes === 1;
+  return results[1]?.meta.changes === 1;
 }
 
 export async function revokeRefreshTokenFamily(

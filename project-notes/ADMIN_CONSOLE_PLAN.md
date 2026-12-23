@@ -19,6 +19,8 @@
 - Administrators switch organizations from the compact NoStyle dropdown in the sidebar (header on narrow screens). Platform administrators can create an organization at `/admin/organizations/new`; provisioning creates built-in roles and default authentication policy and adds the creator as its initial administrator.
 - The admin header identifies the current context as an IDP organization. OAuth clients such as Clicure are applications registered under an AuthForest organization, not organizations themselves.
 - OIDC authorization, code exchange, refresh, UserInfo, claims, and logout enforce the client-to-organization mapping and active membership.
+- `/oauth2/authorize` reuses valid `af_session` cookies for SSO when the user holds active organization membership and satisfies email-verification policy. `prompt=login` forces fresh authentication, and `prompt=none` returns `error=login_required` when no valid SSO session exists.
+- Refresh-token rotation preserves the original `family_expires_at` boundary and caps rotated `expires_at` to it, preventing unbounded sliding extension.
 - `/admin/overview` summarizes active memberships, applications, roles, groups, and active sessions, displays the 5 most recent audit events, and lists read-only OIDC issuer/endpoints for relying-party setup.
 - `/admin/authentication-policy` controls password/passkey allowance and verified-email requirements. A method must be enabled by both the client and organization. Verified email is enforced before authorization-code issuance. MFA is not yet available; authorization fails closed if the stored MFA requirement is enabled.
 - Login and `/admin` land on the active organization overview; `/admin` selects the first accessible organization if the active-organization cookie is missing or stale.
@@ -30,8 +32,7 @@
 ## Important not-yet-supported behavior
 
 - Group-to-role mapping and OIDC `groups` claims are not implemented yet. Define the group claim/API contract before emitting group claims in OIDC tokens.
-- The authorize flow creates an `af_session` cookie but does not reuse it for later OAuth requests. SSO session reuse is not implemented.
-- Refresh-token families currently have sliding expiry on rotation. Do not expose `session_lifetime_hours` as an organization setting until SSO reuse and an absolute session/token-family boundary are designed and tested. Keep per-client access- and refresh-token expiry behavior unchanged in the meantime.
+- `session_lifetime_hours` is not yet exposed as an organization setting on `/admin/authentication-policy`.
 - No production Cloudflare migration, resource change, or deployment has been run.
 
 ## Remaining sequence
@@ -56,6 +57,6 @@
 ## Validation and conventions
 
 - Use the globally installed `vp` CLI; for the web app run `vp -C apps/web run check`, `vp -C apps/web run test:worker`, and `vp -C apps/web run lint`.
-- Latest admin-slice validation: Svelte/TypeScript check has 0 diagnostics; Worker integration suite passes 18 tests across seven files. Lint has one pre-existing unused-catch warning in untouched `src/lib/server/passkeys.ts:132`. The last unit suite result was 40 tests across nine files and was not rerun for these admin slices.
+- Latest admin-slice validation: Svelte/TypeScript check has 0 diagnostics; Worker integration suite passes 19 tests across eight files. Lint has one pre-existing unused-catch warning in untouched `src/lib/server/passkeys.ts:132`. The last unit suite result was 40 tests across nine files and was not rerun for these admin slices.
 - Worker tests use local D1 and `remoteBindings: false`; they do not prove production bindings/deployments or full relying-party flows.
 - Follow `MEMORY.md` for verified architecture invariants and `AUTHFOREST_V2_PLAN.md` for the broader migration and release plan.
