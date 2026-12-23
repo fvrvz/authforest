@@ -38,7 +38,7 @@
 
 1. **Copy buttons on OIDC endpoints & callback URLs** (`CopyButton.svelte` on `/admin/overview`, `/admin/federation`, `/admin/scim`).
 2. **Edit & toggle dialogs on `/admin/federation`** (rotate client secret without re-entering, toggle enabled/disabled).
-3. **Server-side cursor pagination** on `/admin/audit-logs` and `/admin/sessions` (D1 keyset pagination beyond 100 rows).
+3. **Server-side pagination, filtering & sorting** across `/admin/audit-logs` (done), `/admin/sessions`, `/admin/users`, and `/admin/clients` (using `AdminDataTable`'s search icon, sort controls, and `FilterPopover`).
 4. **CSV export & sorting** on `/admin/audit-logs` for compliance reviews.
 5. **Organization settings** (rename org, copy `id`/`slug`).
 6. **Group-to-role mapping** (optional role grants derived from group memberships).

@@ -21,6 +21,16 @@
 		{ value: 'passkey', label: 'Passkeys' }
 	];
 
+	let activeFilterCount = $derived(
+		(data.filters.resourceType ? 1 : 0) + (data.filters.action ? 1 : 0)
+	);
+
+	const sortOptions = [
+		{ value: 'time', label: 'Time', compare: (a: (typeof data.events)[number], b: (typeof data.events)[number]) => a.createdAt.localeCompare(b.createdAt) },
+		{ value: 'action', label: 'Action', compare: (a: (typeof data.events)[number], b: (typeof data.events)[number]) => a.action.localeCompare(b.action) },
+		{ value: 'resource', label: 'Resource', compare: (a: (typeof data.events)[number], b: (typeof data.events)[number]) => a.resourceType.localeCompare(b.resourceType) }
+	];
+
 	function eventSearchText(event: (typeof data.events)[number]) {
 		return [
 			event.action,
@@ -112,25 +122,30 @@
 			{/snippet}
 		</AdminPageHeading>
 
-		<form method="GET" action="/admin/audit-logs" class="audit-filters">
-			<label class="filter-field">
-				<span>Resource</span>
-				<Select name="resourceType" options={resourceTypes} value={data.filters.resourceType} />
-			</label>
-			<Button type="submit" variant="secondary">Apply filter</Button>
-			{#if data.filters.resourceType || data.filters.action}
-				<a class="clear-link" href="/admin/audit-logs">Clear filters</a>
-			{/if}
-		</form>
-
 		<AdminDataTable
 			caption="Organization audit log"
 			rows={data.events}
 			getRowKey={(event) => event.id}
 			getSearchText={eventSearchText}
+			{sortOptions}
+			{activeFilterCount}
 			columnCount={5}
 			emptyMessage="No audit events recorded yet."
 		>
+			{#snippet filters(close)}
+				<form method="GET" action="/admin/audit-logs" class="popover-filter-form" onsubmit={close}>
+					<label class="filter-field">
+						<span>Resource</span>
+						<Select name="resourceType" options={resourceTypes} value={data.filters.resourceType} />
+					</label>
+					<div class="filter-actions">
+						{#if activeFilterCount > 0}
+							<a class="clear-link" href="/admin/audit-logs" onclick={close}>Clear</a>
+						{/if}
+						<Button type="submit" size="sm">Apply</Button>
+					</div>
+				</form>
+			{/snippet}
 			{#snippet header()}
 				<tr>
 					<th scope="col">Time</th>
@@ -183,27 +198,29 @@
 		padding-block-end: 4rem;
 	}
 
-	.audit-filters {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 0.75rem;
-		margin-block-end: 1.25rem;
+	.popover-filter-form {
+		display: grid;
+		gap: 0.85rem;
 	}
 
 	.filter-field {
 		display: grid;
-		gap: 0.3rem;
-		min-inline-size: 12rem;
+		gap: 0.35rem;
 		font-size: 0.82rem;
 		font-weight: 600;
 	}
 
+	.filter-actions {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.75rem;
+	}
+
 	.clear-link {
-		font-size: 0.84rem;
+		font-size: 0.82rem;
 		font-weight: 600;
 		color: var(--ns-primary);
-		padding-block: 0.55rem;
 		text-decoration: none;
 	}
 
