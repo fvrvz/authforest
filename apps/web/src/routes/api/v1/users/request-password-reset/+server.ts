@@ -1,6 +1,8 @@
 import * as v from "valibot";
 import type { RequestHandler } from "./$types";
 import { RequestPasswordResetSchema } from "#schemas/password-reset.schema";
+import { resolveIssuer } from "#server/auth-helpers";
+import { sendPasswordResetEmail } from "#server/services/email";
 import { createPasswordResetToken } from "#server/services/password-reset";
 
 const GENERIC_MESSAGE =
@@ -25,7 +27,12 @@ export const POST: RequestHandler = async ({ request }) => {
     );
   }
 
-  await createPasswordResetToken(parsed.output.email);
+  const result = await createPasswordResetToken(parsed.output.email);
+  if (result.created) {
+    const issuer = resolveIssuer(request.url);
+    const resetUrl = `${issuer}/reset-password?token=${encodeURIComponent(result.token)}`;
+    await sendPasswordResetEmail({ to: result.email, resetUrl });
+  }
   return Response.json(
     { message: GENERIC_MESSAGE },
     { status: 200, headers: { "cache-control": "no-store" } },
