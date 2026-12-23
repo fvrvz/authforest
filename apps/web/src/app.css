@@ -115,13 +115,23 @@ textarea {
 
 .auth-form-field {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.45rem;
+  align-content: start;
+}
+
+.auth-form-field :is(input, select, textarea, .input, .select, .textarea) {
+  margin: 0;
 }
 
 .auth-form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
   color: var(--ns-text);
   font-size: 0.84rem;
   font-weight: 650;
+  line-height: 1.25;
 }
 
 .auth-form-description {

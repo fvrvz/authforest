@@ -6,11 +6,20 @@
 		type FormPathLeaves
 	} from 'sveltekit-superforms';
 	import { untrack } from 'svelte';
+	import InfoTip from '#components/ui/InfoTip.svelte';
 	import Select from '#components/ui/Select.svelte';
 	import type { FormValues, SelectFieldProps } from '#types/forms';
 
-	let { form, name, label, options, id, description, ...rest }: SelectFieldProps<T, U> =
-		$props();
+	let {
+		form,
+		name,
+		label,
+		options,
+		id,
+		description,
+		tooltip,
+		...rest
+	}: SelectFieldProps<T, U> = $props();
 	const { value, constraints } = formFieldProxy(
 		untrack(() => form),
 		untrack(() => name)
@@ -21,7 +30,12 @@
 	<Field {form} {name}>
 		<Control {id}>
 			{#snippet children({ props })}
-				<Label class="auth-form-label">{label}</Label>
+				<span class="label-with-tip">
+					<Label class="auth-form-label">{label}</Label>
+					{#if tooltip}
+						<InfoTip content={tooltip} />
+					{/if}
+				</span>
 				<Select {...props} {name} {options} {...$constraints} {...rest} bind:value={$value} />
 			{/snippet}
 		</Control>
@@ -31,3 +45,16 @@
 		<FieldErrors class="auth-form-errors" />
 	</Field>
 </div>
+
+<style>
+	.label-with-tip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+
+	.label-with-tip :global(.auth-form-label) {
+		margin: 0;
+		line-height: 1.25;
+	}
+</style>

@@ -241,7 +241,7 @@
 <style>
 	.scope-field {
 		display: grid;
-		gap: 0.5rem;
+		gap: 0.45rem;
 	}
 
 	.label-with-tip {

@@ -120,7 +120,7 @@
 <style>
 	.uri-list-field {
 		display: grid;
-		gap: 0.6rem;
+		gap: 0.45rem;
 		min-inline-size: 0;
 		margin: 0;
 		padding: 0;
