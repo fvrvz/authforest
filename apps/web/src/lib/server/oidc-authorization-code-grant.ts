@@ -78,6 +78,7 @@ export async function handleAuthorizationCodeGrant(
     pendingCode.issuedAtMs,
     pendingCode.nonce || undefined,
     issuer,
+    membership.groups,
   );
   if (!pair.ok) {
     return tokenError("server_error", 500, "Token generation failed.");

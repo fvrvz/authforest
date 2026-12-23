@@ -62,7 +62,7 @@
 		<AdminPageHeading
 			eyebrow={data.organization.slug}
 			title="Groups"
-			description="Organize members within this organization into named groups. Groups do not change OIDC claims or role grants yet."
+			description="Organize members within this organization into named groups. Group names are emitted as the org_groups claim in OIDC access and ID tokens."
 		>
 			{#snippet actions()}
 				<Button onclick={openCreateGroupDialog}>

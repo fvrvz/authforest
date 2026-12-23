@@ -1,6 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "void/db";
 import {
+  organizationGroupMemberships,
+  organizationGroups,
   organizationMembershipRoles,
   organizationMemberships,
   organizationRoles,
@@ -20,7 +22,11 @@ export function defaultOrganizationRoleId(roleId: string): string {
 export async function getActiveOrganizationMembership(
   userId: string,
   organizationId: string,
-): Promise<{ readonly id: string; readonly roles: ReadonlyArray<string> } | null> {
+): Promise<{
+  readonly id: string;
+  readonly roles: ReadonlyArray<string>;
+  readonly groups: ReadonlyArray<string>;
+} | null> {
   const rows = await db
     .select({
       id: organizationMemberships.id,
@@ -52,8 +58,28 @@ export async function getActiveOrganizationMembership(
     );
   const membershipId = rows[0]?.id;
   if (!membershipId) return null;
+
+  const groupRows = await db
+    .select({ name: organizationGroups.name })
+    .from(organizationGroupMemberships)
+    .innerJoin(
+      organizationGroups,
+      and(
+        eq(organizationGroups.id, organizationGroupMemberships.groupId),
+        eq(organizationGroups.organizationId, organizationGroupMemberships.organizationId),
+      ),
+    )
+    .where(
+      and(
+        eq(organizationGroupMemberships.organizationId, organizationId),
+        eq(organizationGroupMemberships.membershipId, membershipId),
+      ),
+    )
+    .orderBy(organizationGroups.name);
+
   return {
     id: membershipId,
     roles: rows.flatMap((row) => (row.roleName ? [row.roleName] : [])),
+    groups: groupRows.map((row) => row.name),
   };
 }

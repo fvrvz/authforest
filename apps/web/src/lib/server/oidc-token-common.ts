@@ -60,6 +60,7 @@ export async function signTokenPair(
   authTimeMs: number,
   nonce: string | undefined,
   issuer: string,
+  organizationGroups: ReadonlyArray<string> = [],
 ): Promise<
   | {
       readonly ok: true;
@@ -82,12 +83,14 @@ export async function signTokenPair(
     scope,
     org_id: organizationId,
     org_roles: [...organizationRoles],
+    org_groups: [...organizationGroups],
   };
   const idTokenClaims: Record<string, string | boolean | number | string[]> = {
     sub: user.id,
     auth_time: Math.floor(authTimeMs / 1000),
     org_id: organizationId,
     org_roles: [...organizationRoles],
+    org_groups: [...organizationGroups],
   };
   if (nonce) {
     idTokenClaims.nonce = nonce;

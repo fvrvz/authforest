@@ -136,8 +136,21 @@ describe("SSO session reuse and absolute refresh-token family boundary", () => {
         }),
       );
       expect(rotateRes.status).toBe(200);
-      const tokenPayload = (await rotateRes.json()) as { refresh_token?: string };
+      const tokenPayload = (await rotateRes.json()) as {
+        access_token?: string;
+        id_token?: string;
+        refresh_token?: string;
+      };
       expect(tokenPayload.refresh_token).toBeTruthy();
+      expect(tokenPayload.access_token).toBeTruthy();
+      expect(tokenPayload.id_token).toBeTruthy();
+
+      const decodeClaims = (jwt: string) =>
+        JSON.parse(atob(jwt.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/"))) as {
+          org_groups?: string[];
+        };
+      expect(decodeClaims(tokenPayload.access_token!).org_groups).toEqual([]);
+      expect(decodeClaims(tokenPayload.id_token!).org_groups).toEqual([]);
 
       const nextHash = await hashOpaqueToken(tokenPayload.refresh_token!);
       const nextRow = await env.DB.prepare(

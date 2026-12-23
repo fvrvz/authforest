@@ -15,7 +15,7 @@
 - Multi-tenant schema: organizations, memberships, tenant roles, client mappings, organization policies, audit-event storage, and platform admins.
 - Organization selection and request-time authorization. The `af_organization` cookie is only a selector; every admin request revalidates tenant access.
 - Tenant-scoped client and people/role administration. Global profile and existing passkey management remain platform-admin-only.
-- People administration is separated into `/admin/users`, `/admin/roles`, and `/admin/groups`; searchable NoStyle-styled tables expose icon actions with tooltips, and create/edit/profile/membership forms use the shared dialog service. Groups support tenant-scoped CRUD, duplicate-name conflict handling, and active member assignment/removal (without emitting OIDC group claims or role mappings yet).
+- People administration is separated into `/admin/users`, `/admin/roles`, and `/admin/groups`; searchable NoStyle-styled tables expose icon actions with tooltips, and create/edit/profile/membership forms use the shared dialog service. Groups support tenant-scoped CRUD, duplicate-name conflict handling, active member assignment/removal, and emit tenant-scoped `org_groups` claims in OIDC access and ID tokens.
 - Administrators switch organizations from the compact NoStyle dropdown in the sidebar (header on narrow screens). Platform administrators can create an organization at `/admin/organizations/new`; provisioning creates built-in roles and default authentication policy and adds the creator as its initial administrator.
 - The admin header identifies the current context as an IDP organization. OAuth clients such as Clicure are applications registered under an AuthForest organization, not organizations themselves.
 - OIDC authorization, code exchange, refresh, UserInfo, claims, and logout enforce the client-to-organization mapping and active membership.
@@ -31,7 +31,7 @@
 
 ## Important not-yet-supported behavior
 
-- Group-to-role mapping and OIDC `groups` claims are not implemented yet. Define the group claim/API contract before emitting group claims in OIDC tokens.
+- Group-to-role mapping is not implemented yet (`org_groups` claims are emitted in OIDC access and ID tokens, without automatic role grants).
 - No production Cloudflare migration, resource change, or deployment has been run.
 
 ## Remaining sequence

@@ -87,6 +87,7 @@ export async function handleRefreshTokenGrant(
     authTimeMs,
     undefined,
     resolveIssuer(request.url),
+    membership.groups,
   );
   if (!pair.ok) {
     return tokenError("server_error", 500, "Token generation failed.");
