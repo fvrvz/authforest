@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { superForm, type SuperValidated } from 'sveltekit-superforms';
 	import { ShieldMinus, ShieldPlus } from 'lucide-svelte';
@@ -23,7 +22,7 @@
 		removeRoleFormData: SuperValidated<AdminGroupRoleInput>;
 	} = $props();
 
-	let roleIdSet = $derived(new SvelteSet(group.roleIds));
+	let roleIdSet = $derived(new Set(group.roleIds));
 	let assignedRoles = $derived(roles.filter((role) => roleIdSet.has(role.id)));
 	let availableRoles = $derived(roles.filter((role) => !roleIdSet.has(role.id)));
 	let selectOptions = $derived(

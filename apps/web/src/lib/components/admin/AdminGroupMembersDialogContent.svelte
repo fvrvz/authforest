@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { superForm, type SuperValidated } from 'sveltekit-superforms';
 	import { UserMinus, UserPlus } from 'lucide-svelte';
@@ -23,7 +22,7 @@
 		removeMemberFormData: SuperValidated<AdminGroupMemberInput>;
 	} = $props();
 
-	let memberIdSet = $derived(new SvelteSet(group.membershipIds));
+	let memberIdSet = $derived(new Set(group.membershipIds));
 	let currentMembers = $derived(members.filter((m) => memberIdSet.has(m.membershipId)));
 	let availableMembers = $derived(members.filter((m) => !memberIdSet.has(m.membershipId)));
 	let selectOptions = $derived(

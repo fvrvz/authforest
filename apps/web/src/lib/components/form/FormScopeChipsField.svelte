@@ -16,7 +16,6 @@
 
 <script lang="ts" generics="T extends FormValues, U extends FormPathLeaves<T, string>">
 	import { untrack } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
 	import { Control, Description, Field, FieldErrors } from 'formsnap';
 	import {
 		formFieldProxy,
@@ -64,7 +63,7 @@
 			.map((item) => item.trim())
 			.filter(Boolean)
 	);
-	const selectedSet = $derived(new SvelteSet(selectedScopes));
+	const selectedSet = $derived(new Set(selectedScopes));
 
 	const filteredOptions = $derived.by(() => {
 		const needle = query.trim().toLowerCase();
