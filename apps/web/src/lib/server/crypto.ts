@@ -5,7 +5,14 @@ export {
   hashPassword,
   verifyPassword,
 } from "./password-crypto";
-export { generateOpaqueToken, hashOpaqueToken, verifyPkceS256 } from "./token-crypto";
+export {
+  generateClientSecret,
+  generateOpaqueToken,
+  hashClientSecret,
+  hashOpaqueToken,
+  verifyClientSecretHash,
+  verifyPkceS256,
+} from "./token-crypto";
 export { getPublicJwks, getSigningKeyMaterial } from "./signing-keys";
 export {
   InvalidOidcAccessTokenError,

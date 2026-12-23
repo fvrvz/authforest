@@ -47,6 +47,10 @@ export const AdminClientPublicKeySchema = v.object({
   publicKey: v.pipe(v.string(), v.minLength(1), v.maxLength(4096)),
 });
 
+export const AdminClientSecretRotateSchema = v.object({
+  clientId,
+});
+
 export const AdminClientDeleteSchema = v.object({
   clientId,
   confirmation: v.pipe(v.string(), v.minLength(1), v.maxLength(135)),
@@ -56,4 +60,5 @@ export type AdminClientRegistrationInput = v.InferOutput<typeof AdminClientRegis
 export type AdminClientDetailsInput = v.InferOutput<typeof AdminClientDetailsSchema>;
 export type AdminClientMethodsInput = v.InferOutput<typeof AdminClientMethodsSchema>;
 export type AdminClientPublicKeyInput = v.InferOutput<typeof AdminClientPublicKeySchema>;
+export type AdminClientSecretRotateInput = v.InferOutput<typeof AdminClientSecretRotateSchema>;
 export type AdminClientDeleteInput = v.InferOutput<typeof AdminClientDeleteSchema>;

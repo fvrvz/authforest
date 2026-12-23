@@ -12,11 +12,14 @@ vi.mock("./kv-stores", () => ({
   },
 }));
 import {
+  generateClientSecret,
+  hashClientSecret,
   hashPassword,
   getSigningKeyMaterial,
   needsPasswordRehash,
   signHs256Jwt,
   signRs256Jwt,
+  verifyClientSecretHash,
   verifyHs256Jwt,
   verifyOidcAccessToken,
   verifyOidcIdTokenHint,
@@ -81,8 +84,20 @@ describe("password hash compatibility", () => {
     const [prefix, , salt, derivedKey] = passwordHash.split("$");
 
     expect(needsPasswordRehash(bcryptHash)).toBe(true);
-    expect(needsPasswordRehash(`${prefix}$100000$${salt}$${derivedKey}`)).toBe(true);
+    expect(needsPasswordRehash(`${prefix}$50000$${salt}$${derivedKey}`)).toBe(true);
     expect(needsPasswordRehash(passwordHash)).toBe(false);
+  });
+
+  it("hashes and verifies Workers-safe SHA-256 client secrets", async () => {
+    const secret = generateClientSecret();
+    expect(secret.startsWith("af_cs_")).toBe(true);
+    const hash = await hashClientSecret(secret);
+    expect(hash.startsWith("sha256$")).toBe(true);
+
+    await expect(verifyClientSecretHash(secret, hash)).resolves.toBe(true);
+    await expect(verifyClientSecretHash(`${secret}x`, hash)).resolves.toBe(false);
+    await expect(verifyClientSecretHash(secret, "sha256$invalid")).resolves.toBe(false);
+    await expect(verifyClientSecretHash(secret, "pbkdf2_sha256$100000$x$y")).resolves.toBe(false);
   });
 });
 

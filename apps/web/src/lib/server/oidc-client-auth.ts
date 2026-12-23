@@ -2,7 +2,7 @@ import { and, eq, lte } from "drizzle-orm";
 import { decodeProtectedHeader, errors, importJWK, jwtVerify, type JWK } from "jose";
 import { db } from "void/db";
 import { clientAssertionJtis, oauthClients, organizationClients, organizations } from "@schema";
-import { hashOpaqueToken, verifyPassword } from "#server/crypto";
+import { hashOpaqueToken, verifyClientSecretHash, verifyPassword } from "#server/crypto";
 import { resolveIssuer } from "#server/auth-helpers";
 import { ensureSeeded } from "#server/seed";
 import {
@@ -184,7 +184,9 @@ export async function authenticateOAuthClient(
   } else if (
     client.clientPublicJwk !== null ||
     !hasAuthenticatedClient(client, authentication) ||
-    !(await verifyPassword(authentication.clientSecret, client.clientSecretHash))
+    !(client.clientSecretHash.startsWith("sha256$")
+      ? await verifyClientSecretHash(authentication.clientSecret, client.clientSecretHash)
+      : await verifyPassword(authentication.clientSecret, client.clientSecretHash))
   ) {
     return {
       ok: false,

@@ -17,13 +17,16 @@ import {
   AdminClientDetailsSchema,
   AdminClientMethodsSchema,
   AdminClientPublicKeySchema,
+  AdminClientSecretRotateSchema,
 } from "#schemas/admin-client.schema";
+import { generateClientSecret, hashClientSecret } from "#server/crypto";
 import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
 const detailsAdapter = valibot(AdminClientDetailsSchema);
 const methodsAdapter = valibot(AdminClientMethodsSchema);
 const publicKeyAdapter = valibot(AdminClientPublicKeySchema);
+const rotateSecretAdapter = valibot(AdminClientSecretRotateSchema);
 const deleteAdapter = valibot(AdminClientDeleteSchema);
 
 export const load: PageServerLoad = async ({ request, cookies, params, url, setHeaders }) => {
@@ -43,6 +46,7 @@ export const load: PageServerLoad = async ({ request, cookies, params, url, setH
       clientId: oauthClients.clientId,
       clientName: oauthClients.clientName,
       clientType: oauthClients.clientType,
+      clientSecretHash: oauthClients.clientSecretHash,
       clientPublicJwk: oauthClients.clientPublicJwk,
       redirectUrisJson: oauthClients.redirectUrisJson,
       postLogoutRedirectUrisJson: oauthClients.postLogoutRedirectUrisJson,
@@ -65,14 +69,24 @@ export const load: PageServerLoad = async ({ request, cookies, params, url, setH
   const redirectUris = parseRegisteredUris(client.redirectUrisJson);
   const logoutUris = parseRegisteredUris(client.postLogoutRedirectUrisJson);
   if (!redirectUris || !logoutUris) error(500, "OAuth client redirect URI configuration is invalid");
-  const { clientPublicJwk, ...clientDetails } = client;
+  const { clientPublicJwk, clientSecretHash, ...clientDetails } = client;
+  const authMode: "public" | "private_key_jwt" | "client_secret" =
+    client.clientType === "public"
+      ? "public"
+      : clientPublicJwk
+        ? "private_key_jwt"
+        : "client_secret";
+  const secretConfigured =
+    Boolean(clientSecretHash) && !clientSecretHash.startsWith("!");
 
-  const [detailsForm, methodsForm, publicKeyForm, deleteForm] = await Promise.all([
-    superValidate(detailsAdapter, { id: `admin-client-details-${client.clientId}` }),
-    superValidate(methodsAdapter, { id: `admin-client-methods-${client.clientId}` }),
-    superValidate(publicKeyAdapter, { id: `admin-client-public-key-${client.clientId}` }),
-    superValidate(deleteAdapter, { id: `admin-client-delete-${client.clientId}` }),
-  ]);
+  const [detailsForm, methodsForm, publicKeyForm, rotateSecretForm, deleteForm] =
+    await Promise.all([
+      superValidate(detailsAdapter, { id: `admin-client-details-${client.clientId}` }),
+      superValidate(methodsAdapter, { id: `admin-client-methods-${client.clientId}` }),
+      superValidate(publicKeyAdapter, { id: `admin-client-public-key-${client.clientId}` }),
+      superValidate(rotateSecretAdapter, { id: `admin-client-rotate-secret-${client.clientId}` }),
+      superValidate(deleteAdapter, { id: `admin-client-delete-${client.clientId}` }),
+    ]);
   detailsForm.data.clientId = client.clientId;
   detailsForm.data.clientName = client.clientName;
   detailsForm.data.redirectUris = redirectUris.join("\n");
@@ -83,6 +97,7 @@ export const load: PageServerLoad = async ({ request, cookies, params, url, setH
   methodsForm.data.password = client.passwordLoginEnabled;
   methodsForm.data.passkey = client.passkeyLoginEnabled;
   publicKeyForm.data.clientId = client.clientId;
+  rotateSecretForm.data.clientId = client.clientId;
   deleteForm.data.clientId = client.clientId;
 
   return {
@@ -91,12 +106,15 @@ export const load: PageServerLoad = async ({ request, cookies, params, url, setH
       ...clientDetails,
       redirectUris,
       logoutUris,
+      authMode,
       publicKeyConfigured: Boolean(clientPublicJwk),
+      secretConfigured,
     },
     forms: {
       details: detailsForm,
       methods: methodsForm,
       publicKey: publicKeyForm,
+      rotateSecret: rotateSecretForm,
       deleteClient: deleteForm,
     },
     created: url.searchParams.get("created") === "1",
@@ -289,5 +307,51 @@ export const actions: Actions = {
       resourceId: params.clientId,
     });
     return message(form, "Public key saved.");
+  },
+  rotateSecret: async ({ request, cookies, params, setHeaders }) => {
+    setHeaders({ "cache-control": "no-store", "referrer-policy": "no-referrer" });
+    const admin = await requireOrganizationAdminSession(cookies);
+    const form = await superValidate(request, rotateSecretAdapter);
+    if (!form.valid) return fail(400, { form });
+    if (form.data.clientId !== params.clientId) {
+      return message(form, "Client ID does not match this application.", { status: 400 });
+    }
+    const generatedSecret = generateClientSecret();
+    const clientSecretHash = await hashClientSecret(generatedSecret);
+    const updated = await db
+      .update(oauthClients)
+      .set({
+        clientSecretHash,
+        clientPublicJwk: null,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(oauthClients.clientId, params.clientId),
+          eq(oauthClients.clientType, "confidential"),
+          sql`EXISTS (
+            SELECT 1 FROM organization_clients
+            WHERE organization_clients.client_id = oauth_clients.client_id
+              AND organization_clients.organization_id = ${admin.organization.id}
+          )`,
+        ),
+      )
+      .returning({ id: oauthClients.id })
+      .get();
+    if (!updated) return message(form, "Confidential application not found.", { status: 404 });
+    await recordAuditEvent({
+      organizationId: admin.organization.id,
+      actorId: admin.user.id,
+      action: "client.secret_rotated",
+      resourceType: "client",
+      resourceId: params.clientId,
+    });
+    return {
+      form: {
+        ...form,
+        message: "New client secret generated. Copy it now; it will not be shown again.",
+      },
+      generatedSecret,
+    };
   },
 };

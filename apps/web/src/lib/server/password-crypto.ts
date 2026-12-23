@@ -1,7 +1,7 @@
 import { compare as compareBcrypt, getRounds as getBcryptRounds, truncates } from "bcryptjs";
 import { constantTimeEqual, fromBase64Url, toBase64Url } from "./crypto-encoding";
 
-const PBKDF2_ITERATIONS = 600_000;
+const PBKDF2_ITERATIONS = 100_000;
 const MAX_PBKDF2_ITERATIONS = 1_000_000;
 const PBKDF2_PREFIX = "pbkdf2_sha256";
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
@@ -73,7 +73,15 @@ export async function verifyPassword(password: string, storedHash: string): Prom
   }
   const salt = fromBase64Url(saltText);
   const expected = fromBase64Url(expectedText);
-  const actual = await derivePbkdf2(password, salt, iterations);
+  let actual: Uint8Array;
+  try {
+    actual = await derivePbkdf2(password, salt, iterations);
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === "NotSupportedError") {
+      return false;
+    }
+    throw cause;
+  }
   return constantTimeEqual(actual, expected);
 }
 
