@@ -55,6 +55,12 @@ export default defineConfig({
         config: "./.void-wrangler.jsonc",
         platformProxy: { configPath: "./.void-wrangler.jsonc" },
       }),
+      csrf: {
+        // OAuth2 backchannel endpoints (/oauth2/token, /oauth2/revoke) are called
+        // server-to-server without a matching Origin header. Same-origin CSRF
+        // protection for browser/cookie routes is enforced in src/hooks.server.ts.
+        trustedOrigins: ["*"],
+      },
     }),
   ],
 });

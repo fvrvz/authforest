@@ -1,8 +1,35 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { AppError, toSafeAppError } from '#lib/errors/app-error.ts';
 
+const CSRF_EXEMPT_PREFIXES = ['/oauth2/token', '/oauth2/revoke', '/scim/v2/', '/api/v1/'];
+
+function isFormContentType(request: Request): boolean {
+	const type = request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() ?? '';
+	return (
+		type === 'application/x-www-form-urlencoded' ||
+		type === 'multipart/form-data' ||
+		type === 'text/plain'
+	);
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.requestId = crypto.randomUUID();
+
+	const { request, url } = event;
+	const isMutation =
+		request.method === 'POST' ||
+		request.method === 'PUT' ||
+		request.method === 'PATCH' ||
+		request.method === 'DELETE';
+	const isExempt = CSRF_EXEMPT_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
+
+	if (isMutation && !isExempt && isFormContentType(request)) {
+		const origin = request.headers.get('origin');
+		if (origin !== url.origin) {
+			return new Response('Cross-site POST form submissions are forbidden', { status: 403 });
+		}
+	}
+
 	return resolve(event);
 };
 
