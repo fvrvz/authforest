@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import { createDebouncedStore } from '@nostyle/svelte';
+	import { createDebouncedStore } from '#utils/debounce';
 	import Input from '#components/ui/Input.svelte';
 
 	type Props<T> = {

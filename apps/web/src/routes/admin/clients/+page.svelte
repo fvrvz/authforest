@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { AppWindow, ArrowRight, Copy, Plus } from 'lucide-svelte';
-	import { createDebouncedStore } from '@nostyle/svelte';
+	import { createDebouncedStore } from '#utils/debounce';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import Callout from '#components/ui/Callout.svelte';
 	import AdminTooltip from '#components/admin/AdminTooltip.svelte';
