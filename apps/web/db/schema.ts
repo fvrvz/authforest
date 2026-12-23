@@ -419,6 +419,22 @@ export const passkeyEnrollments = sqliteTable("passkey_enrollments", {
   expiresAt: integer("expires_at").notNull(),
 });
 
+export const userTotpCredentials = sqliteTable("user_totp_credentials", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  secretEncrypted: text("secret_encrypted").notNull(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
+  recoveryCodeHashesJson: text("recovery_code_hashes_json").notNull().default("[]"),
+  lastUsedStep: integer("last_used_step"),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
 export const passkeyChallenges = sqliteTable("passkey_challenges", {
   sessionHash: text("session_hash").primaryKey(),
   challenge: text("challenge").notNull(),
