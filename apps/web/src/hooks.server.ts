@@ -12,6 +12,32 @@ function isFormContentType(request: Request): boolean {
 	);
 }
 
+function isSameOriginMutation(request: Request, expectedOrigin: string): boolean {
+	const origin = request.headers.get('origin');
+	if (origin && origin !== 'null') {
+		return origin === expectedOrigin;
+	}
+
+	const secFetchSite = request.headers.get('sec-fetch-site');
+	if (secFetchSite === 'same-origin') {
+		return true;
+	}
+	if (secFetchSite === 'cross-site') {
+		return false;
+	}
+
+	const referer = request.headers.get('referer');
+	if (referer) {
+		try {
+			return new URL(referer).origin === expectedOrigin;
+		} catch {
+			return false;
+		}
+	}
+
+	return false;
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.requestId = crypto.randomUUID();
 
@@ -24,8 +50,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const isExempt = CSRF_EXEMPT_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
 
 	if (isMutation && !isExempt && isFormContentType(request)) {
-		const origin = request.headers.get('origin');
-		if (origin !== url.origin) {
+		if (!isSameOriginMutation(request, url.origin)) {
 			return new Response('Cross-site POST form submissions are forbidden', { status: 403 });
 		}
 	}
