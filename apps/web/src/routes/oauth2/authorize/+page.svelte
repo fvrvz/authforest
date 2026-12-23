@@ -150,6 +150,7 @@
 					{passwordVisible ? 'Hide' : 'Show'}
 				</Button>
 			</div>
+			<a class="forgot-password-link" href="/reset-password">Forgot password?</a>
 			{/if}
 
 			<Field form={authorizationForm} name="consent">

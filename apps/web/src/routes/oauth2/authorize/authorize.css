@@ -152,6 +152,17 @@
   line-height: 1.5;
 }
 
+.forgot-password-link {
+  justify-self: start;
+  font-size: 0.85rem;
+  color: var(--ns-primary);
+  text-decoration: none;
+}
+
+.forgot-password-link:hover {
+  text-decoration: underline;
+}
+
 .authorize-safety {
   margin: 0;
   padding-block-start: 1rem;

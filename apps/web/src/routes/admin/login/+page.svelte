@@ -73,6 +73,7 @@
 	<form method="POST" action="?/password" use:enhance>
 		<FormField form={loginForm} id="username" name="username" label="Username or email" autocomplete="username" maxlength={254} />
 		<FormField form={loginForm} id="password" name="password" label="Password" type="password" autocomplete="current-password" maxlength={1024} />
+		<a class="forgot-link" href="/reset-password">Forgot password?</a>
 		{#if $message}<Callout variant="danger">{$message}</Callout>{/if}
 		<Button type="submit" loading={$submitting}>Sign in</Button>
 	</form>
@@ -81,4 +82,6 @@
 <style>
 	.admin-login { max-width: 32rem; margin: 4rem auto; padding: 1.5rem; }
 	form { display: grid; gap: 0.75rem; }
+	.forgot-link { justify-self: start; font-size: 0.85rem; color: var(--ns-primary); text-decoration: none; }
+	.forgot-link:hover { text-decoration: underline; }
 </style>
