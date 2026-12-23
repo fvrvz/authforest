@@ -62,3 +62,57 @@ export async function sendPasswordResetEmail(params: {
     return { sent: false, reason: "provider_error" };
   }
 }
+
+export async function sendInviteEmail(params: {
+  to: string;
+  organizationName: string;
+  enrollmentUrl: string;
+}): Promise<EmailSendResult> {
+  const apiKey = readOptionalEnv("EMAIL_API_KEY");
+  const from = readOptionalEnv("EMAIL_FROM");
+  if (!apiKey || !from) {
+    console.info(
+      JSON.stringify({ event: "email.skipped", template: "user_invite", reason: "not_configured" }),
+    );
+    return { sent: false, reason: "not_configured" };
+  }
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [params.to],
+        subject: `Set up your ${params.organizationName} account on AuthForest`,
+        text: [
+          `You have been invited to ${params.organizationName} on AuthForest.`,
+          "",
+          `Activate your account and register a passkey (link expires in 72 hours): ${params.enrollmentUrl}`,
+          "",
+          "If you were not expecting this invitation, you can ignore this email.",
+        ].join("\n"),
+      }),
+    });
+
+    if (!response.ok) {
+      console.warn(
+        JSON.stringify({
+          event: "email.failed",
+          template: "user_invite",
+          status: response.status,
+        }),
+      );
+      return { sent: false, reason: "provider_error" };
+    }
+    return { sent: true };
+  } catch {
+    console.warn(
+      JSON.stringify({ event: "email.failed", template: "user_invite", reason: "network_error" }),
+    );
+    return { sent: false, reason: "provider_error" };
+  }
+}

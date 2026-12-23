@@ -4,9 +4,18 @@ import {
   organizationMembershipRoles,
   organizationMemberships,
   organizationRoles,
+  organizations,
+  passkeyEnrollments,
   users,
 } from "@schema";
-import { PASSKEY_ONLY_PASSWORD_HASH } from "#server/crypto";
+import { resolveIssuer } from "#server/auth-helpers";
+import {
+  generateOpaqueToken,
+  hashOpaqueToken,
+  PASSKEY_ONLY_PASSWORD_HASH,
+} from "#server/crypto";
+import { recordAuditEvent } from "#server/services/audit-log";
+import { sendInviteEmail } from "#server/services/email";
 import {
   authenticateScimRequest,
   scimError,
@@ -70,7 +79,7 @@ export const GET: RequestHandler = async ({ request, url }) => {
   });
 };
 
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async ({ request, url }) => {
   const auth = await authenticateScimRequest(request);
   if (!auth.ok) return auth.response;
 
@@ -161,15 +170,54 @@ export const POST: RequestHandler = async ({ request }) => {
     }
   }
 
+  const shouldInvite = url.searchParams.get("invite") === "1" || body.sendInvite === true;
+  let enrollmentUrl: string | undefined;
+  if (shouldInvite) {
+    const token = generateOpaqueToken();
+    const tokenHash = await hashOpaqueToken(token);
+    await db
+      .insert(passkeyEnrollments)
+      .values({
+        tokenHash,
+        userId: user.id,
+        expiresAt: Date.now() + 72 * 60 * 60 * 1000,
+      })
+      .run();
+    const issuer = resolveIssuer(request.url);
+    enrollmentUrl = `${issuer}/passkeys/enroll#token=${encodeURIComponent(token)}`;
+    const org = await db
+      .select({ name: organizations.name })
+      .from(organizations)
+      .where(eq(organizations.id, auth.organizationId))
+      .get();
+    await sendInviteEmail({
+      to: user.email,
+      organizationName: org?.name ?? "AuthForest",
+      enrollmentUrl,
+    });
+  }
+
+  await recordAuditEvent({
+    organizationId: auth.organizationId,
+    actorId: null,
+    action: "user.created",
+    resourceType: "user",
+    resourceId: user.id,
+    metadata: { source: "scim", invited: shouldInvite },
+  });
+
   return scimJson(
-    toScimUser({
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      status: "active",
-    }),
+    {
+      ...toScimUser({
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        status: "active",
+      }),
+      ...(enrollmentUrl ? { enrollmentUrl } : {}),
+    },
     201,
   );
 };

@@ -45,7 +45,11 @@
 	}
 </script>
 
-<nav class:vertical={orientation === 'vertical'} aria-label="Administration">
+<nav
+	class:vertical={orientation === 'vertical'}
+	aria-label="Administration"
+	data-sveltekit-preload-data="hover"
+>
 	{#each links as link (link.href)}
 		{@const Icon = link.icon}
 		<a

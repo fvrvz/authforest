@@ -7,6 +7,7 @@ import {
   scimJson,
   SCIM_USER_SCHEMA,
 } from "#server/services/scim-auth";
+import { recordAuditEvent } from "#server/services/audit-log";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ request, params }) => {
@@ -79,6 +80,15 @@ export const DELETE: RequestHandler = async ({ request, params }) => {
       ),
     )
     .run();
+
+  await recordAuditEvent({
+    organizationId: auth.organizationId,
+    actorId: null,
+    action: "user.deleted",
+    resourceType: "user",
+    resourceId: params.userId,
+    metadata: { source: "scim" },
+  });
 
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 };

@@ -50,7 +50,8 @@
 12. **Outbound HMAC-signed Webhooks** (`/admin/webhooks` — security & audit event delivery).
 13. **Explainable Auth Decision Log** (record why login/token exchanges succeed or fail, zero secrets).
 14. **OIDC Device Authorization Grant (RFC 8628)** for CLIs and kiosk/tablet clients.
-15. **User self-service `/account` portal** (profile, passkeys, TOTP MFA, recovery codes, active sessions).
+15. **User self-service `/account` portal** (profile, passkeys, TOTP MFA, recovery codes, active sessions) (done).
+16. **CliCure clinic & doctor onboarding — Option B (future):** One AuthForest Organization per clinic (stronger B2B tenant isolation for per-clinic SSO/IdP/policies) via `POST /api/v1/organizations` + `POST /api/v1/organizations/:slug/invites`. Option A (single org with clinics as Groups via SCIM 2.0) is the active implementation.
 
 ## Validation and conventions
 
