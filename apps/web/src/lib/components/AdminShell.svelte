@@ -158,7 +158,7 @@
 	.admin-workspace {
 		display: grid;
 		width: min(100% - 2rem, 76rem);
-		grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+		grid-template-columns: 14rem minmax(0, 1fr);
 		gap: clamp(1.5rem, 4vw, 3.5rem);
 		margin-inline: auto;
 		padding-block: clamp(2rem, 4vw, 3rem) 5rem;

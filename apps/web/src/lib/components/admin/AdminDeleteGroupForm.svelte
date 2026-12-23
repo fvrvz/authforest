@@ -64,9 +64,3 @@
 		</Button>
 	</AdminTooltip>
 </form>
-
-<style>
-	:global(.danger-action) {
-		color: var(--ns-danger);
-	}
-</style>

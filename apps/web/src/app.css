@@ -66,6 +66,10 @@
   }
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   min-width: 20rem;
   margin: 0;
@@ -75,8 +79,19 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
+}
+
+.danger-action {
+  color: var(--ns-danger);
+}
+
+.danger-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ns-danger) 10%, transparent);
+  color: var(--ns-danger);
 }
 
 .auth-form-field {
