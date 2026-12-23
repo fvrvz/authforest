@@ -76,4 +76,7 @@
   - Wire `cleanupExpiredAuthRecords()` (`apps/web/src/lib/server/services/maintenance.ts`) to a daily Cloudflare Workers Cron Trigger.
   - Wire transactional email delivery for `createPasswordResetToken()` once email provider secrets are configured.
   - Rehearse v1 D1 data import (bcrypt hashes, roles, OAuth clients, RSA key) in a disposable D1 database and run staging CliCure/BillEase E2E verification (invalidating v1 tokens on cutover).
-- **Current feature work:** Upstream OIDC federation (tenant-configured external IdPs with encrypted secrets, PKCE/state/nonce, safe callbacks), followed by downstream SAML 2.0 IdP and inbound SCIM 2.0. Push each coherent completed slice. Ask before any Cloudflare production change/deployment.
+- **Deferred SAML 2.0 runtime (until a concrete SAML-only consumer needs it):**
+  - Foundation already exists (`apps/web/src/lib/server/services/saml-idp.ts` and `GET /saml/[organizationSlug]/metadata`).
+  - Defer `/admin/saml` UI, SP registration table, X.509 signing certificate `<md:KeyDescriptor>`, XML-DSig signing, and `GET/POST /saml/[organizationSlug]/sso` — CliCure, BillEase, and FaySo apps all use OIDC + PKCE.
+- **Current feature work:** Upstream OIDC federation and inbound SCIM 2.0 are implemented and pushed. Ask before any Cloudflare production change/deployment.
