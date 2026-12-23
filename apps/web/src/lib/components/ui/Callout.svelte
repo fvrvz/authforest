@@ -3,7 +3,7 @@
 
 	export type CalloutVariant = 'info' | 'success' | 'warning' | 'danger';
 
-	export type Props = {
+	export type CalloutProps = {
 		variant?: CalloutVariant;
 		title?: string;
 		children?: Snippet;
@@ -13,7 +13,7 @@
 <script lang="ts">
 	import Alert from '@nostyle/svelte/components/Alert.svelte';
 
-	let { variant = 'info', title = '', children }: Props = $props();
+	let { variant = 'info', title = '', children }: CalloutProps = $props();
 </script>
 
 <div class="callout" data-variant={variant}>

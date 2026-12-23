@@ -1,14 +1,14 @@
 <script lang="ts" module>
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
-	export type Props = Omit<HTMLInputAttributes, 'checked' | 'class' | 'type'> & {
+	export type CheckboxProps = Omit<HTMLInputAttributes, 'checked' | 'class' | 'type'> & {
 		checked?: boolean;
 		class?: string;
 	};
 </script>
 
 <script lang="ts">
-	let { checked = $bindable(false), class: className, ...rest }: Props = $props();
+	let { checked = $bindable(false), class: className, ...rest }: CheckboxProps = $props();
 </script>
 
 <input

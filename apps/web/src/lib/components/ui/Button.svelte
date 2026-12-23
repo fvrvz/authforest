@@ -12,7 +12,7 @@
 		| 'danger';
 	export type ButtonSize = 'sm' | 'md' | 'lg';
 
-	export type Props = Omit<HTMLButtonAttributes, 'children' | 'class'> & {
+	export type ButtonProps = Omit<HTMLButtonAttributes, 'children' | 'class'> & {
 		children: Snippet;
 		variant?: ButtonVariant;
 		size?: ButtonSize;
@@ -33,7 +33,7 @@
 		class: className,
 		element = $bindable(),
 		...rest
-	}: Props = $props();
+	}: ButtonProps = $props();
 </script>
 
 <button

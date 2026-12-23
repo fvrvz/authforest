@@ -2,7 +2,7 @@
 	import type { HTMLSelectAttributes } from 'svelte/elements';
 	import type { SelectOption } from '#types/forms';
 
-	export type Props = Omit<HTMLSelectAttributes, 'class' | 'value'> & {
+	export type SelectProps = Omit<HTMLSelectAttributes, 'class' | 'value'> & {
 		class?: string;
 		value?: string;
 		options: SelectOption[];
@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	let { class: className, value = $bindable(''), options, ...rest }: Props = $props();
+	let { class: className, value = $bindable(''), options, ...rest }: SelectProps = $props();
 </script>
 
 <select {...rest} class={`select${className ? ` ${className}` : ''}`} bind:value>
