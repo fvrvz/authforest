@@ -4,7 +4,7 @@ import {
   getAdminOrganizationSession,
   getAdminSession,
 } from "#server/admin-session";
-import { listOrganizationAuditEvents } from "#server/services/audit-log";
+import { listOrganizationAuditEventsPage } from "#server/services/audit-log";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ request, url, cookies, setHeaders }) => {
@@ -21,18 +21,23 @@ export const load: PageServerLoad = async ({ request, url, cookies, setHeaders }
 
   const resourceType = url.searchParams.get("resourceType")?.trim() || undefined;
   const action = url.searchParams.get("action")?.trim() || undefined;
-  const events = await listOrganizationAuditEvents(admin.organization.id, {
-    limit: 100,
+  const cursor = url.searchParams.get("cursor")?.trim() || undefined;
+  const page = await listOrganizationAuditEventsPage(admin.organization.id, {
+    limit: 50,
+    cursor,
     resourceType,
     action,
   });
 
   return {
     organization: admin.organization,
-    events,
+    events: page.events,
+    hasMore: page.hasMore,
+    nextCursor: page.nextCursor,
     filters: {
       resourceType: resourceType ?? "",
       action: action ?? "",
+      cursor: cursor ?? "",
     },
   };
 };

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Download } from 'lucide-svelte';
 	import AdminDataTable from '#components/admin/AdminDataTable.svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
@@ -40,6 +41,44 @@
 		}).format(new Date(ms));
 	}
 
+	function csvCell(value: string) {
+		const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+		return `"${safe.replace(/"/g, '""')}"`;
+	}
+
+	function exportCsv() {
+		const headers = ['time', 'action', 'actor_username', 'actor_email', 'resource_type', 'resource_id', 'metadata'];
+		const rows = data.events.map((event) =>
+			[
+				event.createdAt,
+				event.action,
+				event.actorUsername ?? 'System',
+				event.actorEmail ?? '',
+				event.resourceType,
+				event.resourceId ?? '',
+				event.metadataJson
+			]
+				.map(csvCell)
+				.join(',')
+		);
+		const csv = [headers.join(','), ...rows].join('\n');
+		const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `audit-logs-${data.organization.slug}.csv`;
+		link.click();
+		URL.revokeObjectURL(url);
+	}
+
+	function cursorHref(nextCursor: string) {
+		const params = new URLSearchParams();
+		if (data.filters.resourceType) params.set('resourceType', data.filters.resourceType);
+		if (data.filters.action) params.set('action', data.filters.action);
+		params.set('cursor', nextCursor);
+		return `/admin/audit-logs?${params.toString()}`;
+	}
+
 	function formatMetadata(json: string) {
 		if (!json || json === '{}') return '—';
 		try {
@@ -63,8 +102,15 @@
 		<AdminPageHeading
 			eyebrow={data.organization.slug}
 			title="Audit logs"
-			description="Recent administrative actions recorded for this organization (up to 100 most recent events). Secrets and tokens are never stored."
-		/>
+			description="Administrative actions recorded for this organization. Secrets and tokens are never stored."
+		>
+			{#snippet actions()}
+				<Button variant="secondary" disabled={data.events.length === 0} onclick={exportCsv}>
+					<Download size={16} aria-hidden="true" />
+					Export CSV
+				</Button>
+			{/snippet}
+		</AdminPageHeading>
 
 		<form method="GET" action="/admin/audit-logs" class="audit-filters">
 			<label class="filter-field">
@@ -116,6 +162,19 @@
 				</tr>
 			{/snippet}
 		</AdminDataTable>
+
+		{#if data.filters.cursor || data.hasMore}
+			<nav class="cursor-nav" aria-label="Audit log cursor pagination">
+				{#if data.filters.cursor}
+					<a class="btn btn-secondary" href="/admin/audit-logs">Back to latest</a>
+				{:else}
+					<span></span>
+				{/if}
+				{#if data.hasMore && data.nextCursor}
+					<a class="btn btn-secondary" href={cursorHref(data.nextCursor)}>Load older events</a>
+				{/if}
+			</nav>
+		{/if}
 	</main>
 </AdminShell>
 
@@ -181,5 +240,17 @@
 		font-size: 0.82rem;
 		max-inline-size: 20rem;
 		overflow-wrap: anywhere;
+	}
+
+	.cursor-nav {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-block-start: 1.25rem;
+	}
+
+	.cursor-nav a {
+		text-decoration: none;
 	}
 </style>

@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, lt } from "drizzle-orm";
 import { db } from "void/db";
 import { organizationAuditEvents, users } from "@schema";
 
@@ -83,4 +83,50 @@ export async function listOrganizationAuditEvents(
     .where(and(...conditions))
     .orderBy(desc(organizationAuditEvents.createdAt))
     .limit(safeLimit);
+}
+
+export type AuditEventPage = {
+  events: AuditEventRecord[];
+  hasMore: boolean;
+  nextCursor: string | null;
+};
+
+export async function listOrganizationAuditEventsPage(
+  organizationId: string,
+  options: { limit?: number; cursor?: string; action?: string; resourceType?: string } = {},
+): Promise<AuditEventPage> {
+  const safeLimit = Math.max(1, Math.min(options.limit ?? 50, MAX_AUDIT_LIMIT));
+  const conditions = [eq(organizationAuditEvents.organizationId, organizationId)];
+  if (options.action) {
+    conditions.push(eq(organizationAuditEvents.action, options.action));
+  }
+  if (options.resourceType) {
+    conditions.push(eq(organizationAuditEvents.resourceType, options.resourceType));
+  }
+  if (options.cursor) {
+    conditions.push(lt(organizationAuditEvents.createdAt, options.cursor));
+  }
+
+  const rows = await db
+    .select({
+      id: organizationAuditEvents.id,
+      action: organizationAuditEvents.action,
+      resourceType: organizationAuditEvents.resourceType,
+      resourceId: organizationAuditEvents.resourceId,
+      requestId: organizationAuditEvents.requestId,
+      metadataJson: organizationAuditEvents.metadataJson,
+      createdAt: organizationAuditEvents.createdAt,
+      actorUsername: users.username,
+      actorEmail: users.email,
+    })
+    .from(organizationAuditEvents)
+    .leftJoin(users, eq(organizationAuditEvents.actorId, users.id))
+    .where(and(...conditions))
+    .orderBy(desc(organizationAuditEvents.createdAt))
+    .limit(safeLimit + 1);
+
+  const hasMore = rows.length > safeLimit;
+  const events = hasMore ? rows.slice(0, safeLimit) : rows;
+  const nextCursor = hasMore ? (events.at(-1)?.createdAt ?? null) : null;
+  return { events, hasMore, nextCursor };
 }
