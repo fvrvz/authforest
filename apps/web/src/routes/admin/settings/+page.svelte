@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { enhance as kitEnhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { superForm } from 'sveltekit-superforms';
-	import { Building2, Hash } from 'lucide-svelte';
+	import { Building2, Hash, ShieldCheck } from 'lucide-svelte';
 	import AdminPageHeading from '#components/AdminPageHeading';
 	import AdminShell from '#components/AdminShell';
 	import FormField from '#components/form/FormField.svelte';
@@ -11,16 +12,66 @@
 	import Callout from '#components/ui/Callout.svelte';
 	import CopyButton from '#components/ui/CopyButton.svelte';
 	import InfoTip from '#components/ui/InfoTip.svelte';
-	import { AdminOrganizationRenameSchema } from '#schemas/admin-organization-settings.schema';
+	import Tabs, { type TabItem } from '#components/ui/Tabs.svelte';
+	import {
+		AdminOrganizationRenameSchema,
+		TotpConfirmSchema
+	} from '#schemas/admin-organization-settings.schema';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const tabItems = $derived<TabItem[]>([
+		{ value: 'organization', label: 'Organization' },
+		{
+			value: 'security',
+			label: 'Security (MFA)',
+			badge: data.totpStatus.enabled ? 'Active' : undefined
+		}
+	]);
+
+	function resolveTab(raw: string | null): string {
+		return raw === 'security' ? 'security' : 'organization';
+	}
+
+	let activeTab = $state(untrack(() => resolveTab(page.url.searchParams.get('tab'))));
+
+	function handleTabChange(next: string) {
+		const url = new URL(page.url.href);
+		if (next === 'organization') url.searchParams.delete('tab');
+		else url.searchParams.set('tab', next);
+		window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`);
+	}
+
+	let totpSetup = $state<{ secret: string; otpauthUri: string } | null>(null);
+	let recoveryCodes = $state<string[] | null>(null);
+	let totpBusy = $state(false);
 
 	const renameForm = superForm(untrack(() => data.form), {
 		validators: valibotClient(AdminOrganizationRenameSchema),
 		validationMethod: 'onblur'
 	});
 	const { enhance, submitting, message } = renameForm;
+
+	const totpConfirmForm = superForm(untrack(() => data.totpConfirmForm), {
+		validators: valibotClient(TotpConfirmSchema),
+		validationMethod: 'onsubmit',
+		onResult({ result }) {
+			if (
+				result.type === 'success' &&
+				result.data &&
+				Array.isArray(result.data.recoveryCodes)
+			) {
+				recoveryCodes = result.data.recoveryCodes as string[];
+				totpSetup = null;
+			}
+		}
+	});
+	const {
+		enhance: confirmEnhance,
+		submitting: confirming,
+		message: confirmMessage
+	} = totpConfirmForm;
 </script>
 
 <svelte:head>
@@ -32,85 +83,253 @@
 	<main class="org-settings">
 		<AdminPageHeading
 			eyebrow={data.organization.slug}
-			title="Organization settings"
-			description="Manage your IDP organization display name and copy tenant identifiers for API or SCIM integration."
+			title="Settings"
+			description="Manage your IDP organization details, tenant identifiers, and administrator MFA."
 		/>
 
-		<section class="settings-section" aria-labelledby="org-identifiers-title">
-			<div class="section-heading">
-				<div class="section-icon">
-					<Hash size={19} aria-hidden="true" />
-				</div>
-				<div>
-					<h2 id="org-identifiers-title">Tenant identifiers</h2>
-					<p>Read-only identifiers used in OIDC claims, SCIM routes, and audit exports.</p>
-				</div>
-			</div>
+		<Tabs
+			items={tabItems}
+			bind:value={activeTab}
+			ariaLabel="Settings sections"
+			onchange={handleTabChange}
+		>
+			{#snippet children(currentTab)}
+				<div
+					role="tabpanel"
+					id="tabpanel-organization"
+					aria-labelledby="tab-organization"
+					hidden={currentTab !== 'organization'}
+					class="tab-panel"
+				>
+					<section class="settings-section" aria-labelledby="org-identifiers-title">
+						<div class="section-heading">
+							<div class="section-icon">
+								<Hash size={19} aria-hidden="true" />
+							</div>
+							<div>
+								<h2 id="org-identifiers-title">Tenant identifiers</h2>
+								<p>Read-only identifiers used in OIDC claims, SCIM routes, and audit exports.</p>
+							</div>
+						</div>
 
-			<div class="identifier-grid">
-				<div class="identifier-box">
-					<span class="identifier-label">
-						<span>Organization ID</span>
-						<InfoTip content="Emitted as the org_id claim in OIDC access and ID tokens." />
-					</span>
-					<div class="identifier-value">
-						<code>{data.organization.id}</code>
-						<CopyButton
-							value={data.organization.id}
-							label="Copy organization ID"
-							successMessage="Organization ID copied to clipboard."
-						/>
-					</div>
+						<div class="identifier-grid">
+							<div class="identifier-box">
+								<span class="identifier-label">
+									<span>Organization ID</span>
+									<InfoTip content="Emitted as the org_id claim in OIDC access and ID tokens." />
+								</span>
+								<div class="identifier-value">
+									<code>{data.organization.id}</code>
+									<CopyButton
+										value={data.organization.id}
+										label="Copy organization ID"
+										successMessage="Organization ID copied to clipboard."
+									/>
+								</div>
+							</div>
+
+							<div class="identifier-box">
+								<span class="identifier-label">
+									<span>Organization slug</span>
+									<InfoTip content="URL-safe identifier used in SAML metadata and organization-scoped admin routes." />
+								</span>
+								<div class="identifier-value">
+									<code>{data.organization.slug}</code>
+									<CopyButton
+										value={data.organization.slug}
+										label="Copy organization slug"
+										successMessage="Organization slug copied to clipboard."
+									/>
+								</div>
+							</div>
+						</div>
+					</section>
+
+					<section class="settings-section" aria-labelledby="org-profile-title">
+						<div class="section-heading">
+							<div class="section-icon">
+								<Building2 size={19} aria-hidden="true" />
+							</div>
+							<div>
+								<h2 id="org-profile-title">Organization profile</h2>
+								<p>Shown in the admin console navigation and organization switcher.</p>
+							</div>
+						</div>
+
+						{#if $message}
+							<Callout variant={page.status >= 400 ? 'danger' : 'success'}>
+								{$message}
+							</Callout>
+						{/if}
+
+						<form class="settings-form" method="POST" action="?/rename" use:enhance>
+							<FormField
+								form={renameForm}
+								name="name"
+								label="Organization name"
+								tooltip="Display name shown to administrators. Changing this does not change the organization ID or slug."
+								minlength={2}
+								maxlength={120}
+							/>
+							<div class="form-actions">
+								<Button type="submit" loading={$submitting}>Save organization name</Button>
+							</div>
+						</form>
+					</section>
 				</div>
 
-				<div class="identifier-box">
-					<span class="identifier-label">
-						<span>Organization slug</span>
-						<InfoTip content="URL-safe identifier used in SAML metadata and organization-scoped admin routes." />
-					</span>
-					<div class="identifier-value">
-						<code>{data.organization.slug}</code>
-						<CopyButton
-							value={data.organization.slug}
-							label="Copy organization slug"
-							successMessage="Organization slug copied to clipboard."
-						/>
-					</div>
-				</div>
-			</div>
-		</section>
+				<div
+					role="tabpanel"
+					id="tabpanel-security"
+					aria-labelledby="tab-security"
+					hidden={currentTab !== 'security'}
+					class="tab-panel"
+				>
+					<section class="settings-section" aria-labelledby="mfa-totp-title">
+						<div class="section-heading">
+							<div class="section-icon">
+								<ShieldCheck size={19} aria-hidden="true" />
+							</div>
+							<div>
+								<h2 id="mfa-totp-title">Authenticator app (TOTP)</h2>
+								<p>
+									{#if data.totpStatus.enabled}
+										Enabled — {data.totpStatus.remainingRecoveryCodes} backup recovery codes remaining.
+									{:else}
+										Add an RFC 6238 authenticator app (1Password, Google Authenticator, Authy) for
+										time-based one-time passwords.
+									{/if}
+								</p>
+							</div>
+						</div>
 
-		<section class="settings-section" aria-labelledby="org-profile-title">
-			<div class="section-heading">
-				<div class="section-icon">
-					<Building2 size={19} aria-hidden="true" />
-				</div>
-				<div>
-					<h2 id="org-profile-title">Organization profile</h2>
-					<p>Shown in the admin console navigation and organization switcher.</p>
-				</div>
-			</div>
+						{#if recoveryCodes}
+							<Callout variant="warning">
+								<div class="secret-reveal">
+									<strong>Save these one-time recovery codes now.</strong>
+									<p>Each code can be used once if you lose access to your authenticator app.</p>
+									<div class="recovery-grid">
+										{#each recoveryCodes as code (code)}
+											<code>{code}</code>
+										{/each}
+									</div>
+									<div class="form-actions">
+										<CopyButton
+											value={recoveryCodes.join('\n')}
+											label="Copy all recovery codes"
+											successMessage="Recovery codes copied to clipboard."
+										/>
+									</div>
+								</div>
+							</Callout>
+						{/if}
 
-			{#if $message}
-				<Callout variant={page.status >= 400 ? 'danger' : 'success'}>
-					{$message}
-				</Callout>
-			{/if}
+						{#if totpSetup}
+							<div class="identifier-grid">
+								<div class="identifier-box">
+									<span class="identifier-label">
+										<span>Setup key (Base32)</span>
+										<InfoTip content="Enter this key manually in your authenticator app." />
+									</span>
+									<div class="identifier-value">
+										<code>{totpSetup.secret}</code>
+										<CopyButton
+											value={totpSetup.secret}
+											label="Copy setup key"
+											successMessage="TOTP setup key copied."
+										/>
+									</div>
+								</div>
 
-			<form class="settings-form" method="POST" action="?/rename" use:enhance>
-				<FormField
-					form={renameForm}
-					name="name"
-					label="Organization name"
-					tooltip="Display name shown to administrators. Changing this does not change the organization ID or slug."
-					minlength={2}
-					maxlength={120}
-				/>
-				<div class="form-actions">
-					<Button type="submit" loading={$submitting}>Save organization name</Button>
+								<div class="identifier-box">
+									<span class="identifier-label">
+										<span>otpauth URI</span>
+										<InfoTip content="Paste into an authenticator or QR generator to enroll." />
+									</span>
+									<div class="identifier-value">
+										<code class="uri-preview">{totpSetup.otpauthUri}</code>
+										<CopyButton
+											value={totpSetup.otpauthUri}
+											label="Copy otpauth URI"
+											successMessage="otpauth URI copied."
+										/>
+									</div>
+								</div>
+							</div>
+
+							{#if $confirmMessage && !recoveryCodes}
+								<Callout variant={page.status >= 400 ? 'danger' : 'success'}>
+									{$confirmMessage}
+								</Callout>
+							{/if}
+
+							<form class="settings-form" method="POST" action="?/confirmTotp" use:confirmEnhance>
+								<FormField
+									form={totpConfirmForm}
+									name="code"
+									label="Verification code"
+									tooltip="Enter the current 6-digit code generated by your authenticator app to confirm setup."
+									autocomplete="one-time-code"
+									inputmode="numeric"
+									placeholder="123456"
+									maxlength={6}
+								/>
+								<div class="form-actions">
+									<Button type="submit" loading={$confirming}>Verify and enable MFA</Button>
+								</div>
+							</form>
+						{:else if !data.totpStatus.enabled}
+							<form
+								method="POST"
+								action="?/beginTotp"
+								use:kitEnhance={() => {
+									totpBusy = true;
+									return async ({ result, update }) => {
+										totpBusy = false;
+										if (
+											result.type === 'success' &&
+											result.data &&
+											result.data.totpSetup
+										) {
+											totpSetup = result.data.totpSetup as {
+												secret: string;
+												otpauthUri: string;
+											};
+											recoveryCodes = null;
+										}
+										await update();
+									};
+								}}
+							>
+								<div class="form-actions">
+									<Button type="submit" loading={totpBusy}>Set up authenticator app</Button>
+								</div>
+							</form>
+						{:else}
+							<form
+								method="POST"
+								action="?/disableTotp"
+								use:kitEnhance={() => {
+									totpBusy = true;
+									return async ({ update }) => {
+										totpBusy = false;
+										recoveryCodes = null;
+										totpSetup = null;
+										await update();
+									};
+								}}
+							>
+								<div class="form-actions">
+									<Button type="submit" variant="danger" loading={totpBusy}>
+										Disable authenticator app
+									</Button>
+								</div>
+							</form>
+						{/if}
+					</section>
 				</div>
-			</form>
-		</section>
+			{/snippet}
+		</Tabs>
 	</main>
 </AdminShell>
 
@@ -120,6 +339,16 @@
 		gap: 1rem;
 		width: 100%;
 		padding-block-end: 4rem;
+	}
+
+	.tab-panel {
+		display: grid;
+		gap: 1rem;
+		width: 100%;
+	}
+
+	.tab-panel[hidden] {
+		display: none;
 	}
 
 	.settings-section {
@@ -199,6 +428,37 @@
 		overflow-wrap: anywhere;
 		font-size: 0.86rem;
 		font-weight: 560;
+	}
+
+	.uri-preview {
+		font-size: 0.75rem;
+		max-inline-size: 100%;
+	}
+
+	.secret-reveal {
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	.secret-reveal p {
+		margin: 0;
+		font-size: 0.84rem;
+	}
+
+	.recovery-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+		gap: 0.45rem;
+		padding: 0.75rem;
+		border: 1px solid var(--ns-border);
+		border-radius: var(--ns-radius-sm);
+		background: var(--ns-surface);
+	}
+
+	.recovery-grid code {
+		font-size: 0.86rem;
+		font-weight: 600;
+		text-align: center;
 	}
 
 	.settings-form {

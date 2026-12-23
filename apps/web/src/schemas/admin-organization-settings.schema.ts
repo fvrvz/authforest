@@ -9,4 +9,13 @@ export const AdminOrganizationRenameSchema = v.object({
   ),
 });
 
+export const TotpConfirmSchema = v.object({
+  code: v.pipe(
+    v.string(),
+    v.trim(),
+    v.regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app."),
+  ),
+});
+
 export type AdminOrganizationRenameInput = v.InferOutput<typeof AdminOrganizationRenameSchema>;
+export type TotpConfirmInput = v.InferOutput<typeof TotpConfirmSchema>;
