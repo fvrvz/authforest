@@ -23,6 +23,7 @@
 - `/admin/authentication-policy` controls password/passkey allowance and verified-email requirements. A method must be enabled by both the client and organization. Verified email is enforced before authorization-code issuance. MFA is not yet available; authorization fails closed if the stored MFA requirement is enabled.
 - Login and `/admin` land on the active organization overview; `/admin` selects the first accessible organization if the active-organization cookie is missing or stale.
 - Authenticated organization pages share a responsive branded shell with organization context, active icon navigation, a mobile drawer, theme control, and icon-based sign-out with NoStyle tooltips.
+- `/admin/sessions` provides tenant-scoped active refresh-token/session inspection (bounded to 100 most recent) with single-session, per-user, and per-application revocation using confirm dialogs and cross-tenant isolation. Revocation also records the paired access token JTI in `revoked_access_tokens`.
 - Application management is split into `/admin/clients` (lightweight list), `/admin/clients/new` (registration), and `/admin/clients/[clientId]` (settings). Deletion uses a modal requiring the exact phrase `DELETE <clientId>` and remains organization-scoped server-side.
 
 ## Important not-yet-supported behavior
