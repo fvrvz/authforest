@@ -23,6 +23,8 @@
 </script>
 
 <script lang="ts">
+	import Spinner from '@nostyle/svelte/components/Spinner.svelte';
+
 	let {
 		children,
 		type = 'button',
@@ -34,6 +36,8 @@
 		element = $bindable(),
 		...rest
 	}: ButtonProps = $props();
+
+	const isIconOnly = $derived(Boolean(className && /\bbtn-icon\b/.test(className)));
 </script>
 
 <button
@@ -44,7 +48,14 @@
 	disabled={disabled || loading}
 	aria-busy={loading ? 'true' : undefined}
 >
-	{@render children()}
+	{#if loading}
+		<Spinner size="sm" color="current" variant="ring" label="Loading" />
+		{#if !isIconOnly}
+			{@render children()}
+		{/if}
+	{:else}
+		{@render children()}
+	{/if}
 </button>
 
 <style>

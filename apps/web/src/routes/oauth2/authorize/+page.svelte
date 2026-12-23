@@ -179,7 +179,7 @@
 				</Button>
 			{/if}
 			{#if data.passkeyLoginEnabled}
-				<Button type="button" disabled={passkeyPending} onclick={signInWithPasskey}>
+				<Button type="button" loading={passkeyPending} onclick={signInWithPasskey}>
 					{passkeyPending ? 'Waiting for passkey…' : 'Sign in with passkey'}
 				</Button>
 			{/if}

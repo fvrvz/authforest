@@ -117,7 +117,7 @@
 		<h1>Administrator sign in</h1>
 		<p>Sign in with an administrator account to manage AuthForest.</p>
 		<p>Passkey sign-in requires a passkey you have already registered. After signing in with a password, create an enrollment link under Users and roles.</p>
-		<Button type="button" disabled={pending} onclick={signInWithPasskey}>
+		<Button type="button" loading={pending} onclick={signInWithPasskey}>
 			{pending ? 'Waiting for passkey…' : 'Sign in with a passkey'}
 		</Button>
 		{#if passkeyError}<Callout variant="danger">{passkeyError}</Callout>{/if}

@@ -22,6 +22,7 @@
 	const { confirmations, toasts } = getUiServices();
 
 	let revealedSecret = $state<string | null>(null);
+	let busyHookId = $state<string | null>(null);
 
 	const createForm = superForm(untrack(() => data.createForm), {
 		validators: valibotClient(AdminCreateWebhookSchema),
@@ -171,14 +172,18 @@
 									<form
 										method="POST"
 										action="?/toggle"
-										use:kitEnhance={() => async ({ update }) => {
-											await update();
-											toasts.push({
-												title: 'Updated',
-												description: `${hook.name} ${hook.enabled ? 'paused' : 'enabled'}.`,
-												variant: 'success',
-												durationMs: 3000
-											});
+										use:kitEnhance={() => {
+											busyHookId = hook.id;
+											return async ({ update }) => {
+												busyHookId = null;
+												await update();
+												toasts.push({
+													title: 'Updated',
+													description: `${hook.name} ${hook.enabled ? 'paused' : 'enabled'}.`,
+													variant: 'success',
+													durationMs: 3000
+												});
+											};
 										}}
 									>
 										<HiddenInput name="webhookId" value={hook.id} />
@@ -187,6 +192,7 @@
 												type="submit"
 												variant="ghost"
 												class="btn-icon"
+												loading={busyHookId === hook.id}
 												aria-label={hook.enabled ? `Pause ${hook.name}` : `Enable ${hook.name}`}
 											>
 												<Power size={16} aria-hidden="true" />
@@ -207,7 +213,9 @@
 												cancel();
 												return;
 											}
+											busyHookId = hook.id;
 											return async ({ update }) => {
+												busyHookId = null;
 												await update();
 												toasts.push({
 													title: 'Deleted',
@@ -224,6 +232,7 @@
 												type="submit"
 												variant="ghost"
 												class="btn-icon danger-action"
+												loading={busyHookId === hook.id}
 												aria-label={`Delete ${hook.name}`}
 											>
 												<Trash2 size={16} aria-hidden="true" />
