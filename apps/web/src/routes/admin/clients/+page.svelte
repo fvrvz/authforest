@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { AppWindow, ArrowRight, Copy, Plus } from 'lucide-svelte';
+	import { AppWindow, ArrowRight, Copy, Plus, Search } from 'lucide-svelte';
 	import { createDebouncedStore } from '#utils/debounce';
 	import Card from '@nostyle/svelte/components/Card.svelte';
 	import Callout from '#components/ui/Callout.svelte';
@@ -77,15 +77,19 @@
 		{/if}
 
 		{#if data.clients.length > 0}
-			<label class="client-search">
-				<span>Search applications</span>
-				<Input
-					type="search"
-					autocomplete="off"
-					placeholder="Filter by name, client ID, or type…"
-					bind:value={search}
-				/>
-			</label>
+			<div class="client-search">
+				<span class="search-label">Search applications</span>
+				<div class="search-wrap">
+					<Search size={15} class="search-icon" aria-hidden="true" />
+					<Input
+						type="search"
+						autocomplete="off"
+						aria-label="Search applications"
+						placeholder="Filter by name, client ID, or type…"
+						bind:value={search}
+					/>
+				</div>
+			</div>
 
 			{#if filteredClients.length > 0}
 				<ul class="application-list" aria-label="Registered applications">
@@ -174,10 +178,31 @@
 	.client-search {
 		display: grid;
 		gap: 0.35rem;
-		max-inline-size: 24rem;
+		max-inline-size: 26rem;
 		margin-block-end: 1rem;
-		font-size: 0.85rem;
+		font-size: 0.82rem;
 		font-weight: 600;
+		color: var(--ns-muted);
+	}
+
+	.search-wrap {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+
+	.search-wrap :global(.search-icon) {
+		position: absolute;
+		inset-inline-start: 0.75rem;
+		color: var(--ns-muted);
+		pointer-events: none;
+	}
+
+	.search-wrap :global(.input) {
+		box-sizing: border-box;
+		inline-size: 100%;
+		min-block-size: 2.6rem;
+		padding-inline-start: 2.3rem;
 	}
 
 	.application-list {
