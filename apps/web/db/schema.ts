@@ -455,3 +455,22 @@ export const oidcFederationStates = sqliteTable(
   },
   (table) => [index("oidc_federation_states_expires_at_idx").on(table.expiresAt)],
 );
+
+export const organizationScimTokens = sqliteTable(
+  "organization_scim_tokens",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    prefix: text("prefix").notNull(),
+    lastUsedAt: text("last_used_at"),
+    revokedAt: text("revoked_at"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (table) => [index("organization_scim_tokens_org_idx").on(table.organizationId)],
+);

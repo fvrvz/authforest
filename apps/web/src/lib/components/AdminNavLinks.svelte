@@ -5,6 +5,7 @@
 		Globe,
 		KeyRound,
 		LayoutDashboard,
+		RefreshCw,
 		ScrollText,
 		ShieldCheck,
 		Shield,
@@ -27,6 +28,7 @@
 		{ href: '/admin/groups', label: 'Groups', icon: UsersRound },
 		{ href: '/admin/sessions', label: 'Sessions', icon: KeyRound },
 		{ href: '/admin/federation', label: 'Federation', icon: Globe },
+		{ href: '/admin/scim', label: 'SCIM', icon: RefreshCw },
 		{ href: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText },
 		{ href: '/admin/authentication-policy', label: 'Sign-in policy', icon: ShieldCheck }
 	];
