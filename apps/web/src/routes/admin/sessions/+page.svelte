@@ -151,6 +151,7 @@
 			rows={data.sessions}
 			getRowKey={(session) => session.jti}
 			getSearchText={sessionSearchText}
+			hideSearch
 			columnCount={5}
 			emptyMessage="No active sessions match your criteria."
 		>

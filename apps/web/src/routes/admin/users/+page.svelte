@@ -139,6 +139,7 @@
 			rows={data.users}
 			getRowKey={(user) => user.id}
 			getSearchText={userSearchText}
+			hideSearch
 			columnCount={5}
 			emptyMessage="No users match your criteria."
 		>

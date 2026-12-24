@@ -24,12 +24,15 @@ export async function createPasskeyRegistrationOptions(
   const { rpId } = passkeyRelyingParty(requestUrl);
   const credentials = await db.select({ id: passkeys.id, transports: passkeys.transportsJson })
     .from(passkeys).where(eq(passkeys.userId, user.id));
+  const identifier = user.email || user.username;
+  const fullName = `${user.firstName} ${user.lastName}`.trim();
+  const displayName = fullName && fullName !== identifier ? `${fullName} (${identifier})` : identifier;
   return generateRegistrationOptions({
     rpName: "AuthForest",
     rpID: rpId,
     userID: new TextEncoder().encode(user.id),
-    userName: user.username,
-    userDisplayName: `${user.firstName} ${user.lastName}`.trim() || user.username,
+    userName: identifier,
+    userDisplayName: displayName,
     attestationType: "none",
     timeout: 120_000,
     authenticatorSelection: { residentKey: "required", userVerification: "required" },

@@ -22,6 +22,7 @@
 		columnCount: number;
 		emptyMessage: string;
 		searchPlaceholder?: string;
+		hideSearch?: boolean;
 		pageSize?: number;
 		sortOptions?: SortOption<T>[];
 		activeFilterCount?: number;
@@ -38,6 +39,7 @@
 		columnCount,
 		emptyMessage,
 		searchPlaceholder,
+		hideSearch = false,
 		pageSize = 20,
 		sortOptions = [],
 		activeFilterCount = 0,
@@ -92,50 +94,54 @@
 </script>
 
 <div class="admin-data-table">
-	<div class="table-toolbar">
-		<div class="search-wrap">
-			<Search size={15} class="search-icon" aria-hidden="true" />
-			<Input
-				type="search"
-				{placeholder}
-				aria-label={`Search ${caption.toLocaleLowerCase()}`}
-				bind:value={query}
-				autocomplete="off"
-			/>
-		</div>
-
-		<div class="toolbar-actions">
-			{#if sortOptions.length > 0}
-				<div class="sort-controls">
-					<Select
-						aria-label={`Sort ${caption.toLocaleLowerCase()}`}
-						options={sortSelectOptions}
-						bind:value={sortKey}
+	{#if !hideSearch || sortOptions.length > 0 || filters}
+		<div class="table-toolbar">
+			{#if !hideSearch}
+				<div class="search-wrap">
+					<Search size={15} class="search-icon" aria-hidden="true" />
+					<Input
+						type="search"
+						{placeholder}
+						aria-label={`Search ${caption.toLocaleLowerCase()}`}
+						bind:value={query}
+						autocomplete="off"
 					/>
-					<AdminTooltip content={sortDir === 'asc' ? 'Ascending — click for descending' : 'Descending — click for ascending'}>
-						<Button
-							type="button"
-							variant="secondary"
-							class="btn-icon toolbar-icon-btn"
-							disabled={!sortKey}
-							aria-label={`Toggle sort direction (${sortDir === 'asc' ? 'ascending' : 'descending'})`}
-							onclick={() => (sortDir = sortDir === 'asc' ? 'desc' : 'asc')}
-						>
-							<ArrowUpDown size={15} aria-hidden="true" />
-						</Button>
-					</AdminTooltip>
 				</div>
 			{/if}
 
-			{#if filters}
-				<FilterPopover activeCount={activeFilterCount} label={`Filter ${caption.toLocaleLowerCase()}`}>
-					{#snippet children(close)}
-						{@render filters(close)}
-					{/snippet}
-				</FilterPopover>
-			{/if}
+			<div class="toolbar-actions">
+				{#if sortOptions.length > 0}
+					<div class="sort-controls">
+						<Select
+							aria-label={`Sort ${caption.toLocaleLowerCase()}`}
+							options={sortSelectOptions}
+							bind:value={sortKey}
+						/>
+						<AdminTooltip content={sortDir === 'asc' ? 'Ascending — click for descending' : 'Descending — click for ascending'}>
+							<Button
+								type="button"
+								variant="secondary"
+								class="btn-icon toolbar-icon-btn"
+								disabled={!sortKey}
+								aria-label={`Toggle sort direction (${sortDir === 'asc' ? 'ascending' : 'descending'})`}
+								onclick={() => (sortDir = sortDir === 'asc' ? 'desc' : 'asc')}
+							>
+								<ArrowUpDown size={15} aria-hidden="true" />
+							</Button>
+						</AdminTooltip>
+					</div>
+				{/if}
+
+				{#if filters}
+					<FilterPopover activeCount={activeFilterCount} label={`Filter ${caption.toLocaleLowerCase()}`}>
+						{#snippet children(close)}
+							{@render filters(close)}
+						{/snippet}
+					</FilterPopover>
+				{/if}
+			</div>
 		</div>
-	</div>
+	{/if}
 
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="ns-table-wrap table-scroll-region" tabindex="0" role="region" aria-label={`${caption} table`}>
