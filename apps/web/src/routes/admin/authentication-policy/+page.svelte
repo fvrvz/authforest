@@ -11,8 +11,24 @@
 	import AdminShell from '#components/AdminShell';
 	import FormCheckboxField from '#components/form/FormCheckboxField.svelte';
 	import Input from '#components/ui/Input.svelte';
-	import { AdminAuthPolicySchema } from '#schemas/admin-auth-policy.schema';
+	import {
+		AdminAuthPolicySchema,
+		type SessionLifetimeUnit
+	} from '#schemas/admin-auth-policy.schema';
 	import type { PageProps } from './$types';
+
+	const sessionPresets: ReadonlyArray<{
+		label: string;
+		value: number;
+		unit: SessionLifetimeUnit;
+	}> = [
+		{ label: '30 min', value: 30, unit: 'minutes' },
+		{ label: '2 hrs', value: 2, unit: 'hours' },
+		{ label: '8 hrs', value: 8, unit: 'hours' },
+		{ label: '12 hrs', value: 12, unit: 'hours' },
+		{ label: '24 hrs', value: 24, unit: 'hours' },
+		{ label: '7 days', value: 7, unit: 'days' }
+	];
 
 	let { data }: PageProps = $props();
 	const policyForm = superForm(untrack(() => data.form), {
@@ -20,6 +36,15 @@
 		validationMethod: 'onblur'
 	});
 	const { form, message, enhance, submitting } = policyForm;
+
+	function applyPreset(value: number, unit: SessionLifetimeUnit): void {
+		$form.sessionLifetimeValue = value;
+		$form.sessionLifetimeUnit = unit;
+	}
+
+	function isActivePreset(value: number, unit: SessionLifetimeUnit): boolean {
+		return Number($form.sessionLifetimeValue) === value && $form.sessionLifetimeUnit === unit;
+	}
 </script>
 
 <svelte:head>
@@ -32,7 +57,7 @@
 	<AdminPageHeading
 		eyebrow={data.organization.slug}
 		title="Sign-in policy"
-		description="These settings apply when members sign in to this organization’s applications. They do not change administrator-console sign-in."
+		description="Configure sign-in requirements and browser session lifetime for this organization (default fallback: 2 hours)."
 	/>
 
 	<form method="POST" action="?/save" use:enhance aria-labelledby="policy-title">
@@ -66,27 +91,66 @@
 			tooltip="Require enrolled authenticator app or recovery code verification. Make sure administrators enroll under Settings → Security (MFA) before enabling."
 		/>
 		<div class="auth-form-field">
-			<Field form={policyForm} name="sessionLifetimeHours">
-				<Control>
-					{#snippet children({ props })}
-						<span class="label-with-tip">
-							<Label class="auth-form-label">SSO session lifetime (hours)</Label>
-							<InfoTip content="Maximum duration (1–720 hours) that an organization browser SSO session remains valid before re-authentication is required." />
-						</span>
-						<Input
-							{...props}
-							name="sessionLifetimeHours"
-							type="number"
-							min={1}
-							max={720}
-							step={1}
-							placeholder="12"
-							bind:value={$form.sessionLifetimeHours}
-						/>
-					{/snippet}
-				</Control>
-				<FieldErrors class="auth-form-errors" />
-			</Field>
+			<span class="label-with-tip">
+				<span class="auth-form-label">Browser session lifetime</span>
+				<InfoTip content="How long an AuthForest browser session stays valid before re-authentication is required (5 minutes to 30 days). Applies to SSO and admin sign-in; fallback is 2 hours." />
+			</span>
+
+			<div class="preset-row" role="group" aria-label="Session lifetime presets">
+				{#each sessionPresets as preset (preset.label)}
+					<button
+						type="button"
+						class="preset-chip"
+						class:active={isActivePreset(preset.value, preset.unit)}
+						onclick={() => applyPreset(preset.value, preset.unit)}
+					>
+						{preset.label}
+					</button>
+				{/each}
+			</div>
+
+			<div class="duration-row">
+				<Field form={policyForm} name="sessionLifetimeValue">
+					<Control>
+						{#snippet children({ props })}
+							<label class="sr-only" for={props.id}>Custom duration value</label>
+							<Input
+								{...props}
+								name="sessionLifetimeValue"
+								type="number"
+								min={1}
+								max={43200}
+								step={1}
+								placeholder="2"
+								bind:value={$form.sessionLifetimeValue}
+							/>
+						{/snippet}
+					</Control>
+					<FieldErrors class="auth-form-errors" />
+				</Field>
+
+				<Field form={policyForm} name="sessionLifetimeUnit">
+					<Control>
+						{#snippet children({ props })}
+							<label class="sr-only" for={props.id}>Custom duration unit</label>
+							<select
+								{...props}
+								name="sessionLifetimeUnit"
+								class="unit-select"
+								bind:value={$form.sessionLifetimeUnit}
+							>
+								<option value="minutes">Minutes</option>
+								<option value="hours">Hours</option>
+								<option value="days">Days</option>
+							</select>
+						{/snippet}
+					</Control>
+					<FieldErrors class="auth-form-errors" />
+				</Field>
+			</div>
+			<p class="duration-hint">
+				Allowed range: 5 minutes to 30 days. Applies to new logins immediately after saving.
+			</p>
 		</div>
 		<Callout variant="info">
 			Administrators can enroll an authenticator app and recovery codes under
@@ -130,6 +194,70 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
+	}
+
+	.preset-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+		margin-block: 0.5rem 0.65rem;
+	}
+
+	.preset-chip {
+		border: 1px solid var(--ns-border);
+		background: var(--ns-bg);
+		color: var(--ns-text);
+		border-radius: 999px;
+		padding: 0.35rem 0.78rem;
+		font-size: 0.82rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+	}
+
+	.preset-chip:hover {
+		border-color: var(--ns-primary);
+	}
+
+	.preset-chip.active {
+		background: var(--ns-primary);
+		border-color: var(--ns-primary);
+		color: #ffffff;
+	}
+
+	.duration-row {
+		display: grid;
+		grid-template-columns: minmax(110px, 160px) minmax(130px, 180px);
+		gap: 0.6rem;
+		align-items: start;
+	}
+
+	.unit-select {
+		height: 2.5rem;
+		padding-inline: 0.7rem;
+		border: 1px solid var(--ns-border);
+		border-radius: var(--ns-radius-md);
+		background: var(--ns-surface);
+		color: var(--ns-text);
+		font-size: 0.9rem;
+	}
+
+	.duration-hint {
+		margin: 0.45rem 0 0;
+		font-size: 0.78rem;
+		color: var(--ns-text-muted);
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
 	}
 
 	.form-actions {

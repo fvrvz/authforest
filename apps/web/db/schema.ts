@@ -257,6 +257,7 @@ export const organizationAuthPolicies = sqliteTable("organization_auth_policies"
     .default(false),
   requireMfa: integer("require_mfa", { mode: "boolean" }).notNull().default(false),
   sessionLifetimeHours: integer("session_lifetime_hours").notNull().default(12),
+  sessionLifetimeSeconds: integer("session_lifetime_seconds").notNull().default(7200),
   updatedAt: text("updated_at")
     .notNull()
     .default(sql`(datetime('now'))`),

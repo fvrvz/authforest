@@ -1,0 +1,1 @@
+ALTER TABLE `organization_auth_policies` ADD `session_lifetime_seconds` integer DEFAULT 7200 NOT NULL;

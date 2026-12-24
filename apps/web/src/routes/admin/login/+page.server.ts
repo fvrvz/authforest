@@ -32,9 +32,16 @@ import {
   createPasskeyLoginOptions,
   verifyPasskeyLogin,
 } from "#server/passkeys";
+import { eq } from "drizzle-orm";
+import { db } from "void/db";
+import { organizationAuthPolicies } from "@schema";
+import {
+  DEFAULT_SESSION_LIFETIME_SECONDS,
+  clampSessionLifetimeSeconds,
+} from "#schemas/admin-auth-policy.schema";
 import type { Actions, PageServerLoad } from "./$types";
 
-const sessionSeconds = 12 * 60 * 60;
+const defaultSessionSeconds = DEFAULT_SESSION_LIFETIME_SECONDS; // 2 hours fallback
 const challengeContext = "authforest-admin-login";
 const loginAdapter = valibot(LoginSchema);
 const credentialAdapter = valibot(PasskeyCredentialSubmissionSchema);
@@ -59,6 +66,24 @@ async function finishLogin(userId: string, cookies: Cookies): Promise<never> {
   const organizations = await getAdminOrganizations(identity);
   if (organizations.length === 0) error(403, "No active organization access is available");
 
+  const activeOrganization = organizations.find(
+    ({ slug }) => slug === cookies.get(ACTIVE_ORGANIZATION_COOKIE),
+  );
+  const defaultOrganization = activeOrganization ?? organizations[0];
+  if (!defaultOrganization) error(403, "No active organization access is available");
+
+  const policy = await db
+    .select({
+      sessionLifetimeSeconds: organizationAuthPolicies.sessionLifetimeSeconds,
+      sessionLifetimeHours: organizationAuthPolicies.sessionLifetimeHours,
+    })
+    .from(organizationAuthPolicies)
+    .where(eq(organizationAuthPolicies.organizationId, defaultOrganization.id))
+    .get();
+  const sessionSeconds = policy
+    ? clampSessionLifetimeSeconds(policy.sessionLifetimeSeconds || policy.sessionLifetimeHours * 3600)
+    : defaultSessionSeconds;
+
   const sessionId = generateOpaqueToken();
   await createUiSession(
     sessionId,
@@ -73,11 +98,6 @@ async function finishLogin(userId: string, cookies: Cookies): Promise<never> {
     path: "/",
     maxAge: sessionSeconds,
   });
-  const activeOrganization = organizations.find(
-    ({ slug }) => slug === cookies.get(ACTIVE_ORGANIZATION_COOKIE),
-  );
-  const defaultOrganization = activeOrganization ?? organizations[0];
-  if (!defaultOrganization) error(403, "No active organization access is available");
   setActiveOrganizationCookie(cookies, defaultOrganization.slug);
   redirect(303, "/admin/overview");
 }

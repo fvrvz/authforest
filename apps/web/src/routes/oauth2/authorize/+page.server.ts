@@ -62,7 +62,7 @@ interface AuthorizationContext {
   readonly passwordLoginEnabled: boolean;
   readonly passkeyLoginEnabled: boolean;
   readonly requireVerifiedEmail: boolean;
-  readonly sessionLifetimeHours: number;
+  readonly sessionLifetimeSeconds: number;
 }
 
 function oauthErrorRedirect(
@@ -238,7 +238,15 @@ async function getAuthorizationContext(url: URL): Promise<AuthorizationContext> 
     passwordLoginEnabled: client.passwordLoginEnabled && policy.passwordAllowed,
     passkeyLoginEnabled: client.passkeyLoginEnabled && policy.passkeyAllowed,
     requireVerifiedEmail: policy.requireVerifiedEmail,
-    sessionLifetimeHours: Math.max(1, Math.min(policy.sessionLifetimeHours, 720)),
+    sessionLifetimeSeconds: Math.max(
+      300,
+      Math.min(
+        policy.sessionLifetimeSeconds > 0
+          ? policy.sessionLifetimeSeconds
+          : policy.sessionLifetimeHours * 3600,
+        2_592_000,
+      ),
+    ),
   };
 }
 
@@ -268,7 +276,7 @@ async function completeAuthorization(
     codeChallengeMethod: authorization.codeChallengeMethod ?? "",
     expiresAtMs: nowMs + authorizationCodeLifetimeMs,
   });
-  const sessionLifetimeSeconds = authorization.sessionLifetimeHours * 60 * 60;
+  const sessionLifetimeSeconds = authorization.sessionLifetimeSeconds;
   const sessionId = generateOpaqueToken();
   await createUiSession(
     sessionId,

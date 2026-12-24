@@ -10,7 +10,12 @@ import {
   getAdminSession,
   requireOrganizationAdminSession,
 } from "#server/admin-session";
-import { AdminAuthPolicySchema } from "#schemas/admin-auth-policy.schema";
+import {
+  AdminAuthPolicySchema,
+  clampSessionLifetimeSeconds,
+  splitSessionLifetimeSeconds,
+  toSessionLifetimeSeconds,
+} from "#schemas/admin-auth-policy.schema";
 import { recordAuditEvent } from "#server/services/audit-log";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -36,12 +41,20 @@ export const load: PageServerLoad = async ({ request, cookies, setHeaders }) => 
     .get();
   if (!policy) error(500, "Organization authentication policy is not configured");
 
+  const effectiveSeconds = clampSessionLifetimeSeconds(
+    policy.sessionLifetimeSeconds > 0
+      ? policy.sessionLifetimeSeconds
+      : policy.sessionLifetimeHours * 3600,
+  );
+  const split = splitSessionLifetimeSeconds(effectiveSeconds);
+
   const form = await superValidate(policyAdapter, { id: "admin-authentication-policy" });
   form.data.passwordAllowed = policy.passwordAllowed;
   form.data.passkeyAllowed = policy.passkeyAllowed;
   form.data.requireVerifiedEmail = policy.requireVerifiedEmail;
   form.data.requireMfa = policy.requireMfa;
-  form.data.sessionLifetimeHours = policy.sessionLifetimeHours;
+  form.data.sessionLifetimeValue = split.value;
+  form.data.sessionLifetimeUnit = split.unit;
 
   return { organization: admin.organization, form };
 };
@@ -57,6 +70,11 @@ export const actions: Actions = {
       return message(form, "Keep at least one sign-in method enabled.", { status: 400 });
     }
 
+    const sessionLifetimeSeconds = clampSessionLifetimeSeconds(
+      toSessionLifetimeSeconds(form.data.sessionLifetimeValue, form.data.sessionLifetimeUnit),
+    );
+    const sessionLifetimeHours = Math.max(1, Math.round(sessionLifetimeSeconds / 3600));
+
     const saved = await db
       .update(organizationAuthPolicies)
       .set({
@@ -64,7 +82,8 @@ export const actions: Actions = {
         passkeyAllowed: form.data.passkeyAllowed,
         requireVerifiedEmail: form.data.requireVerifiedEmail,
         requireMfa: form.data.requireMfa,
-        sessionLifetimeHours: form.data.sessionLifetimeHours,
+        sessionLifetimeHours,
+        sessionLifetimeSeconds,
         updatedAt: new Date().toISOString(),
         updatedBy: admin.user.id,
       })
@@ -84,7 +103,8 @@ export const actions: Actions = {
         passkeyAllowed: form.data.passkeyAllowed,
         requireVerifiedEmail: form.data.requireVerifiedEmail,
         requireMfa: form.data.requireMfa,
-        sessionLifetimeHours: form.data.sessionLifetimeHours,
+        sessionLifetimeSeconds,
+        sessionLifetimeHours,
       },
     });
     return message(form, "Authentication policy saved.");
