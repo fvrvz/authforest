@@ -296,7 +296,7 @@ export async function handleOidcLogoutRequest(event: RequestEvent): Promise<Resp
         "The ID-token hint does not match the current session.",
       );
     }
-    if (hint.expired && (!session || session.userId !== hint.subject)) {
+    if (session && hint.expired && session.userId !== hint.subject) {
       return logoutError(
         "invalid_request",
         "The expired ID-token hint does not match a current session.",
